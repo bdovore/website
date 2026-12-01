@@ -183,7 +183,7 @@ class BrowserCatalogue
 
     // Suggest catalogue names starting with the input, allowing one character edit.
     // Keep a literal leading character on every LIKE so the name index remains usable.
-    public function suggestions(string $type, string $query, int $size): array
+    public function suggestions(string $type, string $query, int $size, array $genres = []): array
     {
         $letters = mb_str_split($query);
         if (count($letters) < 4 || count($letters) > 60 || !preg_match('/\p{L}/u', $query)) return [];
@@ -205,11 +205,12 @@ class BrowserCatalogue
         }
         $patterns = array_values(array_unique($patterns));
         [$table, $key, $label] = self::TABLES[$type];
-        $condition = implode(' OR ', array_fill(0, count($patterns), "$label LIKE ? ESCAPE '!'"));
-        $sql = "SELECT $key id, $label label FROM $table WHERE ($condition)";
-        if ($type === 'aut') $sql .= " AND ID_AUTEUR NOT IN (2,3,5572,8497,6086,6243)";
+        $condition = implode(' OR ', array_fill(0, count($patterns), "x.$label LIKE ? ESCAPE '!'"));
+        $sql = "SELECT x.$key id, x.$label label FROM $table x WHERE ($condition)";
+        if ($type === 'aut') $sql .= " AND x.ID_AUTEUR NOT IN (2,3,5572,8497,6086,6243)";
+        if ($genres) $sql .= ' AND ' . $this->genrePredicate($type, ' IN (' . implode(',', array_map('intval', $genres)) . ')');
         // Prefer a complete short name (Dupuis) to a longer matching title.
-        $sql .= " ORDER BY ABS(CHAR_LENGTH($label) - ?), $label, $key LIMIT $size";
+        $sql .= " ORDER BY ABS(CHAR_LENGTH(x.$label) - ?), x.$label, x.$key LIMIT $size";
         $patterns[] = mb_strlen($query);
         return $this->hydrate($type, $this->rows($sql, $patterns));
     }

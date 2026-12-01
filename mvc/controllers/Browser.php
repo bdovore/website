@@ -28,9 +28,15 @@ class Browser extends Bdo_Controller
         $filters = $this->filters();
         $type = $_GET['rb_browse'] ?? 'ser';
         $type = is_string($type) && isset(BrowserCatalogue::TYPES[$type]) ? $type : 'ser';
-        $this->view->addCssFile('style/browser.css');
+        $query = $this->text();
+        $scope = $_GET['scope'] ?? '';
+        $validScopes = ['all' => true] + BrowserCatalogue::TYPES;
+        if (!is_string($scope) || !isset($validScopes[$scope]) || $query === '') {
+            $scope = $type === 'ser' ? 'all' : $type;
+        }
+        $this->view->addCssFile('style/browser.css?v=20261201a');
         $this->view->set_var($filters + ['PAGETITLE'=>'Explorer le catalogue · BD Browser',
-            'type'=>$type, 'query'=>$this->text(), 'types'=>BrowserCatalogue::TYPES]);
+            'type'=>$type, 'scope'=>$scope, 'query'=>$query, 'types'=>BrowserCatalogue::TYPES]);
         $this->view->render();
     }
 
@@ -53,7 +59,12 @@ class Browser extends Bdo_Controller
             return;
         }
         $filtered = !empty($_GET['origine']) || !empty($_GET['a_idGenre']);
-        $genres = ($filtered && $query === '' && !isset($_GET['global'])) ? $this->filters()['ids'] : [];
+        $filterInfo = ($filtered && !isset($_GET['global'])) ? $this->filters() : null;
+        $genres = $filterInfo ? $filterInfo['ids'] : [];
+        $activeFilter = $genres ? [
+            'rayon' => $filterInfo['rayon'],
+            'genreCount' => count($filterInfo['selected']),
+        ] : null;
         $offset = max(0, (int)filter_input(INPUT_GET, 'offset', FILTER_VALIDATE_INT));
         $groups = [];
         foreach ($type === 'all' ? array_keys(BrowserCatalogue::TYPES) : [$type] as $kind) {
@@ -62,14 +73,26 @@ class Browser extends Bdo_Controller
                 $parent, (int)$id, (int)$publisher, $offset, $size, $collection);
         }
         $approximate = false;
+        $hasUnfilteredMatches = false;
         if ($query !== '' && $parent === '' && $offset === 0 && !array_filter(array_column($groups, 'rows'))) {
-            foreach (array_keys($groups) as $kind) {
-                $groups[$kind]['rows'] = $this->BrowserCatalogue->suggestions($kind, $query, $size);
-                if ($groups[$kind]['rows']) $approximate = true;
+            if ($genres) {
+                foreach (array_keys($groups) as $kind) {
+                    $unfiltered = $this->BrowserCatalogue->page($kind, $query, [], '', 0, 0, 0, 1);
+                    if ($unfiltered['rows']) {
+                        $hasUnfilteredMatches = true;
+                        break;
+                    }
+                }
+            }
+            if (!$hasUnfilteredMatches) {
+                foreach (array_keys($groups) as $kind) {
+                    $groups[$kind]['rows'] = $this->BrowserCatalogue->suggestions($kind, $query, $size, $genres);
+                    if ($groups[$kind]['rows']) $approximate = true;
+                }
             }
         }
         $this->view->layout = 'ajax';
-        $this->view->set_var(compact('approximate','groups','type','parent','id','offset','size') + ['canEdit'=>User::minAccesslevel(1), 'mobile'=>($_GET['mobile'] ?? '') === 'T']);
+        $this->view->set_var(compact('approximate','groups','type','parent','id','offset','size','query','activeFilter','hasUnfilteredMatches') + ['canEdit'=>User::minAccesslevel(1), 'mobile'=>($_GET['mobile'] ?? '') === 'T']);
         $this->view->render();
     }
 }

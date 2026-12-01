@@ -1,26 +1,107 @@
-.bdo-browser { --wine:#8f1204; --ink:#302924; --line:#e6ddd6; color:var(--ink); background:white; border-radius:10px; padding:clamp(.8rem,2.5vw,1.65rem); text-align:left; min-width:0; }
+.bdo-browser { --wine:#8f1204; --wine-dark:#700e03; --wine-soft:#f7ece9; --ink:#302924; --muted:#665a53; --line:#e6ddd6; --sand:#f4ebe3; --branch:#faf6f2; color:var(--ink); background:white; border-radius:10px; padding:clamp(.8rem,2.5vw,1.65rem); text-align:left; min-width:0; }
+.bdo-browser * { box-sizing:border-box; }
 .bdo-browser [hidden] { display:none !important; }
-.bdo-browser h1 { color:var(--wine); margin:0 0 .7rem; font-size:clamp(1.35rem,2.4vw,1.9rem); }
-.bdo-browser button,.bdo-browser select,.browser-search input[type=search],.browser-genres input[type=search] { font:inherit; border:1px solid #cbbdb2; border-radius:5px; background:white; color:var(--ink); min-height:40px; padding:.35rem .65rem; }
-.bdo-browser button,.bdo-browser summary { cursor:pointer; }
-.browser-search label,.browser-node small,.browser-album small { display:block; }
-.browser-search div,.browser-types,.browser-filters { display:flex; gap:.45rem; align-items:center; flex-wrap:wrap; }
-.browser-search input[type=search] { flex:1 1 11rem; min-width:0; }
-.browser-search button,.browser-types button[aria-pressed=true] { background:var(--wine); color:white; }
-.browser-filters,.browser-types { margin:.85rem 0; }
-.browser-genres { max-width:100%; }
-.browser-genres[open] { flex-basis:100%; }
-.browser-genres div { display:flex; flex-wrap:wrap; gap:.4rem 1rem; max-height:12rem; overflow:auto; margin:.5rem 0; }
-.browser-genres summary { padding:.55rem; }
-.browser-node,.browser-album { border-top:1px solid var(--line); }
-.browser-node summary,.browser-album { display:flex; gap:.75rem; align-items:center; padding:.45rem; overflow-wrap:anywhere; min-height:44px; }
+.bdo-browser h1 { color:var(--wine); margin:0 0 .7rem; font-size:clamp(1.35rem,2.4vw,1.85rem); text-align:left; line-height:1.2; }
+.browser-sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+
+.bdo-browser button,
+.bdo-browser select,
+.browser-search input[type=search],
+.browser-genres input[type=search] { font:inherit; border:1px solid #cbbdb2; border-radius:6px; background:white; color:var(--ink); min-height:38px; padding:.35rem .65rem; }
+.bdo-browser button,
+.bdo-browser summary { cursor:pointer; }
+.browser-node small,
+.browser-album small { display:block; }
+
+/* Line 1: Search bar */
+.browser-search-row { display:flex; gap:.45rem; align-items:stretch; }
+.browser-search-field { position:relative; flex:1 1 11rem; min-width:0; }
+.browser-search-icon { position:absolute; left:.7rem; top:50%; transform:translateY(-50%); color:#8c7e75; pointer-events:none; font-size:.9rem; }
+.browser-search-field input[type=search] { width:100%; height:40px; padding:.35rem 2.1rem .35rem 2.15rem; font-size:.95rem; }
+.browser-search-field input[type=search]:focus { outline:none; border-color:var(--wine); box-shadow:0 0 0 2px rgba(143,18,4,.12); }
+.browser-search-field input[type=search]::-webkit-search-cancel-button { -webkit-appearance:none; appearance:none; }
+.bdo-browser .browser-clear-query { position:absolute; right:.45rem; top:50%; transform:translateY(-50%); width:24px; height:24px; min-height:24px; padding:0; border:0; border-radius:999px; background:var(--line); color:var(--ink); font-size:1rem; line-height:1; display:inline-flex; align-items:center; justify-content:center; }
+.bdo-browser .browser-clear-query:hover { background:#d8cbc0; }
+.bdo-browser .browser-search-submit { background:var(--wine); border-color:var(--wine); color:white; font-weight:600; padding:.35rem 1rem; white-space:nowrap; flex-shrink:0; }
+.bdo-browser .browser-search-submit:hover { background:var(--wine-dark); }
+
+/* Line 2: Unified category tabs */
+.browser-tabs { display:flex; align-items:center; gap:.15rem; margin:.75rem 0 0; border-bottom:1px solid var(--line); overflow-x:auto; scrollbar-width:none; }
+.browser-tabs::-webkit-scrollbar { display:none; }
+.bdo-browser .browser-tabs button { position:relative; min-height:38px; padding:.45rem .8rem; margin-bottom:-1px; border:0; border-bottom:2px solid transparent; border-radius:0; background:transparent; color:var(--muted); font-weight:500; white-space:nowrap; }
+.bdo-browser .browser-tabs button:hover { color:var(--ink); }
+.bdo-browser .browser-tabs button[aria-pressed=true] { color:var(--wine); font-weight:700; border-bottom-color:var(--wine); }
+.bdo-browser .browser-tabs button:focus-visible { outline:2px solid var(--wine); outline-offset:-2px; }
+
+/* Line 3: Compact Rayon segmented bar + Genres dropdown */
+.browser-filters { margin:.65rem 0 .4rem; }
+.browser-filter-bar { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem .75rem; position:relative; }
+.browser-rayons { margin:0; padding:0; border:0; min-width:0; }
+.browser-rayon-row { display:flex; align-items:center; gap:.45rem; }
+.browser-rayon-label { color:var(--muted); font-size:.82rem; font-weight:600; white-space:nowrap; }
+.browser-rayon-seg { display:inline-flex; align-items:center; gap:2px; padding:2px; background:var(--sand); border:1px solid var(--line); border-radius:7px; }
+.browser-rayon-seg label { position:relative; margin:0; cursor:pointer; }
+.browser-rayon-seg input { position:absolute; width:1px; height:1px; opacity:0; }
+.browser-rayon-seg span { display:inline-flex; align-items:center; justify-content:center; gap:.3rem; min-height:30px; padding:.2rem .6rem; border-radius:5px; font-size:.84rem; font-weight:500; color:var(--ink); white-space:nowrap; transition:background-color .12s ease,color .12s ease; }
+.browser-rayon-seg label:hover span { background:rgba(255,255,255,.7); }
+.browser-rayon-seg img { width:18px; height:18px; object-fit:contain; flex-shrink:0; }
+.browser-rayon-seg i { font-size:.78rem; opacity:.85; }
+.browser-rayon-seg input:checked+span { background:var(--wine); color:white; font-weight:600; box-shadow:0 1px 2px rgba(48,41,36,.16); }
+.browser-rayon-seg input:focus-visible+span { outline:2px solid var(--wine); outline-offset:1px; }
+
+/* Genres popover / disclosure */
+.browser-genres { position:relative; }
+.browser-genres summary { list-style:none; display:inline-flex; align-items:center; gap:.35rem; min-height:36px; padding:.28rem .7rem; border:1px solid #cbbdb2; border-radius:7px; background:white; color:var(--ink); font-size:.84rem; font-weight:500; white-space:nowrap; }
+.browser-genres summary::-webkit-details-marker { display:none; }
+.browser-genres summary::after { content:'▾'; font-size:.75rem; opacity:.75; margin-left:auto; padding-left:.25rem; }
+.browser-genres[open] summary::after { content:'▴'; }
+.browser-genres summary:hover { border-color:var(--wine); background:var(--branch); }
+.browser-genres summary.is-active { border-color:var(--wine); background:var(--wine-soft); color:var(--wine); font-weight:600; }
+.browser-genres summary i { font-size:.76rem; }
+.browser-genres-panel { position:absolute; left:0; top:calc(100% + 6px); z-index:40; width:min(360px,calc(100vw - 2.5rem)); background:white; border:1px solid #cbbdb2; border-radius:8px; box-shadow:0 10px 26px rgba(48,41,36,.15); padding:.65rem; }
+.browser-genres-panel input[type=search] { width:100%; min-height:34px; font-size:.86rem; padding:.25rem .55rem; }
+.browser-genres-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.3rem .65rem; max-height:13rem; overflow:auto; margin:.55rem 0; padding:.1rem 0; }
+.browser-genres-list label { display:flex; align-items:center; gap:.35rem; font-size:.84rem; cursor:pointer; padding:.15rem 0; }
+.browser-genres-list input { accent-color:var(--wine); margin:0; flex-shrink:0; }
+.browser-genres-footer { display:flex; align-items:center; justify-content:flex-end; gap:.5rem; padding-top:.5rem; border-top:1px solid var(--line); }
+.browser-genres-footer .browser-limit { margin-right:auto; color:var(--wine); font-size:.78rem; }
+.bdo-browser .browser-genres-clear { min-height:32px; padding:.2rem .55rem; border:0; background:transparent; color:var(--muted); font-size:.82rem; text-decoration:underline; }
+.bdo-browser .browser-genres-clear:hover { color:var(--wine); }
+.bdo-browser .browser-genres-apply { min-height:32px; padding:.25rem .75rem; background:var(--wine); border-color:var(--wine); color:white; font-size:.84rem; font-weight:600; }
+.bdo-browser .browser-genres-apply:hover { background:var(--wine-dark); }
+
+/* Active genre chips */
+.browser-chips { display:flex; flex-wrap:wrap; align-items:center; gap:.35rem; margin:.25rem 0 .5rem; }
+.bdo-browser .browser-chip { display:inline-flex; align-items:center; gap:.3rem; min-height:28px; padding:.15rem .6rem; border-radius:999px; border:1px solid #e4d4c8; background:var(--sand); color:#76271e; font-size:.8rem; font-weight:500; }
+.bdo-browser .browser-chip:hover { background:#ecdccf; }
+
+/* Filtered search context banner & empty state */
+.browser-filter-banner { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem; margin:.45rem 0 .6rem; padding:.45rem .7rem; border-radius:6px; background:var(--branch); border:1px solid var(--line); font-size:.85rem; color:var(--muted); }
+.browser-filter-banner strong { color:var(--ink); }
+.bdo-browser .browser-filter-banner .browser-clear-filters { min-height:28px; padding:.15rem .5rem; border:0; background:transparent; color:var(--wine); font-weight:600; font-size:.84rem; text-decoration:underline; }
+.bdo-browser .browser-filter-banner .browser-clear-filters:hover { color:var(--wine-dark); }
+.browser-empty-filtered { margin:.85rem 0; padding:1.1rem; border-radius:8px; background:var(--branch); border:1px solid var(--line); text-align:center; }
+.browser-empty-filtered p { margin:0 0 .75rem; color:var(--ink); }
+.browser-empty-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.75rem; }
+.bdo-browser .browser-empty-filtered .browser-clear-filters { background:var(--wine); border-color:var(--wine); color:white; font-weight:600; padding:.4rem .95rem; }
+.bdo-browser .browser-empty-filtered .browser-clear-filters:hover { background:var(--wine-dark); }
+.browser-approx { color:var(--muted); font-size:.9rem; margin:.4rem 0; }
+
+/* Results list */
+.browser-results { margin-top:.35rem; }
+.browser-node,
+.browser-album { border-top:1px solid var(--line); }
+.browser-node summary,
+.browser-album { display:flex; gap:.75rem; align-items:center; padding:.45rem; overflow-wrap:anywhere; min-height:44px; }
 .browser-node summary { list-style:none; }
 .browser-node summary::-webkit-details-marker { display:none; }
 .browser-node summary:after { content:'▸'; margin-left:auto; color:var(--wine); }
 .browser-node[open]>summary:after { content:'▾'; }
-.browser-node summary img,.browser-album>a:first-child>img { width:36px; height:48px; object-fit:contain; }
-.browser-branch { border-left:3px solid #be9e89; background:#faf6f2; padding:.45rem clamp(.35rem,1vw,.8rem); margin-bottom:.4rem; }
-.browser-branch>a,.browser-arrows { display:inline-flex; align-items:center; min-height:40px; margin-right:.6rem; }
+.browser-node summary img,
+.browser-album>a:first-child>img { width:36px; height:48px; object-fit:contain; }
+.browser-branch { border-left:3px solid #be9e89; background:var(--branch); padding:.45rem clamp(.35rem,1vw,.8rem); margin-bottom:.4rem; }
+.browser-branch>a,
+.browser-arrows { display:inline-flex; align-items:center; min-height:40px; margin-right:.6rem; }
 .browser-arrows { gap:.25rem; }
 .browser-arrows button { min-width:44px; }
 .browser-rail { display:flex; gap:.7rem; overflow-x:auto; scroll-snap-type:x proximity; padding:.3rem 0 1rem; }
@@ -29,30 +110,21 @@
 .browser-rail .browser-album>a:first-child>img { width:100%; height:auto; aspect-ratio:3/4; object-fit:contain; background:#f0e9e3; }
 .browser-album .info-collection-lazy { display:flow-root; }
 .browser-rail .browser-more { flex:0 0 7rem; align-self:center; }
-.bdo-browser small { color:#665a53; }
-.bdo-browser h2 { font-size:1.15rem; background:#f4ebe3; padding:.45rem .65rem; margin:.8rem 0 .2rem; }
-.browser-chips { display:flex; flex-wrap:wrap; gap:.45rem; }
-.browser-chips a { border-radius:1rem; padding:.3rem .6rem; color:#76271e; background:#f4ebe3; }
+.bdo-browser small { color:var(--muted); }
+.bdo-browser h2 { font-size:1.05rem; background:var(--sand); padding:.42rem .65rem; margin:.75rem 0 .2rem; border-radius:4px; }
+.browser-more { margin:.65rem 0 .25rem; }
 
-.browser-scope { margin:.6rem 0; padding:0; border:0; min-width:0; }
-.browser-scope legend { color:#665a53; font-size:.9em; }
-.browser-scope label { display:inline-flex; gap:.3rem; align-items:center; min-height:44px; padding:0 .4rem; cursor:pointer; }
-.browser-scope input { accent-color:var(--wine); margin:0; }
-
-.browser-rayons { margin:0; padding:0; border:0; min-width:0; width:min(100%,30rem); }
-.browser-rayons legend { color:#665a53; font-size:.875rem; margin-bottom:.25rem; }
-.browser-rayons>div { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.25rem; }
-.browser-rayons label { position:relative; cursor:pointer; }
-.browser-rayons input { position:absolute; width:1px; height:1px; opacity:0; }
-.browser-rayons span { display:flex; flex-wrap:wrap; align-content:center; align-items:center; justify-content:center; gap:.2rem .4rem; height:100%; min-height:46px; box-sizing:border-box; padding:.2rem; border:1px solid var(--line); border-radius:5px; }
-.browser-rayons img { width:40px; height:40px; object-fit:contain; }
-.browser-rayon-all span { background:#f4ebe3; }
-.browser-rayons input:checked+span { border-color:var(--wine); background:#f4ebe3; color:var(--wine); font-weight:600; }
-.browser-rayon-all input:checked+span { background:var(--wine); color:white; }
-.browser-rayons input:focus-visible+span { outline:2px solid currentColor; outline-offset:2px; }
 @media (max-width:600px) {
-    .browser-scope>div { flex-wrap:nowrap; gap:0; justify-content:space-between; }
-    .browser-scope label { flex:1 0 auto; justify-content:center; gap:2px; padding:0; font-size:clamp(.75rem,3.4vw,.875rem); }
-    .browser-rayons span { flex-direction:column; }
-    .browser-rayon-all i { display:grid; place-items:center; height:40px; }
+    .browser-search-submit { padding:.35rem .75rem; }
+    .bdo-browser .browser-tabs button { padding:.45rem .62rem; font-size:.88rem; }
+    .browser-filter-bar { align-items:stretch; gap:.45rem; }
+    .browser-rayons { flex:1 1 100%; }
+    .browser-rayon-label { display:none; }
+    .browser-rayon-seg { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); width:100%; }
+    .browser-rayon-seg span { display:flex; width:100%; padding:.25rem .2rem; font-size:.82rem; min-height:34px; }
+    .browser-rayon-seg img,
+    .browser-rayon-seg i { display:none; }
+    .browser-genres { width:100%; }
+    .browser-genres summary { display:flex; width:100%; }
+    .browser-genres-panel { position:static; width:100%; margin-top:.4rem; box-shadow:none; }
 }

@@ -1,36 +1,143 @@
 document.addEventListener('DOMContentLoaded', () => {
     const browser = document.querySelector('.bdo-browser');
     if (!browser) return;
+
     const search = browser.querySelector('.browser-search');
     const input = search.elements.q;
+    const clearQueryBtn = search.querySelector('.browser-clear-query');
+    const tabsNav = browser.querySelector('.browser-tabs');
+    const allTab = tabsNav.querySelector('button[data-type="all"]');
     const filters = browser.querySelector('.browser-filters');
-    const explore = browser.querySelector('.browser-explore');
-    const list = browser.querySelector('.browser-list');
-    const matches = browser.querySelector('.browser-matches');
+    const rayonFieldset = filters.querySelector('.browser-rayons');
+    const genresDetails = filters.querySelector('.browser-genres');
+    const genresSummary = genresDetails.querySelector('summary');
+    const genreCount = genresDetails.querySelector('.browser-genre-count');
+    const genreSearch = genresDetails.querySelector('input[type="search"]');
+    const genreLimit = genresDetails.querySelector('.browser-limit');
+    const genresClearBtn = genresDetails.querySelector('.browser-genres-clear');
+    const chipsContainer = browser.querySelector('.browser-chips');
+    const results = browser.querySelector('.browser-results');
+
     const children = {ser: 'alb', aut: 'ser', edit: 'col', col: 'ser'};
+    const validBrowseTypes = ['ser', 'alb', 'aut', 'edit'];
+    const validScopes = ['all', ...validBrowseTypes];
     const requests = new WeakMap();
-    const scope = search.elements.scope;
-    const scopeGroup = search.querySelector('.browser-scope');
-    function defaultScope() {
-        const tab = filters.elements.rb_browse.value;
-        return tab === 'ser' ? 'all' : tab;
-    }
-    scope.value = defaultScope();
-    const savedScope = new URLSearchParams(location.search).get('scope');
-    if (input.value.trim() && Array.from(scope).some(radio => radio.value === savedScope)) {
-        scope.value = savedScope;
-    }
+
+    let browseType = validBrowseTypes.includes(filters.elements.rb_browse.value)
+        ? filters.elements.rb_browse.value
+        : 'ser';
+    const initialParams = new URLSearchParams(location.search);
+    const savedScope = initialParams.get('scope');
+    let searchScope = input.value.trim() && validScopes.includes(savedScope)
+        ? savedScope
+        : (browseType === 'ser' ? 'all' : browseType);
+    let wasSearching = Boolean(input.value.trim());
     let timer;
 
+    function activeType() {
+        return input.value.trim() ? searchScope : browseType;
+    }
+
+    function selectedRayon() {
+        return filters.querySelector('input[name="origine"]:checked');
+    }
+
+    function checkedGenreInputs() {
+        return Array.from(filters.querySelectorAll('input[name="a_idGenre[]"]:checked:not(:disabled)'));
+    }
+
+    function updateSearchChrome() {
+        const searching = Boolean(input.value.trim());
+        clearQueryBtn.hidden = !searching;
+        const rayonName = selectedRayon()?.dataset.name || '';
+        input.placeholder = rayonName
+            ? `Rechercher dans ${rayonName}…`
+            : input.dataset.defaultPlaceholder;
+        filters.elements.q.value = input.value.trim();
+        filters.elements.rb_browse.value = browseType;
+    }
+
+    function updateTabs() {
+        const searching = Boolean(input.value.trim());
+        allTab.hidden = !searching;
+        const current = activeType();
+        tabsNav.querySelectorAll('button[data-type]').forEach(tab => {
+            tab.setAttribute('aria-pressed', String(tab.dataset.type === current));
+        });
+    }
+
+    function updateGenresVisibility() {
+        const name = selectedRayon()?.dataset.name || '';
+        const term = genreSearch.value.trim().toLocaleLowerCase('fr');
+        for (const label of filters.querySelectorAll('label[data-rayon]')) {
+            const outside = Boolean(name && label.dataset.rayon !== name);
+            label.querySelector('input').disabled = outside;
+            label.hidden = outside || !label.textContent.toLocaleLowerCase('fr').includes(term);
+        }
+    }
+
+    function syncGenreChipsAndBadge() {
+        const checked = checkedGenreInputs();
+        genreCount.textContent = checked.length ? ` (${checked.length})` : '';
+        genresSummary.classList.toggle('is-active', checked.length > 0);
+        genresClearBtn.hidden = checked.length === 0;
+        if (!checked.length) {
+            chipsContainer.replaceChildren();
+            chipsContainer.hidden = true;
+            return;
+        }
+        const fragment = document.createDocumentFragment();
+        for (const box of checked) {
+            const labelText = box.closest('label').textContent.trim();
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'browser-chip';
+            chip.dataset.genreId = box.value;
+            chip.setAttribute('aria-label', `Retirer ${labelText}`);
+            chip.textContent = `${labelText} `;
+            const cross = document.createElement('span');
+            cross.setAttribute('aria-hidden', 'true');
+            cross.textContent = '×';
+            chip.appendChild(cross);
+            fragment.appendChild(chip);
+        }
+        chipsContainer.replaceChildren(fragment);
+        chipsContainer.hidden = false;
+    }
+
+    function updateUrl() {
+        const url = new URL(location.href);
+        url.searchParams.delete('let');
+        url.searchParams.set('rb_browse', browseType);
+
+        const rayonValue = selectedRayon()?.value || '';
+        if (rayonValue) url.searchParams.set('origine', rayonValue);
+        else url.searchParams.delete('origine');
+
+        for (const key of Array.from(url.searchParams.keys())) {
+            if (/^a_idGenre(?:\[\d*\])?$/.test(key)) url.searchParams.delete(key);
+        }
+        for (const box of checkedGenreInputs()) {
+            url.searchParams.append('a_idGenre[]', box.value);
+        }
+
+        const q = input.value.trim();
+        if (q) {
+            url.searchParams.set('q', q);
+            url.searchParams.set('scope', searchScope);
+        } else {
+            url.searchParams.delete('q');
+            url.searchParams.delete('scope');
+        }
+        history.replaceState(null, '', url);
+    }
+
     function params(target, type) {
-        const global = matches.contains(target);
         const query = new URLSearchParams();
-        if (!global) {
-            const current = new URLSearchParams(location.search);
-            if (current.get('origine')) query.set('origine', current.get('origine'));
-            for (const [key, value] of current) {
-                if (/^a_idGenre(?:\[\d*\])?$/.test(key)) query.append('a_idGenre[]', value);
-            }
+        const rayonValue = selectedRayon()?.value || '';
+        if (rayonValue) query.set('origine', rayonValue);
+        for (const box of checkedGenreInputs()) {
+            query.append('a_idGenre[]', box.value);
         }
         query.set('type', type);
         if (window.jQuery?.browser?.mobile) query.set('mobile', 'T');
@@ -43,9 +150,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 query.set('publisher', collection.dataset.publisher);
                 if (node.dataset.kind === 'ser') query.set('collection', collection.dataset.id);
             }
-            if (global) query.set('global', '1');
-        } else if (global) {
-            query.set('q', input.value.trim());
+        } else {
+            const q = input.value.trim();
+            if (q) query.set('q', q);
         }
         return query;
     }
@@ -77,6 +184,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 target.textContent = 'Réessayer';
             } else {
                 const retry = document.createElement('button');
+                retry.type = 'button';
                 retry.textContent = 'Réessayer le chargement';
                 retry.onclick = () => load(target, query);
                 target.replaceChildren(retry);
@@ -86,89 +194,131 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    function updateUrl() {
-        const url = new URL(location.href);
-        url.searchParams.delete('let');
-        url.searchParams.set('rb_browse', filters.elements.rb_browse.value);
-        if (input.value.trim()) {
-            url.searchParams.set('q', input.value.trim());
-            url.searchParams.set('scope', scope.value);
-        } else {
-            url.searchParams.delete('q');
-            url.searchParams.delete('scope');
-        }
-        history.replaceState(null, '', url);
-    }
     function refresh() {
         clearTimeout(timer);
-        updateUrl();
         const searching = Boolean(input.value.trim());
-        scopeGroup.hidden = !searching;
-        if (!searching) scope.value = defaultScope();
-        explore.hidden = searching;
-        matches.hidden = !searching;
-        if (searching) load(matches, params(matches, scope.value));
-        else if (!list.dataset.loaded) load(list, params(list, filters.elements.rb_browse.value));
+        if (!wasSearching && searching) {
+            searchScope = browseType === 'ser' ? 'all' : browseType;
+        }
+        wasSearching = searching;
+        updateSearchChrome();
+        updateTabs();
+        updateUrl();
+        load(results, params(results, activeType()));
     }
-    search.onsubmit = event => { event.preventDefault(); refresh(); };
-    scopeGroup.onchange = refresh;
+
+    function clearAllFilters() {
+        const allRadio = filters.querySelector('input[name="origine"][value=""]');
+        if (allRadio) allRadio.checked = true;
+        filters.querySelectorAll('input[name="a_idGenre[]"]:checked').forEach(box => { box.checked = false; });
+        genreSearch.value = '';
+        genreLimit.hidden = true;
+        updateGenresVisibility();
+        syncGenreChipsAndBadge();
+        genresDetails.open = false;
+        refresh();
+    }
+
+    search.onsubmit = event => {
+        event.preventDefault();
+        refresh();
+    };
+
     input.oninput = () => {
         clearTimeout(timer);
-        requests.get(matches)?.abort();
+        requests.get(results)?.abort();
+        clearQueryBtn.hidden = !input.value.trim();
         if (!input.value.trim()) refresh();
         else timer = setTimeout(refresh, 300);
     };
+
+    clearQueryBtn.onclick = () => {
+        input.value = '';
+        input.focus();
+        refresh();
+    };
+
+    filters.onsubmit = event => {
+        event.preventDefault();
+        syncGenreChipsAndBadge();
+        genresDetails.open = false;
+        refresh();
+    };
+
     filters.addEventListener('change', event => {
         if (event.target.type !== 'checkbox') return;
-        const overflow = filters.querySelectorAll('input[type=checkbox]:checked').length > 10;
+        const overflow = checkedGenreInputs().length > 10;
         if (overflow) event.target.checked = false;
-        filters.querySelector('.browser-limit').hidden = !overflow;
+        genreLimit.hidden = !overflow;
+        syncGenreChipsAndBadge();
+        clearTimeout(timer);
+        timer = setTimeout(refresh, 200);
     });
-    const rayon = filters.elements.origine;
-    const genreSearch = filters.querySelector('input[type=search]');
-    function updateGenres() {
-        const name = filters.querySelector('input[name=origine]:checked').dataset.name;
-        const term = genreSearch.value.trim().toLocaleLowerCase('fr');
-        for (const label of filters.querySelectorAll('label[data-rayon]')) {
-            const outside = Boolean(name && label.dataset.rayon !== name);
-            label.querySelector('input').disabled = outside;
-            label.hidden = outside || !label.textContent.toLocaleLowerCase('fr').includes(term);
-        }
-    }
-    filters.querySelector('.browser-rayons').onchange = () => {
-        filters.querySelectorAll('input[type=checkbox]:checked').forEach(box => { box.checked = false; });
+
+    rayonFieldset.onchange = () => {
+        filters.querySelectorAll('input[name="a_idGenre[]"]:checked').forEach(box => { box.checked = false; });
         genreSearch.value = '';
-        updateGenres();
-        filters.querySelector('.browser-genre-count').textContent = '';
-        filters.querySelector('.browser-limit').hidden = true;
-        browser.querySelector('.browser-chips')?.remove();
-        const url = new URL(location.href);
-        for (const key of Array.from(url.searchParams.keys())) {
-            if (/^a_idGenre(?:\[\d*\])?$/.test(key)) url.searchParams.delete(key);
-        }
-        if (rayon.value) url.searchParams.set('origine', rayon.value);
-        else url.searchParams.delete('origine');
-        history.replaceState(null, '', url);
-        load(list, params(list, filters.elements.rb_browse.value));
+        genreLimit.hidden = true;
+        updateGenresVisibility();
+        syncGenreChipsAndBadge();
+        genresDetails.open = false;
+        refresh();
     };
-    genreSearch.oninput = updateGenres;
+
+    genreSearch.oninput = updateGenresVisibility;
+
+    genresClearBtn.onclick = () => {
+        filters.querySelectorAll('input[name="a_idGenre[]"]:checked').forEach(box => { box.checked = false; });
+        genreLimit.hidden = true;
+        syncGenreChipsAndBadge();
+        genresDetails.open = false;
+        refresh();
+    };
+
+    // Close Genres popover on outside click or Escape
+    document.addEventListener('click', event => {
+        if (genresDetails.open && !genresDetails.contains(event.target)) {
+            genresDetails.open = false;
+        }
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && genresDetails.open) {
+            genresDetails.open = false;
+            genresSummary.focus();
+        }
+    });
+
     browser.addEventListener('toggle', event => {
         const node = event.target;
         if (!node.matches('.browser-node[open]')) return;
         const target = node.querySelector('.browser-children');
-        if (!target.dataset.loaded && !target.hasAttribute('aria-busy'))
+        if (!target.dataset.loaded && !target.hasAttribute('aria-busy')) {
             load(target, params(target, children[node.dataset.kind]));
+        }
     }, true);
+
     browser.addEventListener('click', event => {
         const button = event.target.closest('button');
         if (!button) return;
-        if (button.matches('.browser-types button')) {
-            filters.elements.rb_browse.value = button.dataset.type;
-            scope.value = defaultScope();
-            browser.querySelectorAll('.browser-types button').forEach(tab =>
-                tab.setAttribute('aria-pressed', String(tab === button)));
-            updateUrl();
-            load(list, params(list, button.dataset.type));
+
+        if (button.matches('.browser-tabs button')) {
+            const type = button.dataset.type;
+            if (input.value.trim()) {
+                searchScope = type;
+                if (type !== 'all') browseType = type;
+            } else {
+                browseType = type;
+                searchScope = type === 'ser' ? 'all' : type;
+            }
+            refresh();
+        } else if (button.matches('.browser-chip')) {
+            const box = filters.querySelector(`input[name="a_idGenre[]"][value="${CSS.escape(button.dataset.genreId)}"]`);
+            if (box) box.checked = false;
+            genreLimit.hidden = true;
+            syncGenreChipsAndBadge();
+            refresh();
+        } else if (button.matches('.browser-clear-filters')) {
+            clearAllFilters();
         } else if (button.matches('.browser-more')) {
             const query = params(button, button.dataset.type);
             query.set('offset', button.dataset.offset);
@@ -178,5 +328,8 @@ document.addEventListener('DOMContentLoaded', () => {
             rail.scrollBy({left: Number(button.dataset.scroll) * rail.clientWidth, behavior: 'smooth'});
         }
     });
+
+    updateGenresVisibility();
+    syncGenreChipsAndBadge();
     refresh();
 });

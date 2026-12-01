@@ -4,11 +4,32 @@ $edit = ['ser'=>'editserie?serie_id=', 'alb'=>'editalbum?alb_id=', 'aut'=>'edita
     'edit'=>'editediteur?editeur_id=', 'col'=>'editcollection?collec_id='];
 $names = BrowserCatalogue::TYPES + ['col'=>'Collections'];
 $ficheAlbum = User::minAccesslevel(2) ? $view->getHelper('ficheAlbum') : null;
-$hasResults = false;
-if ($view->approximate) { ?><p>Résultats proches de votre recherche</p><?php }
+$query = $view->query ?? '';
+$offset = (int)($view->offset ?? 0);
+$activeFilter = $view->activeFilter ?? null;
+$hasUnfilteredMatches = !empty($view->hasUnfilteredMatches);
+$hasResults = (bool)array_filter(array_column($view->groups, 'rows'));
+
+$filterSummary = '';
+if (!empty($activeFilter)) {
+    $parts = [];
+    if (!empty($activeFilter['rayon'])) $parts[] = $activeFilter['rayon'];
+    if (!empty($activeFilter['genreCount'])) {
+        $n = (int)$activeFilter['genreCount'];
+        $parts[] = $n . ' genre' . ($n > 1 ? 's' : '');
+    }
+    $filterSummary = implode(' · ', $parts);
+}
+
+if ($hasResults && !$view->parent && $query !== '' && $offset === 0 && $filterSummary !== '') { ?>
+    <div class="browser-filter-banner">
+        <span>Filtré sur <strong><?= $h($filterSummary) ?></strong></span>
+        <button type="button" class="browser-clear-filters">Élargir à tous les rayons</button>
+    </div>
+<?php }
+if ($view->approximate) { ?><p class="browser-approx">Résultats proches de votre recherche</p><?php }
 foreach ($view->groups as $kind => $group) {
     if (!$group['rows']) continue;
-    $hasResults = true;
     if ($view->type === 'all') { ?><section><h2><?= $names[$kind] ?></h2><?php }
     foreach ($group['rows'] as $row) {
         $id = (int)$row['id'];
@@ -58,8 +79,20 @@ foreach ($view->groups as $kind => $group) {
         <?php }
     }
     if ($group['more']) { ?>
-        <button class="browser-more" type="button" data-type="<?= $kind ?>" data-offset="<?= $view->offset + $view->size ?>">Afficher plus · <?= $h($names[$kind]) ?></button>
+        <button class="browser-more" type="button" data-type="<?= $kind ?>" data-offset="<?= $offset + $view->size ?>">Afficher plus · <?= $h($names[$kind]) ?></button>
     <?php }
     if ($view->type === 'all') { ?></section><?php }
 }
-if (!$hasResults) { ?><p>Aucun résultat. <?php if (!$view->parent) { ?><a href="<?= $h(BDO_URL . 'proposition') ?>">Proposer un album</a><?php } ?></p><?php }
+if (!$hasResults) {
+    if (!$view->parent && $filterSummary !== '') { ?>
+        <div class="browser-empty-filtered">
+            <p>Aucun résultat<?= $query !== '' ? ' pour « ' . $h($query) . ' »' : '' ?> dans <strong><?= $h($filterSummary) ?></strong>.</p>
+            <div class="browser-empty-actions">
+                <button type="button" class="browser-clear-filters"><?= $hasUnfilteredMatches ? 'Rechercher dans tous les rayons' : 'Effacer les filtres' ?></button>
+                <?php if (!$hasUnfilteredMatches) { ?><a href="<?= $h(BDO_URL . 'proposition') ?>">Proposer un album</a><?php } ?>
+            </div>
+        </div>
+    <?php } else { ?>
+        <p>Aucun résultat. <?php if (!$view->parent) { ?><a href="<?= $h(BDO_URL . 'proposition') ?>">Proposer un album</a><?php } ?></p>
+    <?php }
+}

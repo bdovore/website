@@ -67,6 +67,16 @@ try {
     catalogueAssert(count($next['rows']) === 1 && !$next['more'] &&
         !in_array($next['rows'][0]['id'], array_column($page['rows'], 'id')), 'App : deuxième page sans doublon');
     catalogueAssert(!$catalogue->searchSeriesPage('4 as', [2], 0, 8)['rows'], 'App : filtre de genre conservé');
+    catalogueAssert(count($catalogue->page('ser', '4 as', [1], '', 0, 0, 0, 8)['rows']) === 3,
+        'BD Browser : recherche filtrée conserve les correspondances du genre');
+    catalogueAssert(!$catalogue->page('ser', '4 as', [2], '', 0, 0, 0, 8)['rows'],
+        'BD Browser : recherche filtrée exclut les séries hors genre');
+    catalogueAssert(!$catalogue->page('alb', '4 as', [2], '', 0, 0, 0, 8)['rows'],
+        'BD Browser : recherche albums filtrée exclut les albums hors genre');
+    catalogueAssert(count($catalogue->suggestions('ser', 'Blak', 8, [1])) >= 1,
+        'BD Browser : suggestions proches respectent le genre actif');
+    catalogueAssert(!$catalogue->suggestions('ser', 'Blak', 8, [2]),
+        'BD Browser : suggestions proches excluent les titres hors genre');
     catalogueAssert(count($catalogue->page('ser', 'x-men', [], '', 0, 0, 0, 8)['rows']) === 1,
         'Autre expression courte : X-Men après l’article');
     catalogueAssert(!$catalogue->page('ser', 'x men', [], '', 0, 0, 0, 8)['rows'],
@@ -103,6 +113,19 @@ try {
     catalogueAssert(str_contains($html, '&lt;script&gt;alert(1)&lt;/script&gt;') &&
         !str_contains($html, '<script>') && !str_contains($html, '&amp;lt;script'),
         'Le navigateur échappe le texte décodé une seule fois');
+
+    // Filtered empty search offers a direct escape hatch to all rayons.
+    $view = (object)['groups'=>['ser'=>['rows'=>[], 'more'=>false]], 'approximate'=>false,
+        'canEdit'=>false, 'mobile'=>false, 'type'=>'ser', 'parent'=>'', 'query'=>'Astérix',
+        'offset'=>0, 'size'=>8, 'activeFilter'=>['rayon'=>'Mangas', 'genreCount'=>0],
+        'hasUnfilteredMatches'=>true];
+    ob_start();
+    require dirname(__DIR__) . '/mvc/views/views_controllers/browser/results.phtml';
+    $emptyHtml = ob_get_clean();
+    catalogueAssert(str_contains($emptyHtml, 'browser-clear-filters') &&
+        str_contains($emptyHtml, 'Rechercher dans tous les rayons') &&
+        str_contains($emptyHtml, 'Mangas'),
+        'Le rendu vide filtré propose de relancer dans tous les rayons');
     echo "$checks contrôles catalogue MySQL, 0 échec.\n";
 } finally {
     if ($created) $db->query("DROP DATABASE `$database`");

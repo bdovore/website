@@ -2,65 +2,83 @@
 <main class="bdo-browser" data-endpoint="<?= $h(BDO_URL . 'browser/results') ?>">
     <h1>Explorer le catalogue</h1>
     <form class="browser-search" method="get" action="<?= $h(BDO_URL . 'browser') ?>">
-        <label for="browser-query">Rechercher dans le catalogue</label>
-        <div><input id="browser-query" name="q" type="search" maxlength="120" value="<?= $h($view->query) ?>"
-            placeholder="Album, série, auteur, éditeur…"><button>Rechercher</button></div>
-        <fieldset class="browser-scope" hidden>
-            <legend>Rechercher parmi</legend>
-            <div><?php foreach (['all' => 'Tout'] + $view->types as $key => $label) { ?>
-                <label><input type="radio" name="scope" value="<?= $key ?>"> <?= $label ?></label>
-            <?php } ?></div>
-        </fieldset>
+        <label class="browser-sr-only" for="browser-query">Rechercher dans le catalogue</label>
+        <div class="browser-search-row">
+            <div class="browser-search-field">
+                <i class="fas fa-search browser-search-icon" aria-hidden="true"></i>
+                <input id="browser-query" name="q" type="search" maxlength="120" value="<?= $h($view->query) ?>"
+                    placeholder="<?= $h($view->rayon ? 'Rechercher dans ' . $view->rayon . '…' : 'Album, série, auteur, éditeur…') ?>"
+                    data-default-placeholder="Album, série, auteur, éditeur…">
+                <button type="button" class="browser-clear-query" aria-label="Effacer la recherche" <?= $view->query === '' ? 'hidden' : '' ?>>×</button>
+            </div>
+            <button type="submit" class="browser-search-submit">Rechercher</button>
+        </div>
     </form>
-    <div class="browser-explore">
-        <form class="browser-filters" method="get" action="<?= $h(BDO_URL . 'browser') ?>">
-            <input type="hidden" name="rb_browse" value="<?= $h($view->type) ?>">
+
+    <nav class="browser-tabs" aria-label="Catégorie du catalogue">
+        <button type="button" data-type="all" aria-pressed="<?= ($view->query !== '' && $view->scope === 'all') ? 'true' : 'false' ?>" <?= $view->query === '' ? 'hidden' : '' ?>>Tout</button>
+        <?php foreach ($view->types as $key => $label) {
+            $pressed = $view->query !== '' ? ($view->scope === $key) : ($view->type === $key);
+        ?>
+            <button type="button" data-type="<?= $key ?>" aria-pressed="<?= $pressed ? 'true' : 'false' ?>"><?= $h($label) ?></button>
+        <?php } ?>
+    </nav>
+
+    <form class="browser-filters" method="get" action="<?= $h(BDO_URL . 'browser') ?>">
+        <input type="hidden" name="rb_browse" value="<?= $h($view->type) ?>">
+        <input type="hidden" name="q" value="<?= $h($view->query) ?>">
+        <div class="browser-filter-bar">
             <fieldset class="browser-rayons">
-                <legend>Rayon</legend>
-                <div>
-                    <label class="browser-rayon-all">
-                        <input type="radio" name="origine" value="" data-name="" <?= !$view->rayon ? 'checked' : '' ?>>
-                        <span><i class="fas fa-th-large" aria-hidden="true"></i> Tous</span>
-                    </label>
-                    <?php foreach ($view->rayons as $id => $label) { ?>
-                        <label>
-                            <input type="radio" name="origine" value="<?= $id ?>" data-name="<?= $h($label) ?>" <?= $view->origine === $id ? 'checked' : '' ?>>
-                            <span><img src="<?= $h(BDO_URL . 'style/guide/guide-rayon-' . strtolower($label) . '.png') ?>" width="40" height="40" alt=""><?= $h($label) ?></span>
+                <legend class="browser-sr-only">Rayon</legend>
+                <div class="browser-rayon-row">
+                    <span class="browser-rayon-label" aria-hidden="true">Rayon :</span>
+                    <div class="browser-rayon-seg">
+                        <label class="browser-rayon-all">
+                            <input type="radio" name="origine" value="" data-name="" <?= !$view->rayon ? 'checked' : '' ?>>
+                            <span><i class="fas fa-th-large" aria-hidden="true"></i> Tous</span>
                         </label>
-                    <?php } ?>
+                        <?php foreach ($view->rayons as $id => $label) { ?>
+                            <label>
+                                <input type="radio" name="origine" value="<?= $id ?>" data-name="<?= $h($label) ?>" <?= $view->origine === $id ? 'checked' : '' ?>>
+                                <span><img src="<?= $h(BDO_URL . 'style/guide/guide-rayon-' . strtolower($label) . '.png') ?>" width="18" height="18" alt=""><?= $h($label) ?></span>
+                            </label>
+                        <?php } ?>
+                    </div>
                 </div>
             </fieldset>
-            <details class="browser-genres"><summary>Genres<span class="browser-genre-count"><?= $view->selected ? ' (' . count($view->selected) . ')' : '' ?></span></summary>
-                <input type="search" aria-label="Rechercher un genre" placeholder="Rechercher un genre…">
-                <div><?php foreach ($view->genres as $genre) {
-                    $visible = !$view->rayon || $genre->ORIGINE === $view->rayon; ?>
-                    <label data-rayon="<?= $h($genre->ORIGINE) ?>" <?= $visible ? '' : 'hidden' ?>><input <?= $visible ? '' : 'disabled' ?> type="checkbox" name="a_idGenre[]" value="<?= (int)$genre->ID_GENRE ?>"
-                        <?= in_array((int)$genre->ID_GENRE, $view->selected, true) ? 'checked' : '' ?>> <?= $h($genre->LIBELLE) ?></label>
-                <?php } ?></div>
-                <button>Appliquer les genres</button>
-                <small class="browser-limit" role="status" hidden>Dix genres sélectionnés au maximum.</small>
+
+            <details class="browser-genres">
+                <summary class="<?= $view->selected ? 'is-active' : '' ?>">
+                    <i class="fas fa-filter" aria-hidden="true"></i>
+                    <span>Genres<span class="browser-genre-count"><?= $view->selected ? ' (' . count($view->selected) . ')' : '' ?></span></span>
+                </summary>
+                <div class="browser-genres-panel">
+                    <input type="search" aria-label="Rechercher un genre" placeholder="Filtrer un genre…">
+                    <div class="browser-genres-list"><?php foreach ($view->genres as $genre) {
+                        $visible = !$view->rayon || $genre->ORIGINE === $view->rayon; ?>
+                        <label data-rayon="<?= $h($genre->ORIGINE) ?>" <?= $visible ? '' : 'hidden' ?>><input <?= $visible ? '' : 'disabled' ?> type="checkbox" name="a_idGenre[]" value="<?= (int)$genre->ID_GENRE ?>"
+                            <?= in_array((int)$genre->ID_GENRE, $view->selected, true) ? 'checked' : '' ?>> <?= $h($genre->LIBELLE) ?></label>
+                    <?php } ?></div>
+                    <div class="browser-genres-footer">
+                        <small class="browser-limit" role="status" hidden>Dix genres sélectionnés au maximum.</small>
+                        <button type="button" class="browser-genres-clear" <?= $view->selected ? '' : 'hidden' ?>>Effacer</button>
+                        <button type="submit" class="browser-genres-apply">Appliquer</button>
+                    </div>
+                </div>
             </details>
-        </form>
-        <?php if ($view->selected) { ?>
-            <div class="browser-chips" aria-label="Genres actifs">
-            <?php foreach ($view->choices as $genre) {
-                $id = (int)$genre->ID_GENRE;
-                if (!in_array($id, $view->selected, true)) continue;
-                $remaining = array_values(array_diff($view->selected, [$id]));
-                $params = ['origine'=>$view->origine, 'rb_browse'=>$view->type, 'a_idGenre'=>$remaining];
-                ?>
-                <a href="<?= $h(BDO_URL . 'browser?' . http_build_query($params)) ?>" aria-label="<?= $h('Retirer ' . $genre->LIBELLE) ?>"><?= $h($genre->LIBELLE) ?> ×</a>
-            <?php } ?>
-            </div>
+        </div>
+    </form>
+
+    <div class="browser-chips" aria-label="Genres actifs" <?= $view->selected ? '' : 'hidden' ?>>
+        <?php foreach ($view->choices as $genre) {
+            $id = (int)$genre->ID_GENRE;
+            if (!in_array($id, $view->selected, true)) continue;
+            ?>
+            <button type="button" class="browser-chip" data-genre-id="<?= $id ?>" aria-label="<?= $h('Retirer ' . $genre->LIBELLE) ?>"><?= $h($genre->LIBELLE) ?> <span aria-hidden="true">×</span></button>
         <?php } ?>
-        <nav class="browser-types" aria-label="Parcourir le catalogue">
-            <?php foreach ($view->types as $key => $label) { ?>
-                <button type="button" data-type="<?= $key ?>" aria-pressed="<?= $view->type === $key ? 'true' : 'false' ?>"><?= $label ?></button>
-            <?php } ?>
-        </nav>
-        <div class="browser-list"></div>
     </div>
-    <div class="browser-matches" hidden></div>
+
+    <div class="browser-results"></div>
     <noscript>Activez JavaScript pour parcourir les branches du catalogue.</noscript>
 </main>
-<script src="<?= $h(BDO_URL . 'script/browser.js') ?>" defer></script>
+<script src="<?= $h(BDO_URL . 'script/browser.js?v=20261201a') ?>" defer></script>
