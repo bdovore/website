@@ -16,15 +16,31 @@ class BrowserCatalogue
     {
         $statement = Bdo_Cfg::getVar('connexion')->prepare($sql);
         $statement->execute($params);
-        return $statement->get_result()->fetch_all(MYSQLI_ASSOC);
+        $rows = $statement->get_result()->fetch_all(MYSQLI_ASSOC);
+        // Legacy catalogue names can contain HTML entities. Return plain text
+        // to both JSON clients and views (which escape it when rendering HTML).
+        foreach ($rows as &$row) {
+            foreach (['label', 'subtitle'] as $field) {
+                if (isset($row[$field])) {
+                    $row[$field] = html_entity_decode($row[$field], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                }
+            }
+        }
+        return $rows;
     }
 
     private function titleMatches(string $table, string $key, string $label, string $query, string $prefix): array
     {
+        preg_match_all('/[\p{L}\p{N}]+/u', $query, $tokens);
+        if (mb_strlen($query) > 3 && $tokens[0] &&
+            !array_filter($tokens[0], static fn($token) => mb_strlen($token) >= 4)) {
+            // MyISAM does not index words shorter than four characters. For
+            // "4 as", search the literal phrase instead of entity codes via +4*.
+            return ["SELECT $key FROM $table WHERE $label LIKE ? ESCAPE '!'", ['%' . $prefix], false];
+        }
         // Separate index probes: combining MATCH and LIKE with OR scans the catalogue.
         $sql = "SELECT $key FROM $table WHERE $label LIKE ? ESCAPE '!'";
         $params = [$prefix];
-        preg_match_all('/[\p{L}\p{N}]+/u', $query, $tokens);
         if ($tokens[0]) {
             $sql .= " UNION SELECT $key FROM $table WHERE MATCH($label) AGAINST (? IN BOOLEAN MODE)";
             $params[] = '+' . implode('* +', $tokens[0]) . '*';
@@ -34,7 +50,7 @@ class BrowserCatalogue
                 $params[] = '"' . implode(' ', $tokens[0]) . '"';
             }
         }
-        return [$sql, $params];
+        return [$sql, $params, true];
     }
 
     public function autocompleteTitles(string $type, string $query, string $prefix): array
@@ -56,10 +72,13 @@ class BrowserCatalogue
         int $offset, int $limit): array
     {
         [$table, $key, $label] = self::TABLES[$type];
-        [$matches, $params] = $this->titleMatches($table, $key, $label, $query, $prefix);
+        [$matches, $params, $fulltext] = $this->titleMatches($table, $key, $label, $query, $prefix);
         // Keep natural-language matches from the original autocomplete alongside Browser prefixes.
-        $matches .= " UNION SELECT $key FROM $table WHERE MATCH($label) AGAINST (? IN NATURAL LANGUAGE MODE)";
-        $params[] = $query;
+        if ($fulltext) {
+            $matches .= " UNION SELECT $key FROM $table WHERE MATCH($label) AGAINST (? IN NATURAL LANGUAGE MODE)";
+            $params[] = $query;
+        }
+        $relevance = $fulltext ? "MATCH(x.$label) AGAINST (? IN NATURAL LANGUAGE MODE) * 10" : '0';
         if ($type === 'alb') {
             $fields = ", e.ID_EDITION, 'Albums' category";
             $joins = 'JOIN bd_edition e ON e.ID_EDITION=x.ID_EDITION
@@ -78,10 +97,10 @@ class BrowserCatalogue
                 CASE
                     WHEN x.$label = ? THEN 1000
                     WHEN x.$label LIKE ? ESCAPE '!' THEN 500
-                    ELSE MATCH(x.$label) AGAINST (? IN NATURAL LANGUAGE MODE) * 10
+                    ELSE $relevance
                 END + LOG(COALESCE($popularity, 0) + 2) * 0.5 DESC,
                 x.$label, x.$key
-            LIMIT $offset, $limit", [...$params, $query, $prefix, $query]);
+            LIMIT $offset, $limit", [...$params, $query, $prefix, ...($fulltext ? [$query] : [])]);
     }
 
     private function cover(): string
