@@ -109,11 +109,11 @@ class GetJSON extends Bdo_Controller {
             return;
         }
 
-        $rayon = $_GET['rayon'] ?? '';
+        $rayon = is_string($_GET['rayon'] ?? '') ? trim($_GET['rayon']) : '';
         $genre = (int)getValInteger('genre');
         $ids = [];
         $result = [];
-        if ($query === '' && !$series && ($rayon || $genre || isset($_GET['facets']))) {
+        if (!$series && ($rayon || $genre || isset($_GET['facets']))) {
             $this->loadModel('Genre');
             $choices = [];
             foreach ($this->Genre->all()->a_dataQuery as $item) {
@@ -160,14 +160,28 @@ class GetJSON extends Bdo_Controller {
                 $series ? 'ser' : '', $series, 0, $offset, $size);
         }
         $approximate = false;
+        $hasUnfilteredMatches = false;
         if (!$restricted && $query !== '' && !$offset && !array_filter(array_column($groups, 'rows'))) {
-            foreach (array_keys($groups) as $type) {
-                $groups[$type]['rows'] = $this->BrowserCatalogue->suggestions($type, $query, $size);
-                if ($groups[$type]['rows']) $approximate = true;
+            if ($ids) {
+                foreach (array_keys($groups) as $type) {
+                    $unfiltered = $type === 'ser'
+                        ? $this->BrowserCatalogue->searchSeriesPage($query, [], 0, 1)
+                        : $this->BrowserCatalogue->page($type, $query, [], '', 0, 0, 0, 1);
+                    if ($unfiltered['rows']) {
+                        $hasUnfilteredMatches = true;
+                        break;
+                    }
+                }
+            }
+            if (!$hasUnfilteredMatches) {
+                foreach (array_keys($groups) as $type) {
+                    $groups[$type]['rows'] = $this->BrowserCatalogue->suggestions($type, $query, $size, $ids);
+                    if ($groups[$type]['rows']) $approximate = true;
+                }
             }
         }
         header('Content-Type: application/json; charset=UTF-8');
-        echo json_encode($result + ['groups'=>$groups, 'approximate'=>$approximate], JSON_INVALID_UTF8_SUBSTITUTE);
+        echo json_encode($result + ['groups'=>$groups, 'approximate'=>$approximate, 'hasUnfilteredMatches'=>$hasUnfilteredMatches], JSON_INVALID_UTF8_SUBSTITUTE);
     }
 
     private function Auteur() {
