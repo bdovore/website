@@ -229,9 +229,43 @@ class Macollection extends Bdo_Controller {
         
          $this->view->layout = "ajax";
          $this->view->render();
-        
+
     }
-    
+
+    public function wishlistSerie () {
+        /*
+         * Bouton "je veux tout" : met en wishlist (futur achat) tous les albums
+         * "standard" d'une série (hors coffrets, intégrales, éditions spéciales),
+         * sur l'édition par défaut de chaque tome, en écartant les tomes ignorés.
+         * Même contrat que addSerie : retour JSON, api_version=2 -> {error, timestamp}
+         */
+         $apiversion = getVal("api_version",1);
+         if (! empty($_SESSION['userConnect']->user_id)) {
+            $user_id = intval($_SESSION['userConnect']->user_id);
+            $id_serie = getValInteger("id_serie",0);
+
+            $this->loadModel('Useralbum');
+            if ($id_serie <> 0) {
+                $nb = $this->Useralbum->addSerieForUser($id_serie, $user_id, 'O', true);
+                 $last = $this->majLastUpdate($user_id);
+
+                if ($apiversion == 2 ) {
+                    $this->view->set_var('json', json_encode(array("error" => $this->Useralbum->error, "timestamp" => $last, "nb_ajoutes" => $nb) ));
+                } else {
+                    $this->view->set_var('json', json_encode( $this->Useralbum->error));
+                }
+            } else {
+                $this->view->set_var('json', json_encode(array('CODE'=> 'ERR_SERIE', 'MSG' => "Id serie nécessaire")));
+
+            }
+
+         }
+
+         $this->view->layout = "ajax";
+         $this->view->render();
+
+    }
+
     private function majLastUpdate ($user_id) {
          // Mise à jour du timestamp
         $last =  date("Y-m-d H:i:s");;

@@ -473,9 +473,15 @@ class Useralbum extends Bdo_Db_Line
 
     }
     
-    public function addSerieForUser($id_serie, $user_id, $flg_achat = 'N') {
+    public function addSerieForUser($id_serie, $user_id, $flg_achat = 'N', $only_standard = false) {
         /*
-         * Ajout de l'ensemble des albums d'une série dans la collection du user connecté
+         * Ajout de l'ensemble des albums d'une série dans la collection du user connecté,
+         * sur l'édition par défaut de chaque tome.
+         * Un tome dont le user possède déjà une édition (collection ou futur achat)
+         * n'est jamais re-ajouté.
+         * Si $only_standard : seuls les albums "standard" sont ajoutés (bouton "je veux
+         * tout" : hors intégrales, coffrets, éditions spéciales) et les tomes ignorés
+         * (users_exclusions) sont écartés.
          */
         if ($flg_achat <> "N") {
             $flg_achat = "O";
@@ -483,13 +489,27 @@ class Useralbum extends Bdo_Db_Line
         }
         $query = "INSERT INTO users_album (user_id, id_edition, flg_pret, nom_pret, email_pret, flg_dedicace, flg_tete, comment, date_ajout, flg_achat, date_achat, cote, flg_cadeau, FLG_LU) "
                 . "select  ".intVal($user_id) .", bd_tome.id_edition, 'N', null, null, 'N', 'N', null, now(), '".$flg_achat."', ".(($flg_achat == "N") ? "now()," : "null," ) ." null, 'N', 'N' 
-                    from bd_tome LEFT JOIN users_album on (bd_tome.id_edition = users_album.id_edition and users_album.user_id = ".intVal($user_id) .")
-                    WHERE  bd_tome.id_serie = ".intVal($id_serie) ." AND users_album.id_edition is null "
-                . "";
+                    from bd_tome 
+                    WHERE  bd_tome.id_serie = ".intVal($id_serie) ." "
+                . "AND NOT EXISTS (SELECT 1 FROM users_album ua 
+                                   INNER JOIN bd_edition ed ON ed.id_edition = ua.id_edition 
+                                   WHERE ua.user_id = ".intVal($user_id) ." 
+                                   AND ed.id_tome = bd_tome.id_tome) ";
+        if ($only_standard) {
+            $query .= "AND bd_tome.FLG_INT = 'N' "
+                    . "AND bd_tome.FLG_TYPE = 0 "
+                    . "AND bd_tome.TITRE NOT LIKE 'Pack %' "
+                    . "AND RIGHT(bd_tome.TITRE, 2) NOT IN ('TL', 'TT') "
+                    . "AND bd_tome.TITRE NOT LIKE '%(TL)%' AND bd_tome.TITRE NOT LIKE '%(TT)%' "
+                    . "AND NOT EXISTS (SELECT 1 FROM users_exclusions ue 
+                                       WHERE ue.user_id = ".intVal($user_id) ." 
+                                       AND ue.id_serie = ".intVal($id_serie) ." 
+                                       AND (ue.id_tome = bd_tome.id_tome OR ue.id_tome = 0)) ";
+        }
          Db_query($query);
         return Db_affected_rows();
     }
-    
+
     public function getUserSerie ($user_id, $page=1, $length=10, $search = "", $origin= "",$auteur = "", $liste = "", $complet="", $from=0, $status="Tous") {
       if ($auteur <> "")
         $whereAut = "and (   id_scenar = ".$auteur." or id_scenar_alt = ".$auteur." 
