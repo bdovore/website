@@ -473,6 +473,51 @@ class Useralbum extends Bdo_Db_Line
 
     }
     
+    private function whereAddSerieForUser ($id_serie, $user_id, $only_standard) {
+        /*
+         * Critères communs d'ajout des albums d'une série pour un user :
+         * tomes de la série dont le user ne possède encore aucune édition
+         * (collection ou futur achat) et, si $only_standard, uniquement les
+         * albums "standard" non ignorés (users_exclusions).
+         */
+        $where = " WHERE  bd_tome.id_serie = ".intVal($id_serie) ." "
+                . "AND NOT EXISTS (SELECT 1 FROM users_album ua 
+                                   INNER JOIN bd_edition ed ON ed.id_edition = ua.id_edition 
+                                   WHERE ua.user_id = ".intVal($user_id) ." 
+                                   AND ed.id_tome = bd_tome.id_tome) ";
+        if ($only_standard) {
+            $where .= "AND bd_tome.FLG_INT = 'N' "
+                    . "AND bd_tome.FLG_TYPE = 0 "
+                    . "AND bd_tome.TITRE NOT LIKE 'Pack %' "
+                    . "AND RIGHT(bd_tome.TITRE, 2) NOT IN ('TL', 'TT') "
+                    . "AND bd_tome.TITRE NOT LIKE '%(TL)%' AND bd_tome.TITRE NOT LIKE '%(TT)%' "
+                    . "AND NOT EXISTS (SELECT 1 FROM users_exclusions ue 
+                                       WHERE ue.user_id = ".intVal($user_id) ." 
+                                       AND ue.id_serie = ".intVal($id_serie) ." 
+                                       AND (ue.id_tome = bd_tome.id_tome OR ue.id_tome = 0)) ";
+        }
+        return $where;
+    }
+
+    public function getIdEditionsSerieForUser($id_serie, $user_id, $only_standard = false) {
+        /*
+         * Liste des éditions par défaut que addSerieForUser ajoutera
+         * (mêmes critères), à récupérer avant l'insertion pour pouvoir
+         * renvoyer les albums ajoutés à l'app
+         */
+        $query = "SELECT bd_tome.id_edition FROM bd_tome"
+                . $this->whereAddSerieForUser($id_serie, $user_id, $only_standard);
+
+        $resultat = Db_query($query);
+        $a_id_edition = array();
+        while ($obj = Db_fetch_object($resultat)) {
+            $a_id_edition[] = $obj->id_edition;
+        }
+        Db_free_result($resultat);
+
+        return $a_id_edition;
+    }
+
     public function addSerieForUser($id_serie, $user_id, $flg_achat = 'N', $only_standard = false) {
         /*
          * Ajout de l'ensemble des albums d'une série dans la collection du user connecté,
@@ -489,23 +534,8 @@ class Useralbum extends Bdo_Db_Line
         }
         $query = "INSERT INTO users_album (user_id, id_edition, flg_pret, nom_pret, email_pret, flg_dedicace, flg_tete, comment, date_ajout, flg_achat, date_achat, cote, flg_cadeau, FLG_LU) "
                 . "select  ".intVal($user_id) .", bd_tome.id_edition, 'N', null, null, 'N', 'N', null, now(), '".$flg_achat."', ".(($flg_achat == "N") ? "now()," : "null," ) ." null, 'N', 'N' 
-                    from bd_tome 
-                    WHERE  bd_tome.id_serie = ".intVal($id_serie) ." "
-                . "AND NOT EXISTS (SELECT 1 FROM users_album ua 
-                                   INNER JOIN bd_edition ed ON ed.id_edition = ua.id_edition 
-                                   WHERE ua.user_id = ".intVal($user_id) ." 
-                                   AND ed.id_tome = bd_tome.id_tome) ";
-        if ($only_standard) {
-            $query .= "AND bd_tome.FLG_INT = 'N' "
-                    . "AND bd_tome.FLG_TYPE = 0 "
-                    . "AND bd_tome.TITRE NOT LIKE 'Pack %' "
-                    . "AND RIGHT(bd_tome.TITRE, 2) NOT IN ('TL', 'TT') "
-                    . "AND bd_tome.TITRE NOT LIKE '%(TL)%' AND bd_tome.TITRE NOT LIKE '%(TT)%' "
-                    . "AND NOT EXISTS (SELECT 1 FROM users_exclusions ue 
-                                       WHERE ue.user_id = ".intVal($user_id) ." 
-                                       AND ue.id_serie = ".intVal($id_serie) ." 
-                                       AND (ue.id_tome = bd_tome.id_tome OR ue.id_tome = 0)) ";
-        }
+                    from bd_tome "
+                . $this->whereAddSerieForUser($id_serie, $user_id, $only_standard);
          Db_query($query);
         return Db_affected_rows();
     }

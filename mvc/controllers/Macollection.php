@@ -237,7 +237,9 @@ class Macollection extends Bdo_Controller {
          * Bouton "je veux tout" : met en wishlist (futur achat) tous les albums
          * "standard" d'une série (hors coffrets, intégrales, éditions spéciales),
          * sur l'édition par défaut de chaque tome, en écartant les tomes ignorés.
-         * Même contrat que addSerie : retour JSON, api_version=2 -> {error, timestamp}
+         * Même contrat que addSerie, avec en plus la liste des albums ajoutés :
+         * api_version=2 -> {error, timestamp, items}, items au même format
+         * que l'endpoint Album (Getjson)
          */
          $apiversion = getVal("api_version",1);
          if (! empty($_SESSION['userConnect']->user_id)) {
@@ -246,11 +248,21 @@ class Macollection extends Bdo_Controller {
 
             $this->loadModel('Useralbum');
             if ($id_serie <> 0) {
-                $nb = $this->Useralbum->addSerieForUser($id_serie, $user_id, 'O', true);
+                // éditions qui vont être ajoutées, récupérées avant l'insertion
+                $a_id_edition = $this->Useralbum->getIdEditionsSerieForUser($id_serie, $user_id, true);
+
+                $this->Useralbum->addSerieForUser($id_serie, $user_id, 'O', true);
                  $last = $this->majLastUpdate($user_id);
 
+                $a_items = array();
+                if (! empty($a_id_edition)) {
+                    $this->loadModel('Edition');
+                    $dbs_album = $this->Edition->load("c", "WHERE bd_edition.id_edition IN (".implode(",", $a_id_edition).") ORDER BY bd_tome.NUM_TOME");
+                    $a_items = $dbs_album->a_dataQuery;
+                }
+
                 if ($apiversion == 2 ) {
-                    $this->view->set_var('json', json_encode(array("error" => $this->Useralbum->error, "timestamp" => $last, "nb_ajoutes" => $nb) ));
+                    $this->view->set_var('json', json_encode(array("error" => $this->Useralbum->error, "timestamp" => $last, "items" => $a_items) ));
                 } else {
                     $this->view->set_var('json', json_encode( $this->Useralbum->error));
                 }
