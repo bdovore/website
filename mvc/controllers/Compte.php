@@ -211,30 +211,21 @@ class Compte extends Bdo_Controller {
         $mobile = getVal("mobile",""); // Conserve le contexte du navigateur mobile après les formulaires.
         $profileUrl = BDO_URL . 'compte' . ($mobile === 'T' ? '?mobile=T' : '');
         if (User::minAccesslevel(2)) {
-            $user_id = getVal("user_id", "");
-            $act=getVal("act","");
+            $requestedUserId = intval(getVal("user_id", 0));
+            $act = getVal("act", "");
+            if ($requestedUserId > 0 && $requestedUserId !== intval($_SESSION["userConnect"]->user_id)) {
+                if ($act === "" && User::minAccesslevel(1)) {
+                    header('Location: ' . BDO_URL . 'admin/user?id=' . $requestedUserId, true, 303);
+                    return;
+                }
+                http_response_code(403);
+                $this->accountFailure('Vous ne pouvez modifier que votre propre profil depuis cette page.', 'compte');
+                return;
+            }
             if (in_array($act, array('update', 'delete', 'newpass', 'setforum'), true)) $this->mutationGuard();
             $this->loadModel("User");
-            if ($user_id != "" && $user_id != $_SESSION["userConnect"]->user_id) {
-                //un username et un userid ont été passés via l'URL
-                //On vérifie que l'utilisateur est authorisé à ouvrir cette page
-
-                $this->User->set_dataPaste(array("user_id" =>$user_id ));
-                $this->User->load();
-                $currentstatus = $this->User->level;
-                $username = $this->User->username;
-
-                if ($currentstatus <= $_SESSION["userConnect"]->level) {
-                    echo GetMetaTag(3, "Vous n'avez pas les authorisations n&eacute;cessaire pour afficher cette page.", (BDO_URL ));
-                    exit();
-                } else {
-                    $profile_user_id = $user_id;
-                    $profile_user_username = $username;
-                }
-            } else {
-                $profile_user_id = $_SESSION["userConnect"]->user_id;
-                $profile_user_username = $_SESSION["userConnect"]->username;
-            }
+            $profile_user_id = intval($_SESSION["userConnect"]->user_id);
+            $profile_user_username = $_SESSION["userConnect"]->username;
 
 
             // Mettre à jour les informations
@@ -247,10 +238,7 @@ class Compte extends Bdo_Controller {
                     $email = postVal('txtemail', '');
                     if (!is_string($email)) throw new MobileAccountException('Adresse e-mail invalide.');
                     $verifyEmail = trim($email) !== $user->email || postVal('verify_email', '') === '1';
-                    if ($verifyEmail && intval($profile_user_id) !== intval($_SESSION['userConnect']->user_id)) {
-                        throw new MobileAccountException("Le titulaire du compte doit confirmer son adresse depuis son propre profil.", 403);
-                    }
-                    // E-mail is never written by the profile update, including for administrators.
+                    // E-mail is never written by the profile update without verification.
                     if ($verifyEmail) {
                         $result = $service->requestEmail($user, array('email' => $email, 'current_password' => postVal('current_password', '')));
                     }
@@ -265,7 +253,7 @@ class Compte extends Bdo_Controller {
 
 
             // suppression du compte
-            else if (($act == "delete") and (User::minAccesslevel(1) or $profile_user_id == $_SESSION["userConnect"]->user_id)) {
+            else if ($act == "delete") {
                 $this->User->set_dataPaste(array("user_id" => $profile_user_id));
                 $this->User->load();
                 $useremail = $this->User->email;

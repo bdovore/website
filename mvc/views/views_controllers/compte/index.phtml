@@ -7,7 +7,7 @@
 <?php $profileSiteQuery = getVal('mobile', '') === 'T' ? '&amp;mobile=T' : ''; ?>
 <div class="account-profile">
 <div class="cadre1" style="margin-top: 5px;">
-    <form name="form1" method="post" action="<?php echo BDO_URL; ?>compte?act=update&user_id=<?php echo $view->USERID; ?><?php echo $profileSiteQuery; ?>">
+    <form name="form1" method="post" action="<?php echo BDO_URL; ?>compte?act=update<?php echo $profileSiteQuery; ?>">
         <?php echo adminCsrfField('account'); ?>
         <br>
         <h2> Compte de <font color="#990000"><?php echo htmlspecialchars((string) $view->UTILISATEUR, ENT_QUOTES, 'UTF-8'); ?></font></h2>
@@ -80,7 +80,7 @@
     <h3>Changement du mot de passe</h3>
     <?php $hasAccountPassword = !empty(Bdo_Cfg::user()->password_v2) || preg_match('/^[a-f0-9]{32}$/i', (string) (Bdo_Cfg::user()->password ?? '')); ?>
     <?php if (!$hasAccountPassword) : ?><p>Définissez un mot de passe BDovore pour utiliser également votre pseudo dans l’application. Votre connexion Google ou Apple doit dater de moins de cinq minutes.</p><?php endif; ?>
-    <form action="<?php echo BDO_URL; ?><?php echo $hasAccountPassword ? 'compte?act=newpass&amp;user_id=' . intval($view->USERID) . $profileSiteQuery : 'compte/initialpassword'; ?>" method="post">
+    <form action="<?php echo BDO_URL; ?><?php echo $hasAccountPassword ? 'compte?act=newpass' . $profileSiteQuery : 'compte/initialpassword'; ?>" method="post">
         <?php echo adminCsrfField('account'); ?>
         <?php if ($hasAccountPassword) : ?><label>Mot de passe actuel <input name="current_password" type="password" autocomplete="current-password" required></label><?php endif; ?>
         <p>Le nouveau mot de passe doit contenir au moins 6 caractères et au maximum 72 octets. Les espaces sont autorisés.</p>
@@ -118,7 +118,7 @@
         <strong>Compte forum non créé</strong><br>
         <p style="margin: 5px 0 0 0;">
             Vous n'avez pas encore de compte forum.
-            <form method="post" action="<?php echo BDO_URL; ?>compte?act=setforum&amp;user_id=<?php echo $view->USERID; ?><?php echo $profileSiteQuery; ?>">
+            <form method="post" action="<?php echo BDO_URL; ?>compte?act=setforum<?php echo $profileSiteQuery; ?>">
                 <?php echo adminCsrfField('account'); ?>
                 <button type="submit">Créer votre compte forum</button>
             </form>
@@ -138,7 +138,7 @@
         Votre collection, les commentaires et notes que vous avez pu ajouter seront supprimés.
         Peut être souhaitez vous <a href="<?php echo BDO_URL; ?>export">exporter votre collection</a> avant cela ?<br />
         <br />
-        <form method="post" action="<?php echo BDO_URL; ?>compte?act=delete&amp;user_id=<?php echo $view->USERID; ?><?php echo $profileSiteQuery; ?>" onsubmit="return confirm('Supprimer définitivement votre compte et votre collection ?');">
+        <form method="post" action="<?php echo BDO_URL; ?>compte?act=delete<?php echo $profileSiteQuery; ?>" onsubmit="return confirm('Supprimer définitivement votre compte et votre collection ?');">
             <?php echo adminCsrfField('account'); ?>
             <label>Mot de passe actuel <input name="current_password" type="password" autocomplete="current-password" required></label>
             <button type="submit">Supprimer définitivement mon compte</button>

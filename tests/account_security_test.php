@@ -31,5 +31,11 @@ accountAssert(AccountSecurity::REMEMBER_COOKIE === 'bdo_remember', 'nom de cooki
 $_COOKIE[AccountSecurity::REMEMBER_COOKIE] = 'bdo2_' . str_repeat('a', 64);
 AccountSecurity::clearRememberCookie();
 accountAssert(!isset($_COOKIE[AccountSecurity::REMEMBER_COOKIE]), 'clearRememberCookie retire le cookie du tableau');
+foreach (array('testing@example.com', 'BOT@SUB.EXAMPLE.ORG', 'a@example.net.', 'x@foo.invalid', 'x@bar.example', 'x@app.localhost') as $reservedEmail) {
+    accountAssert(AccountSecurity::isReservedEmailDomain($reservedEmail), 'domaine réservé refusé : ' . $reservedEmail);
+}
+foreach (array('user@gmail.com', 'user@myexample.com', 'user@example.test') as $allowedEmail) {
+    accountAssert(!AccountSecurity::isReservedEmailDomain($allowedEmail), 'domaine légitime accepté : ' . $allowedEmail);
+}
 echo "$checks contrôles, $failures échec(s).\n";
 exit($failures ? 1 : 0);

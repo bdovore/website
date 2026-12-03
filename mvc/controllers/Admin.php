@@ -116,21 +116,137 @@ class Admin extends Bdo_Controller {
         }
     }
 
+    protected function adminUserService() {
+        require_once dirname(__DIR__) . '/models/AdminUserService.php';
+        return new AdminUserService();
+    }
+
+    private function adminUserUrl($params = array()) {
+        $filtered = array();
+        foreach ($params as $key => $value) {
+            if ($value !== '' && $value !== null && $value !== 'all') {
+                $filtered[$key] = $value;
+            }
+        }
+        return BDO_URL . 'admin/user' . ($filtered ? '?' . http_build_query($filtered) : '');
+    }
+
     public function User() {
         if (!User::minAccesslevel(1)) {
             adminDenyAccess();
         }
 
-        $searchvalue = getVal("username", "");
-        $this->view->set_var("users", null);
-
-        if ($searchvalue != "") {
-            $this->loadModel("User");
-            $this->view->set_var("users", $this->User->getUserList($searchvalue));
+        $service = $this->adminUserService();
+        $actor = $_SESSION['userConnect'];
+        $rawQuery = getVal('q', getVal('username', ''));
+        $searchQuery = is_string($rawQuery) ? trim($rawQuery) : '';
+        $statusFilter = getVal('status', 'all');
+        if (!in_array($statusFilter, array('all', 'pending', 'disabled', 'staff'), true)) {
+            $statusFilter = 'all';
         }
 
-        $this->view->set_var("PAGETITLE", "Administration Bdovore - Utilisateurs");
-        $this->view->set_var("searchvalue", $searchvalue);
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            $csrfStatus = adminMutationHttpStatus($_SERVER['REQUEST_METHOD'], postVal('csrf_token', ''), 'admin-users');
+            if ($csrfStatus !== null) {
+                http_response_code($csrfStatus);
+                die('Jeton de s&eacute;curit&eacute; invalide. Rechargez la page puis r&eacute;essayez.');
+            }
+            $act = postVal('act', '');
+            $targetId = intval(postVal('user_id', 0));
+            $returnQuery = is_string(postVal('return_q', '')) ? trim(postVal('return_q', '')) : '';
+            $returnStatus = postVal('return_status', 'all');
+            if (!in_array($returnStatus, array('all', 'pending', 'disabled', 'staff'), true)) {
+                $returnStatus = 'all';
+            }
+            $redirectParams = array('id' => $targetId > 0 ? $targetId : '', 'q' => $returnQuery, 'status' => $returnStatus);
+
+            try {
+                if ($act === 'activate') {
+                    $updated = $service->activatePending($actor, $targetId);
+                    $_SESSION['admin_user_flash'] = array('type' => 'success', 'message' => 'Le compte « ' . $updated->username . ' » est activé et son adresse e-mail est vérifiée.');
+                } elseif ($act === 'resend_code') {
+                    $service->resendValidationCode($actor, $targetId);
+                    $_SESSION['admin_user_flash'] = array('type' => 'success', 'message' => 'Un nouveau code et lien de validation ont été envoyés par e-mail.');
+                } elseif ($act === 'verify_email') {
+                    $updated = $service->verifyEmail($actor, $targetId);
+                    $_SESSION['admin_user_flash'] = array('type' => 'success', 'message' => 'L’adresse e-mail de « ' . $updated->username . ' » est marquée comme vérifiée.');
+                } elseif ($act === 'disable') {
+                    $updated = $service->disableAccount($actor, $targetId);
+                    $_SESSION['admin_user_flash'] = array('type' => 'success', 'message' => 'Le compte « ' . $updated->username . ' » a été désactivé et ses sessions ont été révoquées.');
+                } elseif ($act === 'reactivate') {
+                    $updated = $service->reactivateAccount($actor, $targetId);
+                    $_SESSION['admin_user_flash'] = array('type' => 'success', 'message' => 'Le compte « ' . $updated->username . ' » a été réactivé (Membre).');
+                } elseif ($act === 'set_role') {
+                    $updated = $service->setRole($actor, $targetId, postVal('new_level', ''));
+                    $_SESSION['admin_user_flash'] = array('type' => 'success', 'message' => 'Le rôle de « ' . $updated->username . ' » est maintenant : ' . AdminUserService::levelLabel($updated->level) . '.');
+                } elseif ($act === 'update_prefs') {
+                    $service->updatePreferences($actor, $targetId, array(
+                        'location' => is_string(postVal('txtlocation', '')) ? postVal('txtlocation', '') : '',
+                        'birthday' => is_string(postVal('txtanniv', '')) ? postVal('txtanniv', '') : '',
+                        'open_collection' => postVal('lstOpenCollec') === 'Y',
+                        'explicit_content' => postVal('lstAdultContent') === '1',
+                        'square_type' => intval(postVal('lstCarre', 0)),
+                    ));
+                    $_SESSION['admin_user_flash'] = array('type' => 'success', 'message' => 'Les préférences du compte ont été mises à jour.');
+                } elseif ($act === 'set_forum') {
+                    $service->createForumAccount($actor, $targetId);
+                    $_SESSION['admin_user_flash'] = array('type' => 'success', 'message' => 'Le compte forum a été créé.');
+                } elseif ($act === 'delete') {
+                    $deleted = $service->deleteAccount($actor, $targetId, is_string(postVal('admin_password', '')) ? postVal('admin_password', '') : '');
+                    $_SESSION['admin_user_flash'] = array('type' => 'success', 'message' => 'Le compte « ' . $deleted['username'] . ' » (#' . $deleted['user_id'] . ') a été supprimé définitivement.');
+                    unset($redirectParams['id']);
+                } else {
+                    throw new MobileAccountException('Action inconnue.');
+                }
+            } catch (MobileAccountException $e) {
+                $_SESSION['admin_user_flash'] = array('type' => 'error', 'message' => $e->getMessage());
+            }
+
+            header('Location: ' . $this->adminUserUrl($redirectParams), true, 303);
+            return;
+        }
+
+        $flash = $_SESSION['admin_user_flash'] ?? null;
+        unset($_SESSION['admin_user_flash']);
+
+        $selectedId = intval(getVal('id', 0));
+        $selectedUser = null;
+        $canManage = false;
+        $canChangeRole = false;
+        $canDelete = false;
+        $publicCollecUrl = '';
+
+        if ($selectedId > 0) {
+            $selectedUser = $service->getDetail($selectedId);
+            if ($selectedUser) {
+                $canManage = $service->canManage($actor, $selectedUser);
+                $canChangeRole = $service->canChangeRole($actor, $selectedUser);
+                $canDelete = $service->canDelete($actor, $selectedUser);
+                $publicCollecUrl = BDO_URL . 'guest?user=' . encodeUserId($selectedUser->user_id);
+            } else {
+                $flash = array('type' => 'error', 'message' => 'Utilisateur #' . $selectedId . ' introuvable.');
+            }
+        }
+
+        $counts = $service->statusCounts();
+        $users = $selectedUser ? array() : $service->search($searchQuery, $statusFilter, 50);
+
+        $this->view->set_var(array(
+            'PAGETITLE' => 'Administration Bdovore - Utilisateurs',
+            'searchvalue' => $searchQuery,
+            'status_filter' => $statusFilter,
+            'status_counts' => $counts,
+            'users' => $users,
+            'selected_user' => $selectedUser,
+            'actor_user_id' => intval($actor->user_id),
+            'actor_level' => intval($actor->level),
+            'can_manage' => $canManage,
+            'can_change_role' => $canChangeRole,
+            'can_delete' => $canDelete,
+            'public_collec_url' => $publicCollecUrl,
+            'flash' => $flash,
+            'back_url' => $this->adminUserUrl(array('q' => $searchQuery, 'status' => $statusFilter)),
+        ));
         $this->view->render();
     }
 

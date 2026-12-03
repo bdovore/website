@@ -84,7 +84,9 @@ class MobileAccount
     private function email($input)
     {
         $email = trim($this->text($input, 'email', $this->maxLength('email', 40), true));
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) throw new MobileAccountException('Adresse e-mail invalide.');
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || AccountSecurity::isReservedEmailDomain($email)) {
+            throw new MobileAccountException('Adresse e-mail invalide.');
+        }
         return $email;
     }
     private function newPassword($input)
@@ -391,6 +393,12 @@ class MobileAccount
     {
         if (intval($user->level) !== 98 || $user->password !== 'federated') throw new MobileAccountException('Inscription invalide.');
         $this->throttle('register-resend', $user->user_id, 1, 60);
+        return $this->challenge($user, 'register', $user->email);
+    }
+    /** Re-issue a registration confirmation code for a pending account (admin action). */
+    public function resendRegistrationCode($user)
+    {
+        if (!$user || intval($user->level) !== 98) throw new MobileAccountException('Ce compte n’est pas en attente de validation.');
         return $this->challenge($user, 'register', $user->email);
     }
     public function forgotLogin($input, $ip)

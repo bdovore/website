@@ -320,6 +320,9 @@ try {
     $expiredTicket = $service->ticket($context['session'], array()); parse_str(parse_url($expiredTicket['url'], PHP_URL_QUERY), $expiredQuery); $clock += 61;
     rejects(function () use ($service, $expiredQuery) { $service->consumeTicket($expiredQuery['ticket']); }, 401, 'ticket expiré après une minute');
     $password = 'une nouvelle phrase de passe';
+    $beforeBotMails = count($messages);
+    rejects(function () use ($service, $password) { $service->register(array('username' => 'bot_scanner', 'password' => $password, 'email' => 'testing@example.com'), 'ip-bot'); }, 422, 'inscription avec domaine réservé example.com refusée');
+    check($service->findUser('bot_scanner') === null && count($messages) === $beforeBotMails, 'domaine réservé ne crée aucun compte et n’envoie aucun e-mail');
     $registration = $service->register(array('username' => 'nouveau', 'password' => $password, 'email' => 'Same@Example.TEST'), 'ip3');
     $newUser = $service->findUser('nouveau');
     check(intval($newUser->level) === 98 && $newUser->password === 'migrated', 'compte en attente et bcrypt dès inscription');

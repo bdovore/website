@@ -38,6 +38,31 @@ pageAssert(strpos($resetConfirmation, 'compte/forgotpass') !== false, 'confirmat
 define('BDO_URL_IMAGE', 'https://www.bdovore.test/images/');
 $bdtheque = accountPage('bdtheque/index', array());
 pageAssert(strpos($bdtheque, 'compte/inscription?act=post') !== false && strpos($bdtheque, 'name="csrf_token"') !== false, 'formulaire d’inscription de la page bdtheque protégé par CSRF');
+$adminList = accountPage('admin/user', array(
+    'searchvalue' => $input,
+    'status_filter' => 'pending',
+    'status_counts' => array('all' => 10, 'pending' => 2, 'disabled' => 1, 'staff' => 2),
+    'users' => array((object) array('user_id' => 42, 'username' => $input, 'email' => 'u@example.test', 'email_verified' => false, 'level' => 98, 'level_label' => 'En attente', 'last_connect' => null, 'nb_connect' => 0, 'album_count' => 0)),
+    'selected_user' => null,
+    'flash' => array('type' => 'success', 'message' => $input),
+));
+pageAssert(strpos($adminList, '<script>') === false && strpos($adminList, 'fancybox') === false && strpos($adminList, 'admin/user?id=42') !== false, 'liste admin utilisateurs échappée, sans iframe fancybox et liée à la fiche dédiée');
+$adminDetail = accountPage('admin/user', array(
+    'searchvalue' => '',
+    'status_filter' => 'all',
+    'status_counts' => array('all' => 10, 'pending' => 1, 'disabled' => 0, 'staff' => 2),
+    'users' => array(),
+    'selected_user' => (object) array('user_id' => 42, 'username' => $input, 'email' => 'u@example.test', 'email_verified' => false, 'email_verified_at' => null, 'level' => 98, 'level_label' => 'En attente', 'auth_type_label' => 'Mot de passe sécurisé (bcrypt)', 'last_connect' => null, 'nb_connect' => 0, 'album_count' => 0, 'OPEN_COLLEC' => 'N', 'EXPLICIT_CONTENT' => 0, 'CARRE_TYPE' => 0, 'location' => '', 'birthday' => '', 'has_forum_account' => false, 'pending_challenge' => null),
+    'actor_user_id' => 1,
+    'actor_level' => 0,
+    'can_manage' => true,
+    'can_change_role' => false,
+    'can_delete' => true,
+    'public_collec_url' => '',
+    'flash' => null,
+    'back_url' => BDO_URL . 'admin/user',
+));
+pageAssert(strpos($adminDetail, '<script>') === false && strpos($adminDetail, 'name="act" value="activate"') !== false && strpos($adminDetail, 'name="act" value="resend_code"') !== false && strpos($adminDetail, 'name="csrf_token"') !== false, 'fiche admin d’un compte en attente échappée avec activation, renvoi de code et CSRF');
 $result = accountPage('compte/resultat', array('account_error' => false, 'account_message' => $input, 'account_result_target' => 'compte', 'account_result_link' => 'Revenir au profil'));
 pageAssert(strpos($result, '<script>') === false && strpos($result, 'role="status"') !== false && strpos($result, 'Revenir au profil') !== false, 'résultat de confirmation visible et échappé');
 $choices = accountPage('authsocial/continue', array('social_error' => '', 'social_identity' => (object) array('provider' => 'google', 'email' => 'user@example.test'), 'social_accounts' => array(array('user_id' => 7, 'username' => $input, 'level' => 2)), 'social_pending_registration' => null));

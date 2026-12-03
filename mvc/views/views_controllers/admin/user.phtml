@@ -1,33 +1,362 @@
 <?php
-    $ficheAlbum = $view->getHelper('ficheAlbum');
-    $page = $view->getHelper('pagination');
+    $page = isset($view) && method_exists($view, 'getHelper') ? $view->getHelper('pagination') : null;
+    $e = function ($value) { return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8'); };
+    $counts = is_array($view->status_counts ?? null) ? $view->status_counts : array('all' => 0, 'pending' => 0, 'disabled' => 0, 'staff' => 0);
+    $statusFilter = (string) ($view->status_filter ?? 'all');
+    $searchValue = (string) ($view->searchvalue ?? '');
+    $selectedUser = $view->selected_user ?? null;
+    $flash = is_array($view->flash ?? null) ? $view->flash : null;
+    $badgeClass = function ($level) {
+        $lvl = intval($level);
+        if ($lvl === 98) return 'admin-badge admin-badge-pending';
+        if ($lvl === 99) return 'admin-badge admin-badge-disabled';
+        if ($lvl <= 1) return 'admin-badge admin-badge-staff';
+        return 'admin-badge admin-badge-active';
+    };
+    $tabUrl = function ($status) use ($searchValue) {
+        $params = array();
+        if ($searchValue !== '') $params['q'] = $searchValue;
+        if ($status !== 'all') $params['status'] = $status;
+        return BDO_URL . 'admin/user' . ($params ? '?' . http_build_query($params) : '');
+    };
+    $detailUrl = function ($userId) use ($searchValue, $statusFilter) {
+        $params = array('id' => intval($userId));
+        if ($searchValue !== '') $params['q'] = $searchValue;
+        if ($statusFilter !== 'all') $params['status'] = $statusFilter;
+        return BDO_URL . 'admin/user?' . http_build_query($params);
+    };
 ?>
-<div align="center" class="cadre1">
-    <?php echo $page->menuAdmin(); ?>
-    <h1>Gestion des utilisateurs de bdovore</h1>
-    Cette page vous permet d'accéder et éditer les données des utilisateurs.
-    <form id="f_collection" method="GET" action="" >
-    <div id="filter" class="userTables_filter">
-        <label>
-            Rechercher:
-            <input class="" type="search" placeholder="" id="l_search" name="username" value="<?php echo $view->searchvalue; ?>" />
-        </label>
+<link rel="stylesheet" href="<?php echo BDO_URL; ?>style/admin-catalogue.css?v=20261014a" />
+<link rel="stylesheet" href="<?php echo BDO_URL; ?>style/admin-users.css?v=20261203" />
+
+<div class="cadre1 admin-catalogue admin-users">
+    <?php if ($page) { echo $page->menuAdmin(); } ?>
+
+    <div class="admin-heading">
+        <div>
+            <h1>Gestion des utilisateurs</h1>
+            <p class="admin-help">Recherchez un compte par pseudo, adresse e-mail ou identifiant, suivez les inscriptions en attente et gérez les accès.</p>
+        </div>
+        <?php if ($selectedUser) : ?>
+        <div class="admin-heading-actions">
+            <a class="admin-button" href="<?php echo $e($view->back_url ?? (BDO_URL . 'admin/user')); ?>">&larr; Retour &agrave; la liste</a>
+        </div>
+        <?php endif; ?>
     </div>
-    </form>
-    <h3>Utilisateurs</h3>
+
+    <?php if ($flash && !empty($flash['message'])) : ?>
+    <div class="admin-users-flash <?php echo ($flash['type'] ?? '') === 'error' ? 'admin-users-flash-error' : 'admin-users-flash-success'; ?>" role="<?php echo ($flash['type'] ?? '') === 'error' ? 'alert' : 'status'; ?>">
+        <?php echo $e($flash['message']); ?>
+    </div>
+    <?php endif; ?>
+
+    <?php if ($selectedUser) : ?>
         <?php
-        if ($view->users) {
-            foreach ($view->users->a_dataQuery as $user) { ?>
-                <p>
-                <a href='<?php echo BDO_URL;?>compte?user_id=<?php echo $user->user_id;?>' class="fancybox fancybox.iframe {width:600,height:480}">
-                <?php echo $user->username; ?>
+            $targetLevel = intval($selectedUser->level);
+            $canManage = !empty($view->can_manage);
+            $canChangeRole = !empty($view->can_change_role);
+            $canDelete = !empty($view->can_delete);
+            $isSelf = intval($view->actor_user_id ?? 0) === intval($selectedUser->user_id);
+            $hiddenContext = adminCsrfField('admin-users')
+                . '<input type="hidden" name="user_id" value="' . intval($selectedUser->user_id) . '">'
+                . '<input type="hidden" name="return_q" value="' . $e($searchValue) . '">'
+                . '<input type="hidden" name="return_status" value="' . $e($statusFilter) . '">';
+        ?>
+
+        <div class="admin-user-grid">
+            <div>
+                <section class="admin-user-card">
+                    <h2>Compte #<?php echo intval($selectedUser->user_id); ?> &mdash; <?php echo $e($selectedUser->username); ?></h2>
+                    <dl class="admin-user-dl">
+                        <dt>Statut</dt>
+                        <dd><span class="<?php echo $badgeClass($targetLevel); ?>"><?php echo $e($selectedUser->level_label); ?> (niveau <?php echo $targetLevel; ?>)</span></dd>
+
+                        <dt>Adresse e-mail</dt>
+                        <dd>
+                            <div><?php echo $e($selectedUser->email); ?></div>
+                            <?php if (!empty($selectedUser->email_verified)) : ?>
+                                <span class="admin-badge admin-badge-active">V&eacute;rifi&eacute;e<?php if (!empty($selectedUser->email_verified_at)) echo ' le ' . $e($selectedUser->email_verified_at); ?></span>
+                            <?php else : ?>
+                                <span class="admin-badge admin-badge-pending">Non v&eacute;rifi&eacute;e</span>
+                            <?php endif; ?>
+                        </dd>
+
+                        <dt>Authentification</dt>
+                        <dd><?php echo $e($selectedUser->auth_type_label); ?></dd>
+
+                        <dt>Connexions</dt>
+                        <dd><?php echo intval($selectedUser->nb_connect); ?><?php if (!empty($selectedUser->last_connect)) : ?> &mdash; derni&egrave;re le <?php echo $e($selectedUser->last_connect); ?><?php else : ?> &mdash; jamais connect&eacute;<?php endif; ?></dd>
+
+                        <dt>Collection</dt>
+                        <dd>
+                            <?php echo intval($selectedUser->album_count); ?> album(s)
+                            <?php if ($selectedUser->OPEN_COLLEC === 'Y' && !empty($view->public_collec_url)) : ?>
+                                &mdash; <a href="<?php echo $e($view->public_collec_url); ?>" target="_blank" rel="noopener">Voir la collection publique</a>
+                            <?php else : ?>
+                                &mdash; <span class="admin-badge admin-badge-muted">Priv&eacute;e</span>
+                            <?php endif; ?>
+                        </dd>
+
+                        <dt>Compte forum</dt>
+                        <dd>
+                            <?php if ($selectedUser->has_forum_account === true) : ?>
+                                <span class="admin-badge admin-badge-active">Cr&eacute;&eacute;</span>
+                            <?php elseif ($selectedUser->has_forum_account === false) : ?>
+                                <span class="admin-badge admin-badge-muted">Non cr&eacute;&eacute;</span>
+                            <?php else : ?>
+                                <span class="admin-badge admin-badge-muted">Base forum indisponible</span>
+                            <?php endif; ?>
+                        </dd>
+
+                        <?php if ($targetLevel === 98 && !empty($selectedUser->pending_challenge)) : ?>
+                        <dt>Code en cours</dt>
+                        <dd>
+                            Envoy&eacute; le <?php echo $e($selectedUser->pending_challenge->created_at); ?>,
+                            expire le <?php echo $e($selectedUser->pending_challenge->expires_at); ?>
+                            (<?php echo intval($selectedUser->pending_challenge->attempts); ?> tentative(s))
+                        </dd>
+                        <?php endif; ?>
+                    </dl>
+                </section>
+
+                <?php if ($canManage) : ?>
+                <section class="admin-user-card">
+                    <h2>Pr&eacute;f&eacute;rences du profil</h2>
+                    <form method="post" action="<?php echo BDO_URL; ?>admin/user">
+                        <?php echo $hiddenContext; ?>
+                        <input type="hidden" name="act" value="update_prefs">
+                        <div class="admin-user-form-grid">
+                            <div class="admin-user-field">
+                                <label for="admin-open-collec">Collection publique</label>
+                                <select id="admin-open-collec" name="lstOpenCollec">
+                                    <option value="Y" <?php echo $selectedUser->OPEN_COLLEC === 'Y' ? 'selected' : ''; ?>>Oui</option>
+                                    <option value="N" <?php echo $selectedUser->OPEN_COLLEC !== 'Y' ? 'selected' : ''; ?>>Non</option>
+                                </select>
+                            </div>
+                            <div class="admin-user-field">
+                                <label for="admin-adult">Contenu explicite</label>
+                                <select id="admin-adult" name="lstAdultContent">
+                                    <option value="1" <?php echo intval($selectedUser->EXPLICIT_CONTENT) === 1 ? 'selected' : ''; ?>>Oui</option>
+                                    <option value="0" <?php echo intval($selectedUser->EXPLICIT_CONTENT) !== 1 ? 'selected' : ''; ?>>Non</option>
+                                </select>
+                            </div>
+                            <div class="admin-user-field">
+                                <label for="admin-carre">Carr&eacute; magique</label>
+                                <select id="admin-carre" name="lstCarre">
+                                    <option value="0" <?php echo intval($selectedUser->CARRE_TYPE) === 0 ? 'selected' : ''; ?>>Automatique</option>
+                                    <option value="1" <?php echo intval($selectedUser->CARRE_TYPE) === 1 ? 'selected' : ''; ?>>Manuel</option>
+                                </select>
+                            </div>
+                            <div class="admin-user-field">
+                                <label for="admin-location">Localisation</label>
+                                <input id="admin-location" type="text" name="txtlocation" maxlength="20" value="<?php echo $e($selectedUser->location ?? ''); ?>">
+                            </div>
+                            <div class="admin-user-field">
+                                <label for="admin-birthday">Date de naissance (AAAA-MM-JJ)</label>
+                                <input id="admin-birthday" type="text" name="txtanniv" maxlength="10" placeholder="AAAA-MM-JJ" value="<?php echo $e($selectedUser->birthday ?? ''); ?>">
+                            </div>
+                        </div>
+                        <div class="admin-user-form-footer">
+                            <button type="submit" class="admin-button">Enregistrer les pr&eacute;f&eacute;rences</button>
+                        </div>
+                    </form>
+                </section>
+                <?php endif; ?>
+            </div>
+
+            <div>
+                <section class="admin-user-card">
+                    <h2>Actions sur le compte</h2>
+                    <?php if (!$canManage) : ?>
+                        <p class="admin-user-note">
+                            <?php if ($isSelf) : ?>
+                                Pour modifier votre propre compte, utilisez votre <a href="<?php echo BDO_URL; ?>compte">page profil</a>.
+                            <?php else : ?>
+                                Vos droits actuels ne permettent pas de modifier ce compte (r&ocirc;le sup&eacute;rieur ou &eacute;quivalent au v&ocirc;tre).
+                            <?php endif; ?>
+                        </p>
+                    <?php else : ?>
+                        <div class="admin-user-actions-stack">
+                            <?php if ($targetLevel === 98) : ?>
+                            <div class="admin-user-action-box">
+                                <p><strong>Validation manuelle :</strong> passe le compte en Membre actif (niveau 2), valide son adresse e-mail et cr&eacute;e le compte forum. Utile si le titulaire vous a confirm&eacute; sa demande depuis son adresse.</p>
+                                <form method="post" action="<?php echo BDO_URL; ?>admin/user" onsubmit="return confirm('Activer ce compte et marquer son adresse e-mail comme vérifiée ?');">
+                                    <?php echo $hiddenContext; ?>
+                                    <input type="hidden" name="act" value="activate">
+                                    <button type="submit" class="admin-button admin-button-primary">Activer le compte et valider l’e-mail</button>
+                                </form>
+                            </div>
+                            <div class="admin-user-action-box">
+                                <p><strong>Renvoyer le code :</strong> envoie un nouveau code (valable 10 min) avec le lien de confirmation direct &agrave; <?php echo $e($selectedUser->email); ?>.</p>
+                                <form method="post" action="<?php echo BDO_URL; ?>admin/user">
+                                    <?php echo $hiddenContext; ?>
+                                    <input type="hidden" name="act" value="resend_code">
+                                    <button type="submit" class="admin-button">Renvoyer un code de validation</button>
+                                </form>
+                            </div>
+                            <?php endif; ?>
+
+                            <?php if ($targetLevel < 98 && empty($selectedUser->email_verified)) : ?>
+                            <div class="admin-user-action-box">
+                                <p><strong>V&eacute;rification e-mail :</strong> marque l’adresse e-mail actuelle comme v&eacute;rifi&eacute;e (permet la connexion par e-mail).</p>
+                                <form method="post" action="<?php echo BDO_URL; ?>admin/user" onsubmit="return confirm('Marquer cette adresse e-mail comme vérifiée ?');">
+                                    <?php echo $hiddenContext; ?>
+                                    <input type="hidden" name="act" value="verify_email">
+                                    <button type="submit" class="admin-button">Marquer l’e-mail comme v&eacute;rifi&eacute;</button>
+                                </form>
+                            </div>
+                            <?php endif; ?>
+
+                            <?php if ($targetLevel < 98 && $selectedUser->has_forum_account === false) : ?>
+                            <div class="admin-user-action-box">
+                                <p><strong>Compte forum :</strong> ce membre n’a pas encore de compte forum.</p>
+                                <form method="post" action="<?php echo BDO_URL; ?>admin/user">
+                                    <?php echo $hiddenContext; ?>
+                                    <input type="hidden" name="act" value="set_forum">
+                                    <button type="submit" class="admin-button">Cr&eacute;er le compte forum</button>
+                                </form>
+                            </div>
+                            <?php endif; ?>
+
+                            <?php if ($canChangeRole) : ?>
+                            <div class="admin-user-action-box">
+                                <p><strong>R&ocirc;le :</strong> bascule le compte entre Membre et Mod&eacute;rateur (r&eacute;serv&eacute; aux administrateurs).</p>
+                                <form method="post" action="<?php echo BDO_URL; ?>admin/user">
+                                    <?php echo $hiddenContext; ?>
+                                    <input type="hidden" name="act" value="set_role">
+                                    <select name="new_level" aria-label="Nouveau rôle">
+                                        <option value="2" <?php echo $targetLevel === 2 ? 'selected' : ''; ?>>Membre (2)</option>
+                                        <option value="1" <?php echo $targetLevel === 1 ? 'selected' : ''; ?>>Mod&eacute;rateur (1)</option>
+                                    </select>
+                                    <button type="submit" class="admin-button">Mettre &agrave; jour le r&ocirc;le</button>
+                                </form>
+                            </div>
+                            <?php endif; ?>
+
+                            <?php if ($targetLevel < 98) : ?>
+                            <div class="admin-user-action-box">
+                                <p><strong>D&eacute;sactivation :</strong> bloque la connexion (niveau 99) et r&eacute;voque toutes les sessions actives sans supprimer la collection.</p>
+                                <form method="post" action="<?php echo BDO_URL; ?>admin/user" onsubmit="return confirm('Désactiver ce compte et révoquer toutes ses sessions ?');">
+                                    <?php echo $hiddenContext; ?>
+                                    <input type="hidden" name="act" value="disable">
+                                    <button type="submit" class="admin-button">D&eacute;sactiver le compte</button>
+                                </form>
+                            </div>
+                            <?php elseif ($targetLevel === 99) : ?>
+                            <div class="admin-user-action-box">
+                                <p><strong>R&eacute;activation :</strong> repasse ce compte d&eacute;sactiv&eacute; en Membre actif (niveau 2).</p>
+                                <form method="post" action="<?php echo BDO_URL; ?>admin/user" onsubmit="return confirm('Réactiver ce compte en tant que Membre ?');">
+                                    <?php echo $hiddenContext; ?>
+                                    <input type="hidden" name="act" value="reactivate">
+                                    <button type="submit" class="admin-button admin-button-primary">R&eacute;activer le compte</button>
+                                </form>
+                            </div>
+                            <?php endif; ?>
+                        </div>
+                    <?php endif; ?>
+                </section>
+
+                <?php if ($canDelete) : ?>
+                <section class="admin-user-card admin-user-card-danger">
+                    <h2>Suppression d&eacute;finitive</h2>
+                    <p class="admin-help" style="margin-bottom:.75rem;">
+                        Supprime d&eacute;finitivement le compte <strong><?php echo $e($selectedUser->username); ?></strong> ainsi que ses <?php echo intval($selectedUser->album_count); ?> album(s), notes et commentaires. Cette op&eacute;ration est irr&eacute;versible et ne vous d&eacute;connecte pas.
+                    </p>
+                    <form method="post" action="<?php echo BDO_URL; ?>admin/user" onsubmit="return confirm('Supprimer définitivement ce compte et toutes ses données ?');">
+                        <?php echo $hiddenContext; ?>
+                        <input type="hidden" name="act" value="delete">
+                        <div class="admin-user-field" style="margin-bottom:.65rem;">
+                            <label for="admin-delete-password">Votre mot de passe administrateur (confirmation)</label>
+                            <input id="admin-delete-password" type="password" name="admin_password" autocomplete="current-password" required>
+                        </div>
+                        <input type="submit" class="admin-button admin-button-danger" value="Supprimer d&eacute;finitivement ce compte">
+                    </form>
+                </section>
+                <?php endif; ?>
+            </div>
+        </div>
+
+    <?php else : ?>
+        <div class="admin-users-toolbar">
+            <div class="admin-users-tabs" role="navigation" aria-label="Filtres de statut">
+                <a class="admin-users-tab <?php echo $statusFilter === 'all' ? 'is-active' : ''; ?>" href="<?php echo $e($tabUrl('all')); ?>">
+                    Tous <span class="admin-users-tab-count"><?php echo intval($counts['all']); ?></span>
                 </a>
-                </p>
-            <?php } ?>
-        <?php } ?>
+                <a class="admin-users-tab admin-users-tab-pending <?php echo $statusFilter === 'pending' ? 'is-active' : ''; ?>" href="<?php echo $e($tabUrl('pending')); ?>">
+                    En attente <span class="admin-users-tab-count"><?php echo intval($counts['pending']); ?></span>
+                </a>
+                <a class="admin-users-tab <?php echo $statusFilter === 'disabled' ? 'is-active' : ''; ?>" href="<?php echo $e($tabUrl('disabled')); ?>">
+                    D&eacute;sactiv&eacute;s <span class="admin-users-tab-count"><?php echo intval($counts['disabled']); ?></span>
+                </a>
+                <a class="admin-users-tab <?php echo $statusFilter === 'staff' ? 'is-active' : ''; ?>" href="<?php echo $e($tabUrl('staff')); ?>">
+                    &Eacute;quipe <span class="admin-users-tab-count"><?php echo intval($counts['staff']); ?></span>
+                </a>
+            </div>
 
+            <form class="admin-users-search" method="get" action="<?php echo BDO_URL; ?>admin/user">
+                <?php if ($statusFilter !== 'all') : ?>
+                    <input type="hidden" name="status" value="<?php echo $e($statusFilter); ?>">
+                <?php endif; ?>
+                <input type="search" name="q" value="<?php echo $e($searchValue); ?>" placeholder="Pseudo, e-mail ou ID..." aria-label="Rechercher un utilisateur">
+                <button type="submit" class="admin-button admin-button-primary">Rechercher</button>
+                <?php if ($searchValue !== '') : ?>
+                    <a class="admin-button" href="<?php echo $e(BDO_URL . 'admin/user' . ($statusFilter !== 'all' ? '?status=' . urlencode($statusFilter) : '')); ?>">Effacer</a>
+                <?php endif; ?>
+            </form>
+        </div>
 
-    </a>
-    <br>
-    <hr>
+        <?php $usersList = is_array($view->users ?? null) ? $view->users : array(); ?>
+        <?php if (empty($usersList)) : ?>
+            <p class="admin-user-empty">Aucun compte ne correspond &agrave; cette recherche.</p>
+        <?php else : ?>
+            <p class="admin-help" style="margin-bottom:.6rem;">
+                <?php echo count($usersList); ?> compte(s) affich&eacute;(s)<?php echo $searchValue === '' ? ' (les plus r&eacute;cents en premier, max 50)' : ' (max 50)'; ?>.
+            </p>
+            <div class="admin-users-table-wrap">
+                <table class="admin-users-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Pseudo</th>
+                            <th>E-mail</th>
+                            <th>Statut</th>
+                            <th>Derni&egrave;re connexion</th>
+                            <th class="col-num">Albums</th>
+                            <th class="col-actions">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($usersList as $user) : ?>
+                        <tr>
+                            <td>#<?php echo intval($user->user_id); ?></td>
+                            <td><strong><?php echo $e($user->username); ?></strong></td>
+                            <td>
+                                <div class="admin-user-email-cell">
+                                    <span class="admin-user-email-addr"><?php echo $e($user->email); ?></span>
+                                    <?php if (!empty($user->email_verified)) : ?>
+                                        <span><span class="admin-badge admin-badge-active">V&eacute;rifi&eacute;</span></span>
+                                    <?php else : ?>
+                                        <span><span class="admin-badge admin-badge-muted">Non v&eacute;rifi&eacute;</span></span>
+                                    <?php endif; ?>
+                                </div>
+                            </td>
+                            <td><span class="<?php echo $badgeClass($user->level); ?>"><?php echo $e($user->level_label); ?></span></td>
+                            <td>
+                                <?php if (!empty($user->last_connect)) : ?>
+                                    <?php echo $e($user->last_connect); ?> <span class="admin-help">(<?php echo intval($user->nb_connect); ?>)</span>
+                                <?php else : ?>
+                                    <span class="admin-help">Jamais</span>
+                                <?php endif; ?>
+                            </td>
+                            <td class="col-num"><?php echo intval($user->album_count); ?></td>
+                            <td class="col-actions">
+                                <a class="admin-button" href="<?php echo $e($detailUrl($user->user_id)); ?>">G&eacute;rer</a>
+                            </td>
+                        </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+    <?php endif; ?>
 </div>

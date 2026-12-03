@@ -9,6 +9,27 @@ class AccountSecurity
             && strcasecmp($user->email_verified_address, (string) $user->email) === 0;
     }
 
+    /** Reject IANA/RFC 2606 non-routable domains (bots/scanners such as testing@example.com). */
+    public static function isReservedEmailDomain($email)
+    {
+        if (!is_string($email)) return true;
+        $pos = strrpos($email, '@');
+        if ($pos === false) return true;
+        $domain = rtrim(strtolower(trim(substr($email, $pos + 1))), '.');
+        if ($domain === '' || $domain === 'localhost') return true;
+        foreach (array('example.com', 'example.org', 'example.net') as $reserved) {
+            if ($domain === $reserved || substr($domain, -(strlen($reserved) + 1)) === '.' . $reserved) {
+                return true;
+            }
+        }
+        foreach (array('.example', '.invalid', '.localhost') as $tld) {
+            if (substr($domain, -strlen($tld)) === $tld) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static function dummyPasswordCheck($password)
     {
         password_verify(is_string($password) ? $password : '', '$2y$12$6TKgWmxoG2Art8zk4wsqa.QBXl/hijQrDQJV03ylfTGB.aUQcc2rK');
