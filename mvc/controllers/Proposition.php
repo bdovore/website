@@ -446,7 +446,7 @@ class Proposition extends Bdo_Controller {
         $config = new Configuration();
         $config->setCredentialId(AMAZON_CREDENTIAL);
         $config->setCredentialSecret(AMAZON_CREATOR_SECRET);
-        $config->setVersion("2.2"); // Version pour l'Europe (EU)
+        $config->setVersion(AMAZON_VERSION); // Version pour l'Europe (EU)
 
         // Initialisation de l'API
         $apiInstance = new DefaultApi(null, $config);
