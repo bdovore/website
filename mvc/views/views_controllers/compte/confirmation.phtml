@@ -1,6 +1,9 @@
 <div>
+    <?php $prefillCode = is_string($view->prefill_code ?? null) ? $view->prefill_code : ''; ?>
     <p class="account-eyebrow">Dernière étape</p><h1>Confirmez votre demande</h1>
-    <?php if ($view->purpose === 'register') : ?>
+    <?php if ($view->purpose === 'register' && $prefillCode !== '') : ?>
+    <p>Votre code est déjà renseigné. Cliquez sur « Confirmer mon compte » pour activer votre compte.</p>
+    <?php elseif ($view->purpose === 'register') : ?>
     <p>Saisissez le code envoyé à votre adresse e-mail pour activer votre compte. Il est valable 10 minutes.</p>
     <?php elseif ($view->purpose === 'email') : ?>
     <p>Saisissez le code envoyé à l’adresse à vérifier. L’adresse actuelle reste utilisée jusqu’à cette confirmation. Le code est valable 10 minutes.</p>
@@ -10,13 +13,13 @@
     <?php if ($view->confirmation_error) : ?><p class="account-alert" role="alert"><?php echo htmlspecialchars($view->confirmation_error, ENT_QUOTES, 'UTF-8'); ?></p><?php endif; ?>
     <form class="account-form" method="post" action="<?php echo BDO_URL; ?>compte/confirmation">
         <?php echo adminCsrfField('account'); ?>
-        <label>Code reçu par e-mail <input name="code" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="one-time-code" required></label>
+        <label>Code reçu par e-mail <input name="code" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="one-time-code" required value="<?php echo htmlspecialchars($prefillCode, ENT_QUOTES, 'UTF-8'); ?>"></label>
         <?php if ($view->purpose === 'reset') : ?>
             <label>Nouveau mot de passe <input name="password" type="password" autocomplete="new-password" minlength="6" required></label>
             <label>Confirmation <input name="password_confirmation" type="password" autocomplete="new-password" minlength="6" required></label>
             <p>Au moins 6 caractères, au maximum 72 octets. Les espaces sont autorisés.</p>
         <?php endif; ?>
-        <button type="submit" class="account-primary">Confirmer</button>
+        <button type="submit" class="account-primary"><?php echo ($view->purpose === 'register' && $prefillCode !== '') ? 'Confirmer mon compte' : 'Confirmer'; ?></button>
     </form>
     <?php if ($view->purpose === 'register') : ?><p>Code expiré ou non reçu ? <a href="<?php echo BDO_URL; ?>compte/inscription">Reprenez l’inscription avec les mêmes pseudo, adresse et mot de passe pour recevoir un nouveau code.</a></p>
     <?php elseif ($view->purpose === 'email') : ?><p>Code expiré ou non reçu ? <a href="<?php echo BDO_URL; ?>compte">Revenez au profil pour envoyer un nouveau code.</a></p>

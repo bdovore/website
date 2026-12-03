@@ -289,11 +289,34 @@ class MobileAccount
             $this->row('SELECT RELEASE_LOCK(?)', array($lock));
         }
         $subjects = array('register' => 'Confirmez votre compte BDovore', 'reset' => 'Réinitialisation du mot de passe BDovore', 'email' => 'Confirmez votre nouvelle adresse BDovore');
-        if (!call_user_func($this->sendMail, $email, $subjects[$purpose], "Votre code BDovore : $code\n\nIl est valable 10 minutes et ne peut être utilisé qu'une fois.\nSi vous n'êtes pas à l'origine de cette demande, ignorez ce message.")) {
+        $confirmUrl = rtrim(BDO_URL, '/') . '/compte/confirmation?c=' . $id;
+        if ($purpose === 'register') {
+            $linkLine = "Pour confirmer votre inscription sur le site :\n" . $confirmUrl . '&code=' . $code;
+        } elseif ($purpose === 'reset') {
+            $linkLine = "Pour saisir votre code et choisir un nouveau mot de passe sur le site :\n" . $confirmUrl;
+        } else {
+            $linkLine = "Pour saisir votre code sur le site :\n" . $confirmUrl;
+        }
+        $body = "Votre code BDovore : $code\n\n$linkLine\n\nIl est valable 10 minutes et ne peut être utilisé qu'une fois.\nSi vous n'êtes pas à l'origine de cette demande, ignorez ce message.";
+        if (!call_user_func($this->sendMail, $email, $subjects[$purpose], $body)) {
             $this->change('UPDATE mobile_challenges SET consumed_at = ? WHERE id = ?', array($now, $id));
             throw new MobileAccountException("L'e-mail n'a pas pu être envoyé. Réessayez plus tard.", 503, 'mail_unavailable');
         }
         return array('challenge_id' => $id, 'message' => 'Si les informations correspondent à un compte, un code a été envoyé par e-mail.');
+    }
+    /** Look up an active, unconsumed challenge by its random identifier without consuming it. */
+    public function pendingChallenge($id)
+    {
+        if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/D', $id)) return null;
+        $challenge = $this->row('SELECT id, user_id, purpose, credential_stamp, target_email, expires_at FROM mobile_challenges WHERE id = ? AND consumed_at IS NULL AND expires_at > ? AND attempts < 5',
+            array($id, $this->date()));
+        if (!$challenge) return null;
+        $user = $this->user($challenge->user_id);
+        if (!$user || !hash_equals($challenge->credential_stamp, AccountSecurity::stamp($user))) return null;
+        if ($challenge->purpose === 'register' && intval($user->level) !== 98) return null;
+        if ($challenge->purpose !== 'register' && intval($user->level) >= 98) return null;
+        if (in_array($challenge->purpose, array('register', 'reset'), true) && strcasecmp($challenge->target_email, $user->email) !== 0) return null;
+        return $challenge;
     }
     private function consume($input, $purpose, $userId = null)
     {

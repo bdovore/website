@@ -79,7 +79,7 @@ class Compte extends Bdo_Controller {
         }
     }
 
-    private function accountFailure($message, $retry = null)
+    private function accountFailure($message, $retry = null, $linkLabel = 'Revenir au formulaire')
     {
         http_response_code(422);
         $this->view->layout = 'account';
@@ -88,7 +88,7 @@ class Compte extends Bdo_Controller {
             $action = strtolower((string) Bdo_Cfg::getVar('action'));
             $retry = in_array($action, array('inscription', 'forgotpass'), true) ? 'compte/' . $action : 'compte';
         }
-        $this->view->set_var(array('account_message' => $message, 'account_error' => true, 'account_result_target' => $retry, 'account_result_link' => 'Revenir au formulaire'));
+        $this->view->set_var(array('account_message' => $message, 'account_error' => true, 'account_result_target' => $retry, 'account_result_link' => $linkLabel));
         $this->view->render();
     }
 
@@ -121,6 +121,40 @@ class Compte extends Bdo_Controller {
     {
         $this->view->layout = 'account';
         $this->view->a_phtmlFile = array('BODY' => 'compte/confirmation');
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && getVal('c', '') !== '') {
+            $challenge = $this->accountService()->pendingChallenge(getVal('c', ''));
+            if (!$challenge) {
+                $this->accountFailure(
+                    'Ce lien de confirmation est invalide ou a expiré. Si votre compte est déjà activé, vous pouvez vous connecter ; sinon recommencez votre demande.',
+                    'compte/connexion',
+                    'Me connecter'
+                );
+                return;
+            }
+            if ($challenge->purpose === 'email'
+                && (!User::minAccesslevel(2) || intval($_SESSION['userConnect']->user_id) !== intval($challenge->user_id))) {
+                $this->accountFailure(
+                    'Connectez-vous à votre compte BDovore avant de confirmer votre adresse e-mail.',
+                    'compte/connexion?retour=compte',
+                    'Me connecter'
+                );
+                return;
+            }
+            $entry = array(
+                'purpose' => $challenge->purpose,
+                'challenge_id' => $challenge->id,
+                'expires_at' => strtotime($challenge->expires_at),
+            );
+            if ($challenge->purpose === 'register') {
+                $code = getVal('code', '');
+                if (is_string($code) && preg_match('/^[0-9]{8}$/D', $code)) {
+                    $entry['prefill_code'] = $code;
+                }
+            }
+            $_SESSION['account_confirmation'] = $entry;
+            header('Location: ' . BDO_URL . 'compte/confirmation', true, 303);
+            return;
+        }
         $pending = $_SESSION['account_confirmation'] ?? null;
         if (!is_array($pending) || empty($pending['challenge_id'])
             || (isset($pending['expires_at']) && intval($pending['expires_at']) <= time())) {
@@ -132,6 +166,7 @@ class Compte extends Bdo_Controller {
         }
         require_once dirname(__DIR__) . '/models/MobileAccount.php';
         $error = '';
+        $prefillCode = is_string($pending['prefill_code'] ?? null) ? $pending['prefill_code'] : '';
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $this->mutationGuard();
             try {
@@ -157,9 +192,13 @@ class Compte extends Bdo_Controller {
                     'account_result_link' => $emailConfirmed ? 'Revenir au profil' : 'Me connecter'));
                 $this->view->render();
                 return;
-            } catch (MobileAccountException $e) { $error = $e->getMessage(); }
+            } catch (MobileAccountException $e) {
+                $error = $e->getMessage();
+                unset($_SESSION['account_confirmation']['prefill_code']);
+                $prefillCode = '';
+            }
         }
-        $this->view->set_var(array('purpose' => $pending['purpose'], 'confirmation_error' => $error));
+        $this->view->set_var(array('purpose' => $pending['purpose'], 'confirmation_error' => $error, 'prefill_code' => $prefillCode));
         $this->view->render();
     }
 

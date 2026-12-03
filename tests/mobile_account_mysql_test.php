@@ -186,9 +186,22 @@ try {
         ob_start(); (new EmailTestCompte())->Confirmation(); $expiredConfirmHtml = ob_get_clean();
         check(empty($_SESSION['account_confirmation']) && strpos($expiredConfirmHtml, 'compte/inscription') !== false, 'confirmation d’inscription expirée renvoie vers le formulaire d’inscription');
         $_SESSION['account_confirmation'] = $savedPending;
-        $_SERVER['REQUEST_METHOD'] = 'POST';
-        check((new User())->getToken('web-pending', 'web-password')['Token'] === null, 'aucun jeton historique avant validation');
         preg_match('/[0-9]{8}/', end($messages)['body'], $match);
+        $expectedLink = rtrim(BDO_URL, '/') . '/compte/confirmation?c=' . $savedPending['challenge_id'] . '&code=' . $match[0];
+        check(strpos(end($messages)['body'], $expectedLink) !== false, 'e-mail d’inscription contient le lien direct avec code prérempli');
+        // Ouverture du lien depuis un autre navigateur (session vide) : le GET ne consomme pas le code.
+        $_SESSION = array(); $_GET = array('c' => $savedPending['challenge_id'], 'code' => $match[0]); $_POST = array(); $_SERVER['REQUEST_METHOD'] = 'GET';
+        Bdo_Cfg::setVar('action', 'Confirmation'); http_response_code(200);
+        ob_start(); (new EmailTestCompte())->Confirmation(); $linkRedirectHtml = ob_get_clean();
+        check($linkRedirectHtml === '' && http_response_code() === 303 && intval($service->findUser('web-pending')->level) === 98 && ($_SESSION['account_confirmation']['prefill_code'] ?? '') === $match[0], 'clic GET sur le lien d’inscription restaure la session sans activer prématurément');
+        $_GET = array(); http_response_code(200);
+        ob_start(); (new EmailTestCompte())->Confirmation(); $prefilledHtml = ob_get_clean();
+        check(strpos($prefilledHtml, 'value="' . $match[0] . '"') !== false && strpos($prefilledHtml, 'Confirmer mon compte') !== false, 'page après clic sur le lien préremplit le code et propose la confirmation en un clic');
+        $_GET = array('c' => str_repeat('0', 32)); http_response_code(200);
+        ob_start(); (new EmailTestCompte())->Confirmation(); $invalidLinkHtml = ob_get_clean();
+        check(http_response_code() === 422 && strpos($invalidLinkHtml, 'compte/connexion') !== false, 'lien de confirmation inconnu ou expiré renvoie un message clair vers la connexion');
+        $_GET = array(); $_SERVER['REQUEST_METHOD'] = 'POST';
+        check((new User())->getToken('web-pending', 'web-password')['Token'] === null, 'aucun jeton historique avant validation');
         $registration = $_SESSION['account_confirmation'];
         $confirmed = $service->verifyRegistration(array('challenge_id' => $registration['challenge_id'], 'code' => $match[0]));
         check(AccountSecurity::emailVerified($confirmed) && AccountLogin::resolve($db, 'same@example.test', 'web-pending') === intval($confirmed->user_id), 'validation de création enregistre la preuve et autorise l’e-mail');
@@ -215,6 +228,13 @@ try {
         check($service->user(1)->email === 'same@example.test' && AccountSecurity::emailVerified($service->user(1)) && end($messages)['email'] === 'new-web@example.test', 'changement web envoie le code à la nouvelle adresse et conserve l’ancienne vérification');
         $emailChange = $_SESSION['account_confirmation'];
         preg_match('/[0-9]{8}/', end($messages)['body'], $match); $emailCode = $match[0];
+        check(strpos(end($messages)['body'], '/compte/confirmation?c=' . $emailChange['challenge_id']) !== false && strpos(end($messages)['body'], '&code=') === false, 'e-mail de changement d’adresse contient le lien sans exposer le code dans l’URL');
+        // Un lien de changement d’adresse ouvert sans session est refusé.
+        $savedSession = $_SESSION; $_SESSION = array(); $_GET = array('c' => $emailChange['challenge_id']); $_SERVER['REQUEST_METHOD'] = 'GET';
+        Bdo_Cfg::setVar('action', 'Confirmation'); http_response_code(200);
+        ob_start(); (new EmailTestCompte())->Confirmation(); $unauthEmailLink = ob_get_clean();
+        check(http_response_code() === 422 && strpos($unauthEmailLink, 'Connectez-vous') !== false && empty($_SESSION['account_confirmation']), 'lien de confirmation d’e-mail exige la session du compte concerné');
+        $_SESSION = $savedSession; $_SERVER['REQUEST_METHOD'] = 'POST';
         $_GET = array(); $_POST = array('code' => '00000000', 'csrf_token' => adminCsrfToken('account'));
         Bdo_Cfg::setVar('action', 'Confirmation');
         ob_start(); (new EmailTestCompte())->Confirmation(); $html = ob_get_clean();
@@ -331,6 +351,7 @@ try {
     $db->query("INSERT INTO password_reset_tokens (user_id, token, expires_at) VALUES (1, 'older-reset-link', '2099-01-01')");
     $reset = $service->forgotPassword(array('username' => 'historique', 'email' => 'new@example.test'), 'ip4');
     preg_match('/[0-9]{8}/', end($messages)['body'], $match);
+    check(strpos(end($messages)['body'], '/compte/confirmation?c=' . $reset['challenge_id']) !== false && strpos(end($messages)['body'], '&code=') === false, 'e-mail de réinitialisation contient le lien sans exposer le code dans l’URL');
     $oldWebUser = $service->user(1);
     $service->resetPassword(array('challenge_id' => $reset['challenge_id'], 'code' => $match[0], 'password' => $password));
     rejects(function () use ($service, $second) { $service->session($second['token']); }, 401, 'reset révoque tous les appareils modernes');

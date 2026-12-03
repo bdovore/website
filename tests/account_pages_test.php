@@ -31,6 +31,8 @@ $forgotPending = accountPage('compte/forgotpass', array('has_pending_confirmatio
 pageAssert(strpos($forgotPending, 'compte/confirmation') !== false && strpos($forgotPending, 'role="status"') !== false, 'mot de passe oublié avec confirmation en cours affiche un lien vers la saisie du code');
 $confirmation = accountPage('compte/confirmation', array('purpose' => 'email', 'confirmation_error' => $input));
 pageAssert(strpos($confirmation, '<script>') === false && strpos($confirmation, 'L’adresse actuelle reste utilisée') !== false && strpos($confirmation, 'name="csrf_token"') !== false, 'confirmation explique le changement différé et échappe l’erreur');
+$prefilledConfirmation = accountPage('compte/confirmation', array('purpose' => 'register', 'confirmation_error' => '', 'prefill_code' => '12345678'));
+pageAssert(strpos($prefilledConfirmation, 'value="12345678"') !== false && strpos($prefilledConfirmation, 'Confirmer mon compte') !== false, 'confirmation d’inscription préremplie depuis le lien e-mail affiche le bouton dédié');
 $resetConfirmation = accountPage('compte/confirmation', array('purpose' => 'reset', 'confirmation_error' => ''));
 pageAssert(strpos($resetConfirmation, 'compte/forgotpass') !== false, 'confirmation de réinitialisation propose un lien pour recommencer');
 define('BDO_URL_IMAGE', 'https://www.bdovore.test/images/');
