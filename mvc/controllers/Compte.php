@@ -79,24 +79,36 @@ class Compte extends Bdo_Controller {
         }
     }
 
-    private function accountFailure($message)
+    private function accountFailure($message, $retry = null)
     {
         http_response_code(422);
         $this->view->layout = 'account';
         $this->view->a_phtmlFile = array('BODY' => 'compte/resultat');
-        $action = strtolower((string) Bdo_Cfg::getVar('action'));
-        $retry = in_array($action, array('inscription', 'forgotpass'), true) ? 'compte/' . $action : 'compte';
+        if ($retry === null) {
+            $action = strtolower((string) Bdo_Cfg::getVar('action'));
+            $retry = in_array($action, array('inscription', 'forgotpass'), true) ? 'compte/' . $action : 'compte';
+        }
         $this->view->set_var(array('account_message' => $message, 'account_error' => true, 'account_result_target' => $retry, 'account_result_link' => 'Revenir au formulaire'));
         $this->view->render();
     }
 
+    private function hasPendingConfirmation($purpose)
+    {
+        $pending = $_SESSION['account_confirmation'] ?? null;
+        if (!is_array($pending) || ($pending['purpose'] ?? '') !== $purpose || empty($pending['challenge_id'])) {
+            return false;
+        }
+        return !isset($pending['expires_at']) || intval($pending['expires_at']) > time();
+    }
+
     private function pendingConfirmation($purpose, $result)
     {
-        $_SESSION['account_confirmation'] = array('purpose' => $purpose, 'challenge_id' => $result['challenge_id']);
-        $this->view->layout = 'account';
-        $this->view->a_phtmlFile = array('BODY' => 'compte/confirmation');
-        $this->view->set_var(array('purpose' => $purpose, 'confirmation_error' => ''));
-        $this->view->render();
+        $_SESSION['account_confirmation'] = array(
+            'purpose' => $purpose,
+            'challenge_id' => $result['challenge_id'],
+            'expires_at' => time() + 600,
+        );
+        header('Location: ' . BDO_URL . 'compte/confirmation', true, 303);
     }
 
     protected function accountService()
@@ -109,12 +121,16 @@ class Compte extends Bdo_Controller {
     {
         $this->view->layout = 'account';
         $this->view->a_phtmlFile = array('BODY' => 'compte/confirmation');
-        if (empty($_SESSION['account_confirmation'])) {
-            $this->accountFailure('Confirmation expirée. Recommencez votre demande.');
+        $pending = $_SESSION['account_confirmation'] ?? null;
+        if (!is_array($pending) || empty($pending['challenge_id'])
+            || (isset($pending['expires_at']) && intval($pending['expires_at']) <= time())) {
+            $expiredPurpose = is_array($pending) ? ($pending['purpose'] ?? '') : '';
+            unset($_SESSION['account_confirmation']);
+            $retry = $expiredPurpose === 'register' ? 'compte/inscription' : ($expiredPurpose === 'reset' ? 'compte/forgotpass' : 'compte');
+            $this->accountFailure('Confirmation expirée. Recommencez votre demande.', $retry);
             return;
         }
         require_once dirname(__DIR__) . '/models/MobileAccount.php';
-        $pending = $_SESSION['account_confirmation'];
         $error = '';
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $this->mutationGuard();
@@ -356,7 +372,13 @@ class Compte extends Bdo_Controller {
             } catch (MobileAccountException $e) { $this->accountFailure($e->getMessage()); }
             return;
         }
-        $this->view->set_var(array('PAGETITLE' => 'BDOVORE.com : inscription', 'USERNAME' => '', 'EMAIL' => '', 'ERRORTEXT' => ''));
+        $this->view->set_var(array(
+            'PAGETITLE' => 'BDOVORE.com : inscription',
+            'USERNAME' => '',
+            'EMAIL' => '',
+            'ERRORTEXT' => '',
+            'has_pending_confirmation' => $this->hasPendingConfirmation('register'),
+        ));
         $this->view->render();
     }
 
@@ -364,7 +386,10 @@ class Compte extends Bdo_Controller {
         $email = getVal("email");
         $this->view->layout = 'account';
         $this->view->a_phtmlFile = array('BODY' => 'compte/forgotpass');
-        $this->view->set_var(array('PAGETITLE' => 'Retrouver mon compte BDovore'));
+        $this->view->set_var(array(
+            'PAGETITLE' => 'Retrouver mon compte BDovore',
+            'has_pending_confirmation' => $this->hasPendingConfirmation('reset'),
+        ));
         if ($email == "ok") {
             $this->mutationGuard();
             $user_username = postVal("txtusername");

@@ -13,6 +13,7 @@
      Vous n'avez pas de compte ? <br>
      Créez votre compte gratuitement pour ajouter des BD à votre collection<br><br>   
             <form name="form1" method="post" action="<?php echo BDO_URL?>compte/inscription?act=post">
+                <?php echo adminCsrfField('account'); ?>
                 <div class="input-container">
                      <i class="fa fa-user icon"></i>
                      <input type="Text" name="NewUser" value="" placeholder="Nom d'utilisateur" required  class="input-field">

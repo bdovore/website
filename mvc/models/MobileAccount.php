@@ -323,9 +323,11 @@ class MobileAccount
         $existing = $this->findUser($username);
         if ($existing) {
             // A pending registration can be resumed without storing its password in the app.
-            if (intval($existing->level) === 98 && hash_equals($existing->email, $email) && AccountSecurity::verifyPassword($password, $existing)) {
+            if (intval($existing->level) === 98
+                && hash_equals(mb_strtolower($existing->email, 'UTF-8'), mb_strtolower($email, 'UTF-8'))
+                && AccountSecurity::verifyPassword($password, $existing)) {
                 $this->throttle('register-resend', $existing->user_id, 1, 60);
-                return $this->challenge($existing, 'register', $email);
+                return $this->challenge($existing, 'register', $existing->email);
             }
             throw new MobileAccountException('Ce pseudo est indisponible.', 409, 'username_unavailable');
         }

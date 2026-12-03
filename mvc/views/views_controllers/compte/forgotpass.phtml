@@ -1,5 +1,8 @@
 <p class="account-eyebrow">Retrouvez votre collection</p><h1>Mot de passe oublié ?</h1>
 <p class="account-intro">Indiquez le pseudo de votre collection et son adresse e-mail. Nous vous enverrons les étapes pour choisir un nouveau mot de passe.</p>
+<?php if (!empty($view->has_pending_confirmation)) : ?>
+<p class="account-success" role="status">Un code de réinitialisation est déjà en attente. <a href="<?php echo BDO_URL; ?>compte/confirmation">Saisir mon code de confirmation</a></p>
+<?php endif; ?>
 <form class="account-form" method="post" action="<?php echo BDO_URL; ?>compte/forgotpass?email=ok">
     <?php echo adminCsrfField('account'); ?><label for="forgot-pseudo">Votre pseudo</label><input id="forgot-pseudo" name="txtusername" autocomplete="username" maxlength="25" required>
     <label for="forgot-email">Adresse e-mail du compte</label><input id="forgot-email" name="txtemail" type="email" autocomplete="email" maxlength="254" required>
