@@ -25,6 +25,7 @@ class Compte extends Bdo_Controller {
             $this->view->layout = 'accountjson';
             $this->view->a_phtmlFile = array('BODY' => 'compte/connexionjson');
             $this->view->set_var('json', json_encode(array('authenticated' => $authenticated, 'needs_pseudo' => $needsPseudo,
+                'pending_validation' => !$authenticated && !empty($user->loginPendingValidation),
                 'message' => $authenticated ? '' : (is_string($user->error) && $user->error !== '' ? $user->error : 'Identifiant ou mot de passe invalide'))));
             $this->view->render();
             return;
@@ -53,7 +54,8 @@ class Compte extends Bdo_Controller {
         $this->view->a_phtmlFile = array('BODY' => 'compte/connexion');
         $this->view->set_var(array('PAGETITLE' => 'Connexion à BDovore', 'login_form_action' => $action, 'login_error' => is_string($user->error) ? $user->error : '',
             'login_identifier' => is_string(postVal('user_login', '')) ? postVal('user_login', '') : '', 'login_pseudo' => is_string(postVal('user_pseudo', '')) ? postVal('user_pseudo', '') : '',
-            'login_needs_pseudo' => !empty($user->loginNeedsPseudo)));
+            'login_needs_pseudo' => !empty($user->loginNeedsPseudo),
+            'login_pending_validation' => !empty($user->loginPendingValidation)));
         $this->view->render();
     }
     public function Initialpassword()
@@ -121,9 +123,50 @@ class Compte extends Bdo_Controller {
     {
         $this->view->layout = 'account';
         $this->view->a_phtmlFile = array('BODY' => 'compte/confirmation');
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && postVal('resend_expired', '') === '1') {
+            $this->mutationGuard();
+            $expiredId = $_SESSION['account_resend_challenge'] ?? '';
+            try {
+                $result = $this->accountService()->resendExpiredRegistration($expiredId, $_SERVER['REMOTE_ADDR'] ?? 'unknown');
+                unset($_SESSION['account_resend_challenge']);
+                $this->pendingConfirmation('register', $result);
+            } catch (MobileAccountException $e) {
+                $this->accountFailure($e->getMessage(), 'compte/inscription');
+            }
+            return;
+        }
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && postVal('resend_pending_login', '') === '1') {
+            $this->mutationGuard();
+            $pendingUserId = intval($_SESSION['account_pending_login_user_id'] ?? 0);
+            try {
+                $result = $this->accountService()->resendPendingLogin($pendingUserId, $_SERVER['REMOTE_ADDR'] ?? 'unknown');
+                unset($_SESSION['account_pending_login_user_id']);
+                $this->pendingConfirmation('register', $result);
+            } catch (MobileAccountException $e) {
+                $this->accountFailure($e->getMessage(), 'compte/connexion', 'Retour à la connexion');
+            }
+            return;
+        }
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && getVal('c', '') !== '') {
-            $challenge = $this->accountService()->pendingChallenge(getVal('c', ''));
+            $service = $this->accountService();
+            $challengeId = getVal('c', '');
+            $challenge = $service->pendingChallenge($challengeId);
             if (!$challenge) {
+                $expired = $service->expiredRegistrationChallenge($challengeId);
+                if ($expired) {
+                    $_SESSION['account_resend_challenge'] = $expired->id;
+                    http_response_code(422);
+                    $this->view->a_phtmlFile = array('BODY' => 'compte/resultat');
+                    $this->view->set_var(array(
+                        'account_error' => true,
+                        'account_message' => 'Ce lien de validation a expiré. Cliquez ci-dessous pour recevoir un nouveau code et un nouveau lien à l’adresse enregistrée lors de votre inscription.',
+                        'account_resend_expired' => true,
+                        'account_result_target' => 'compte/connexion',
+                        'account_result_link' => 'Me connecter',
+                    ));
+                    $this->view->render();
+                    return;
+                }
                 $this->accountFailure(
                     'Ce lien de confirmation est invalide ou a expiré. Si votre compte est déjà activé, vous pouvez vous connecter ; sinon recommencez votre demande.',
                     'compte/connexion',
@@ -173,21 +216,32 @@ class Compte extends Bdo_Controller {
                 $service = $this->accountService();
                 $service->throttle('verify-ip', $_SERVER['REMOTE_ADDR'] ?? 'unknown', 30, 900);
                 $input = array('challenge_id' => $pending['challenge_id'], 'code' => postVal('code', ''), 'password' => postVal('password', ''));
+                $activatedByReset = false;
                 if ($pending['purpose'] === 'register') {
                     $user = $service->verifyRegistration($input);
                     try { (new User())->setForumAccount($user->username, bin2hex(random_bytes(24)), $user->email); }
                     catch (Throwable $e) { error_log('[account] forum_unavailable'); }
                 } elseif ($pending['purpose'] === 'reset') {
                     if ($input['password'] !== postVal('password_confirmation', '')) throw new MobileAccountException('Les mots de passe ne correspondent pas.');
-                    $service->resetPassword($input);
+                    $resetResult = $service->resetPassword($input);
+                    if (!empty($resetResult['activated']) && !empty($resetResult['user'])) {
+                        $activatedByReset = true;
+                        try { (new User())->setForumAccount($resetResult['user']->username, bin2hex(random_bytes(24)), $resetResult['user']->email); }
+                        catch (Throwable $e) { error_log('[account] forum_unavailable'); }
+                    }
                 } elseif ($pending['purpose'] === 'email' && User::minAccesslevel(2)) {
                     $service->confirmEmail($service->user($_SESSION['userConnect']->user_id), $input);
                 } else { throw new MobileAccountException('Confirmation invalide.'); }
                 unset($_SESSION['account_confirmation']);
                 $emailConfirmed = $pending['purpose'] === 'email';
+                $successMessage = $emailConfirmed
+                    ? 'Confirmation effectuée. Votre adresse e-mail est vérifiée et peut maintenant servir à vous connecter.'
+                    : ($activatedByReset
+                        ? 'Votre compte est activé et votre nouveau mot de passe est enregistré. Vous pouvez maintenant vous connecter.'
+                        : 'Confirmation effectuée. Vous pouvez maintenant vous connecter.');
                 $this->view->a_phtmlFile = array('BODY' => 'compte/resultat');
                 $this->view->set_var(array('account_error' => false,
-                    'account_message' => $emailConfirmed ? 'Confirmation effectuée. Votre adresse e-mail est vérifiée et peut maintenant servir à vous connecter.' : 'Confirmation effectuée. Vous pouvez maintenant vous connecter.',
+                    'account_message' => $successMessage,
                     'account_result_target' => $emailConfirmed ? 'compte' : 'compte/connexion',
                     'account_result_link' => $emailConfirmed ? 'Revenir au profil' : 'Me connecter'));
                 $this->view->render();
@@ -430,7 +484,7 @@ class Compte extends Bdo_Controller {
                 return;
             }
             $this->loadModel("User");
-            $this->User->load("c", " WHERE username= '" . Db_Escape_String($user_username) . "' and email = '" . Db_Escape_String($user_email) . "'");
+            $this->User->load("c", " WHERE username= '" . Db_Escape_String($user_username) . "' and email = '" . Db_Escape_String($user_email) . "' and level <= 98");
 
             if (notIssetOrEmpty($this->User->user_id)) {
                 $this->view->addAlertPage("L'utilisateur n'existe pas ou l'adresse e-mail est erronée !");
@@ -489,14 +543,28 @@ class Compte extends Bdo_Controller {
                     return;
                 }
                 $this->loadModel("User");
+                $resetUserId = intval($this->PasswordResetToken->user_id);
+                $this->User->set_dataPaste(array("user_id" => $resetUserId));
+                $this->User->load();
+                if (intval($this->User->level) > 98) {
+                    $this->accountFailure('Ce compte est désactivé.', 'compte/connexion', 'Retour à la connexion');
+                    return;
+                }
+                $wasPending = intval($this->User->level) === 98;
+                $resetUsername = $this->User->username;
+                $resetEmail = $this->User->email;
                 $hash = password_hash($new_password, PASSWORD_BCRYPT, ['cost' => 12]);
                 $this->User->set_dataPaste(array(
-                    "user_id" => $this->PasswordResetToken->user_id,
+                    "user_id" => $resetUserId,
                     "password_v2" => $hash,
                     "password" => 'migrated'
                 ));
                 $this->User->update();
-                $resetUserId = intval($this->PasswordResetToken->user_id);
+                if ($wasPending) {
+                    Db_query('UPDATE users SET level=2, email_verified_address=email, email_verified_at=NOW(), LAST_UPDATE=LAST_UPDATE WHERE user_id=' . $resetUserId . ' AND level=98');
+                    try { (new User())->setForumAccount($resetUsername, bin2hex(random_bytes(24)), $resetEmail); }
+                    catch (Throwable $e) { error_log('[account] forum_unavailable'); }
+                }
                 require_once dirname(__DIR__) . '/models/SocialAccount.php';
                 SocialAccount::forgetUser(Bdo_Cfg::getVar('connexion'), $resetUserId);
                 Db_query('UPDATE users SET API_TOKEN=NULL, DATE_TOKEN=NULL WHERE user_id=' . $resetUserId);

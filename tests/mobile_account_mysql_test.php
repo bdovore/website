@@ -256,6 +256,31 @@ try {
         $failedMail = new MobileAccount($db, function () { return false; });
         rejects(function () use ($failedMail) { $failedMail->register(array('username' => 'mail-failure', 'email' => 'failure@example.test', 'password' => 'web-password'), 'mail-failure-ip'); }, 503, 'échec SMTP signalé à la création');
         check(intval($failedMail->findUser('mail-failure')->level) === 98 && !AccountSecurity::emailVerified($failedMail->findUser('mail-failure')), 'échec SMTP laisse le compte inactif et non vérifié');
+
+        // Reprise depuis un lien expiré + connexion web sur un compte en attente (level 98).
+        $expiredReg = $service->register(array('username' => 'expired-web', 'email' => 'expired-web@example.test', 'password' => 'expired-pass'), 'expired-web-ip');
+        $clock += 601;
+        $_SESSION = array(); $_GET = array('c' => $expiredReg['challenge_id']); $_POST = array(); $_SERVER = array('REQUEST_METHOD' => 'GET', 'REMOTE_ADDR' => 'expired-web-ip');
+        Bdo_Cfg::setVar('action', 'Confirmation'); http_response_code(200);
+        ob_start(); (new EmailTestCompte())->Confirmation(); $expiredLinkHtml = ob_get_clean();
+        check(http_response_code() === 422 && strpos($expiredLinkHtml, 'name="resend_expired"') !== false && strpos($expiredLinkHtml, 'expired-web@example.test') === false && ($_SESSION['account_resend_challenge'] ?? '') === $expiredReg['challenge_id'], 'lien d’inscription expiré propose le renvoi sans exposer l’e-mail');
+        $_GET = array(); $_SERVER['REQUEST_METHOD'] = 'POST';
+        $_POST = array('resend_expired' => '1', 'csrf_token' => adminCsrfToken('account')); http_response_code(200);
+        ob_start(); (new EmailTestCompte())->Confirmation(); ob_end_clean();
+        check(http_response_code() === 303 && ($_SESSION['account_confirmation']['purpose'] ?? '') === 'register' && ($_SESSION['account_confirmation']['challenge_id'] ?? '') !== $expiredReg['challenge_id'], 'renvoi depuis un lien expiré émet un nouveau code et redirige vers la confirmation');
+
+        $_SESSION = array(); $_COOKIE = array('PHPSESSID' => session_id()); $_GET = array(); $_SERVER = array('REQUEST_METHOD' => 'POST', 'REMOTE_ADDR' => 'pending-login-ip');
+        $_POST = array('submitLoginConnect' => '1', 'user_login' => 'expired-web', 'user_password' => 'wrong-pass', 'csrf_token' => adminCsrfToken('account-auth'));
+        $wrongPendingLogin = new User(); $wrongPendingLogin->autoLogin();
+        check(empty($wrongPendingLogin->loginPendingValidation) && empty($_SESSION['account_pending_login_user_id']), 'mauvais mot de passe sur compte en attente ne révèle pas le statut en attente');
+        $_POST['user_password'] = 'expired-pass'; $_POST['csrf_token'] = adminCsrfToken('account-auth');
+        $rightPendingLogin = new User(); $rightPendingLogin->autoLogin();
+        check(!empty($rightPendingLogin->loginPendingValidation) && empty($_SESSION['userConnect']->user_id) && !empty($_SESSION['account_pending_login_user_id']), 'bon mot de passe sur compte en attente signale la validation requise sans ouvrir de session');
+        $clock += 61;
+        $_POST = array('resend_pending_login' => '1', 'csrf_token' => adminCsrfToken('account')); http_response_code(200);
+        ob_start(); (new EmailTestCompte())->Confirmation(); ob_end_clean();
+        check(http_response_code() === 303 && ($_SESSION['account_confirmation']['purpose'] ?? '') === 'register' && empty($_SESSION['account_pending_login_user_id']), 'bouton de renvoi après connexion sur compte en attente envoie un nouveau code');
+
         $challenge = $service->requestEmail($service->user(1), array('email' => 'expired@example.test', 'current_password' => 'ancien'));
         preg_match('/[0-9]{8}/', end($messages)['body'], $match); $clock += 601;
         rejects(function () use ($service, $challenge, $match) { $service->confirmEmail($service->user(1), array('challenge_id' => $challenge['challenge_id'], 'code' => $match[0])); }, 422, 'expiration du code de changement après dix minutes');
@@ -326,7 +351,23 @@ try {
     $registration = $service->register(array('username' => 'nouveau', 'password' => $password, 'email' => 'Same@Example.TEST'), 'ip3');
     $newUser = $service->findUser('nouveau');
     check(intval($newUser->level) === 98 && $newUser->password === 'migrated', 'compte en attente et bcrypt dès inscription');
-    rejects(function () use ($service, $password) { $service->login(array('username' => 'nouveau', 'password' => $password), 'ip3'); }, 401, 'connexion impossible avant confirmation');
+    try { $service->login(array('username' => 'nouveau', 'password' => $password), 'ip3'); check(false, 'connexion impossible avant confirmation'); }
+    catch (MobileAccountException $e) { check($e->status === 401 && $e->errorCode === 'account_pending', 'connexion avant confirmation refusée avec code account_pending si mot de passe correct'); }
+    try { $service->login(array('username' => 'nouveau', 'password' => 'mauvais-mdp'), 'ip3'); check(false, 'mauvais mot de passe sur compte en attente refusé'); }
+    catch (MobileAccountException $e) { check($e->status === 401 && $e->errorCode === 'invalid_credentials', 'mauvais mot de passe sur compte en attente garde invalid_credentials'); }
+    // Récupération de mot de passe sur un compte en attente (level 98) : active le compte et valide l'e-mail.
+    $pendingResetUser = $service->register(array('username' => 'attente-reset', 'password' => 'premier-mdp', 'email' => 'attente-reset@example.test'), 'ip-pending-reset');
+    $resetPending = $service->forgotPassword(array('username' => 'attente-reset', 'email' => 'attente-reset@example.test'), 'ip-pending-reset');
+    preg_match('/[0-9]{8}/', end($messages)['body'], $matchPendingReset);
+    $resetOutcome = $service->resetPassword(array('challenge_id' => $resetPending['challenge_id'], 'code' => $matchPendingReset[0], 'password' => 'nouveau-mdp-actif'));
+    $activatedByReset = $service->findUser('attente-reset');
+    check(!empty($resetOutcome['activated']) && intval($activatedByReset->level) === 2 && AccountSecurity::emailVerified($activatedByReset), 'mot de passe oublié sur compte en attente (98) l’active et vérifie son e-mail');
+    check(!empty($service->login(array('username' => 'attente-reset', 'password' => 'nouveau-mdp-actif'), 'ip-pending-reset')['token']), 'compte activé via mot de passe oublié peut se connecter immédiatement');
+    // Un compte désactivé (level 99) reste bloqué pour mot de passe oublié.
+    $db->query("INSERT INTO users (username, password, email, level) VALUES ('compte-bloque', 'migrated', 'bloque@example.test', 99)");
+    $beforeBlockedReset = count($messages);
+    $service->forgotPassword(array('username' => 'compte-bloque', 'email' => 'bloque@example.test'), 'ip-blocked-reset');
+    check(count($messages) === $beforeBlockedReset, 'mot de passe oublié reste sans envoi pour un compte désactivé (99)');
     $resumed = $service->register(array('username' => 'nouveau', 'password' => $password, 'email' => 'same@example.test'), 'ip3');
     check($resumed['challenge_id'] !== $registration['challenge_id'], 'reprise d’inscription en attente tolère une casse d’e-mail différente');
     $registration = $resumed;

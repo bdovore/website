@@ -119,9 +119,13 @@ class MobileAccount
             AccountSecurity::dummyPasswordCheck($password);
             $this->denied();
         }
-        if (!AccountSecurity::verifyPassword($password, $user) || intval($user->level) >= 98) {
+        $passwordOk = AccountSecurity::verifyPassword($password, $user);
+        if (!$passwordOk || intval($user->level) >= 98) {
             // A failed unique-email attempt has the same prompt as an unknown/shared email.
             if ($pseudo === '' && AccountLogin::emailAttempt($username, $user)) throw new MobileAccountException(AccountLogin::PSEUDO_REQUIRED, 409, 'pseudo_required');
+            if ($passwordOk && intval($user->level) === 98) {
+                throw new MobileAccountException('Votre compte n’est pas encore activé. Confirmez le lien ou le code reçu par e-mail, ou utilisez « Mot de passe oublié » pour recevoir un nouveau code.', 401, 'account_pending');
+            }
             $this->denied();
         }
         if (empty($user->password_v2)) {
@@ -316,9 +320,41 @@ class MobileAccount
         $user = $this->user($challenge->user_id);
         if (!$user || !hash_equals($challenge->credential_stamp, AccountSecurity::stamp($user))) return null;
         if ($challenge->purpose === 'register' && intval($user->level) !== 98) return null;
-        if ($challenge->purpose !== 'register' && intval($user->level) >= 98) return null;
+        if ($challenge->purpose === 'reset' && intval($user->level) > 98) return null;
+        if ($challenge->purpose === 'email' && intval($user->level) >= 98) return null;
         if (in_array($challenge->purpose, array('register', 'reset'), true) && strcasecmp($challenge->target_email, $user->email) !== 0) return null;
         return $challenge;
+    }
+    /** Look up an expired (or locked-out) registration challenge whose account is still pending. */
+    public function expiredRegistrationChallenge($id)
+    {
+        if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/D', $id)) return null;
+        $challenge = $this->row("SELECT id, user_id, purpose, credential_stamp, target_email, expires_at FROM mobile_challenges WHERE id = ? AND purpose = 'register' AND consumed_at IS NULL",
+            array($id));
+        if (!$challenge) return null;
+        $user = $this->user($challenge->user_id);
+        if (!$user || intval($user->level) !== 98 || !hash_equals($challenge->credential_stamp, AccountSecurity::stamp($user))) return null;
+        if (strcasecmp($challenge->target_email, $user->email) !== 0) return null;
+        return $challenge;
+    }
+    /** Re-issue a registration confirmation code from an expired registration challenge link. */
+    public function resendExpiredRegistration($challengeId, $ip)
+    {
+        $this->throttle('register-resend-ip', $ip, 10, 900);
+        $challenge = $this->expiredRegistrationChallenge($challengeId);
+        if (!$challenge) throw new MobileAccountException('Ce lien de confirmation n’est plus valide.', 422, 'invalid_code');
+        $user = $this->user($challenge->user_id);
+        $this->throttle('register-resend', $user->user_id, 1, 60);
+        return $this->challenge($user, 'register', $user->email);
+    }
+    /** Re-issue a registration confirmation code after the user proved their password at login. */
+    public function resendPendingLogin($userId, $ip)
+    {
+        $this->throttle('register-resend-ip', $ip, 10, 900);
+        $user = $this->user(intval($userId));
+        if (!$user || intval($user->level) !== 98) throw new MobileAccountException('Ce compte n’est plus en attente de validation.');
+        $this->throttle('register-resend', $user->user_id, 1, 60);
+        return $this->challenge($user, 'register', $user->email);
     }
     private function consume($input, $purpose, $userId = null)
     {
@@ -432,8 +468,8 @@ class MobileAccount
         $email = $this->email($input);
         $this->throttle('reset-user', mb_strtolower($username, 'UTF-8'), 3, 3600);
         $user = $this->findUser($username);
-        // Match the existing pseudo + email recovery semantics; emails need not be unique.
-        if ($user && intval($user->level) < 98 && strcasecmp($user->email, $email) === 0) return $this->challenge($user, 'reset', $user->email);
+        // Match the existing pseudo + email recovery semantics; also allow pending registrations (level 98) to recover and activate.
+        if ($user && intval($user->level) <= 98 && strcasecmp($user->email, $email) === 0) return $this->challenge($user, 'reset', $user->email);
         password_hash(bin2hex(random_bytes(16)), PASSWORD_BCRYPT, array('cost' => 12));
         return array('challenge_id' => bin2hex(random_bytes(16)), 'message' => 'Si les informations correspondent à un compte, un code a été envoyé par e-mail.');
     }
@@ -441,11 +477,19 @@ class MobileAccount
     {
         $password = $this->newPassword($input);
         list($challenge, $user) = $this->consume($input, 'reset');
-        if (intval($user->level) >= 98) throw new MobileAccountException('Code invalide ou expiré.');
+        if (intval($user->level) > 98) throw new MobileAccountException('Code invalide ou expiré.');
+        $wasPending = intval($user->level) === 98;
         $this->setPassword($user, $password);
+        if ($wasPending) {
+            $this->change(
+                'UPDATE users SET level = 2, email_verified_address = email, email_verified_at = ?, LAST_UPDATE = LAST_UPDATE WHERE user_id = ? AND level = 98 AND email = ?',
+                array($this->date(), $user->user_id, $challenge->target_email)
+            );
+        }
         // Recovery must also remove a provider an attacker may have linked.
         require_once __DIR__ . '/SocialAccount.php';
         SocialAccount::forgetUser($this->db, $user->user_id);
+        return array('user' => $this->user($user->user_id), 'activated' => $wasPending);
     }
     private function requirePassword($user, $input)
     {

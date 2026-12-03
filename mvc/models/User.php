@@ -233,6 +233,7 @@ FROM " . $this->table_name . "
                         if ($this->level < 98) {
 
                             session_regenerate_id(true);
+                            unset($_SESSION['account_pending_login_user_id']);
                             $_SESSION['userConnect'] = $this->dbSelect->a_dataQuery[0];
                             $_SESSION['account_authenticated_at'] = time();
 
@@ -254,6 +255,11 @@ FROM " . $this->table_name . "
                                 || ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') !== 'XMLHttpRequest') {
                                 header('Location: ' . $referer);
                             }
+                        }
+                        elseif (intval($this->level) === 98) {
+                            $this->loginPendingValidation = true;
+                            $_SESSION['account_pending_login_user_id'] = intval($this->user_id);
+                            $this->error = 'Votre compte n’est pas encore activé. Confirmez le lien reçu par e-mail ou demandez un nouvel envoi.';
                         }
                         else {
                             $this->error = 'Identifiant ou mot de passe invalide';

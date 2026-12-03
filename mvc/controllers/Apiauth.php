@@ -25,8 +25,16 @@ class Apiauth extends Bdo_AccountApiController
     public function Resetpassword() {
         $this->run('POST', function ($service, $input) {
             $service->throttle('verify-ip', $this->ip(), 30, 900);
-            $service->resetPassword($input);
-            return array('message' => 'Mot de passe modifié. Veuillez vous reconnecter.');
+            $result = $service->resetPassword($input);
+            if (!empty($result['activated']) && !empty($result['user'])) {
+                ob_start();
+                try {
+                    $model = new User();
+                    $model->setForumAccount($result['user']->username, bin2hex(random_bytes(24)), $result['user']->email);
+                } catch (Throwable $e) { error_log('[mobile-account] forum_unavailable'); }
+                finally { ob_end_clean(); }
+            }
+            return array('message' => !empty($result['activated']) ? 'Compte activé et mot de passe défini. Vous pouvez vous connecter.' : 'Mot de passe modifié. Veuillez vous reconnecter.');
         });
     }
     public function Logout() { $this->run('POST', function ($service, $input, $context) { $service->logout($context['session']); return array('logged_out' => true); }, true); }
