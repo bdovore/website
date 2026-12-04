@@ -498,6 +498,17 @@
     $(document).ready(function(){
         $('#txtDateParution').mask('0000-00-00', {placeholder: "0000-00-00"});
     });
+    function verifAddExisting(myIdTome, myAction) {
+        if (myAction == "2") {
+            alert("Le membre ne semble pas avoir demand\u00e9 qu'un album soit ajout\u00e9 \u00e0 sa collection ou futurs achats.");
+            return false;
+        } else if (myIdTome == "") {
+            alert("Veuillez indiquer l'identifiant de l'album !");
+            return false;
+        } else {
+            return true;
+        }
+    }
     function validerProposition(event) {
         // Empêche la soumission automatique
         event.preventDefault();
