@@ -561,6 +561,12 @@ class Macollection extends Bdo_Controller {
           }
           $pseudo = getVal("pseudo", "");
 
+          // Tri des séries (liste blanche, enrichit la requête SQL uniquement si demandé)
+          $tri = getVal("tri", "");
+          if (!in_array($tri, array("auteur_asc", "auteur_desc", "editeur_asc", "editeur_desc"))) {
+              $tri = "";
+          }
+
           // Récupération des séries comprenant des albums à compléter
           $listSerie = $this->Users_exclusions->getListSerieToComplete($user_id,!$flg_achat);
           $ll = count($listSerie);
@@ -601,8 +607,8 @@ class Macollection extends Bdo_Controller {
           }
 
           // Récupération des séries avec filtre sur les incomplètes ou non
-          $dbs_serie = $flg_incomplete ? $this->Useralbum->getUserSerie($user_id, $page, $length,$searchvalue,$origin,$auteur,implode(',',$incomplets),"",0, $sel_status)
-                                       : $this->Useralbum->getUserSerie($user_id, $page, $length,$searchvalue,$origin,$auteur,"","",0, $sel_status);
+          $dbs_serie = $flg_incomplete ? $this->Useralbum->getUserSerie($user_id, $page, $length,$searchvalue,$origin,$auteur,implode(',',$incomplets),"",0, $sel_status, $tri)
+                                       : $this->Useralbum->getUserSerie($user_id, $page, $length,$searchvalue,$origin,$auteur,"","",0, $sel_status, $tri);
           $stat = $this->Useralbum->getStatistiques($user_id,"album",$auteur,$origin,"",$searchvalue);
           $nbr = $stat["nbseries"];
 
@@ -619,7 +625,8 @@ class Macollection extends Bdo_Controller {
               "flg_achat" => $flg_achat,
               "sel_status" => $sel_status,
               "auteur" => $auteur,
-              "pseudo" => $pseudo
+              "pseudo" => $pseudo,
+              "tri" => $tri
               ));
       }
       else {
