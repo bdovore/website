@@ -551,28 +551,35 @@ class Useralbum extends Bdo_Db_Line
       // Tri optionnel par auteur ou éditeur "le plus représentatif" de la série :
       // on n'enrichit la requête (jointure + ORDER BY) que si ce tri est demandé.
       // L'auteur/éditeur retenu est celui qui apparaît sur le plus d'albums de
-      // l'utilisateur dans la série (mêmes jointures et filtre flg_achat que USER_SERIE ;
-      // toutes les colonnes auteur du tome comptent à égalité), départage par l'id.
+      // l'utilisateur dans la série (mêmes jointures et filtre flg_achat que USER_SERIE).
+      // Règles de désignation :
+      // - auteur : seules les colonnes scénar/dessin comptent (la couleur ne définit pas
+      //   l'auteur d'une série) ; les auteurs "placeholder" (pseudo commençant par '<',
+      //   ex. <n&b>, <Aucun>) sont exclus ;
+      // - éditeur : les éditeurs "placeholder" (nom commençant par '<', ex. <n/a>) sont exclus ;
+      // - départage : nombre d'albums décroissant puis nom/pseudo alphabétique.
       // NB MySQL 5.7 : pas de sous-requête corrélée dans une table dérivée ni de fonction
-      // fenètre -> le "top 1 par série" est obtenu par GROUP_CONCAT ordonné (seul le
-      // premier élément est lu, la troncature éventuelle de group_concat_max_len est sans effet).
+      // fenètre -> le "top 1 par série" est obtenu par GROUP_CONCAT ordonné sur les ids
+      // (seul le premier élément est lu, la troncature éventuelle de group_concat_max_len
+      // est sans effet ; on concatène les ids et non les noms car ceux-ci contiennent
+      // des virgules).
       $joinTri = "";
       $orderTri = "";
       if ($tri == "auteur_asc" || $tri == "auteur_desc") {
           $joinTri = "
         LEFT JOIN (
-            SELECT id_serie, CAST(SUBSTRING_INDEX(GROUP_CONCAT(id_auteur ORDER BY c DESC, id_auteur ASC), ',', 1) AS UNSIGNED) AS TOP_AUTEUR
+            SELECT id_serie, CAST(SUBSTRING_INDEX(GROUP_CONCAT(id_auteur ORDER BY c DESC, a_pseudo ASC), ',', 1) AS UNSIGNED) AS TOP_AUTEUR
             FROM (
-                SELECT id_serie, id_auteur, COUNT(*) AS c
+                SELECT u.id_serie, u.id_auteur, a.PSEUDO AS a_pseudo, COUNT(*) AS c
                 FROM (
                     SELECT t.id_serie, t.id_scenar AS id_auteur FROM users_album ua INNER JOIN bd_edition e ON ua.id_edition = e.id_edition INNER JOIN bd_tome t ON e.id_tome = t.id_tome WHERE ua.user_id = " . $user_id . " AND ua.flg_achat = 'N' AND t.id_scenar <> 0
                     UNION ALL SELECT t.id_serie, t.id_scenar_alt FROM users_album ua INNER JOIN bd_edition e ON ua.id_edition = e.id_edition INNER JOIN bd_tome t ON e.id_tome = t.id_tome WHERE ua.user_id = " . $user_id . " AND ua.flg_achat = 'N' AND t.id_scenar_alt <> 0
                     UNION ALL SELECT t.id_serie, t.id_dessin FROM users_album ua INNER JOIN bd_edition e ON ua.id_edition = e.id_edition INNER JOIN bd_tome t ON e.id_tome = t.id_tome WHERE ua.user_id = " . $user_id . " AND ua.flg_achat = 'N' AND t.id_dessin <> 0
                     UNION ALL SELECT t.id_serie, t.id_dessin_alt FROM users_album ua INNER JOIN bd_edition e ON ua.id_edition = e.id_edition INNER JOIN bd_tome t ON e.id_tome = t.id_tome WHERE ua.user_id = " . $user_id . " AND ua.flg_achat = 'N' AND t.id_dessin_alt <> 0
-                    UNION ALL SELECT t.id_serie, t.id_color FROM users_album ua INNER JOIN bd_edition e ON ua.id_edition = e.id_edition INNER JOIN bd_tome t ON e.id_tome = t.id_tome WHERE ua.user_id = " . $user_id . " AND ua.flg_achat = 'N' AND t.id_color <> 0
-                    UNION ALL SELECT t.id_serie, t.id_color_alt FROM users_album ua INNER JOIN bd_edition e ON ua.id_edition = e.id_edition INNER JOIN bd_tome t ON e.id_tome = t.id_tome WHERE ua.user_id = " . $user_id . " AND ua.flg_achat = 'N' AND t.id_color_alt <> 0
                 ) u
-                GROUP BY id_serie, id_auteur
+                INNER JOIN bd_auteur a ON a.ID_AUTEUR = u.id_auteur
+                WHERE a.PSEUDO NOT LIKE '<%'
+                GROUP BY u.id_serie, u.id_auteur, a.PSEUDO
             ) counts
             GROUP BY id_serie
         ) TRI_AUTEUR ON TRI_AUTEUR.id_serie = bd_serie.id_serie
@@ -582,14 +589,15 @@ class Useralbum extends Bdo_Db_Line
       else if ($tri == "editeur_asc" || $tri == "editeur_desc") {
           $joinTri = "
         LEFT JOIN (
-            SELECT id_serie, CAST(SUBSTRING_INDEX(GROUP_CONCAT(id_editeur ORDER BY c DESC, id_editeur ASC), ',', 1) AS UNSIGNED) AS TOP_EDITEUR
+            SELECT id_serie, CAST(SUBSTRING_INDEX(GROUP_CONCAT(id_editeur ORDER BY c DESC, e_nom ASC), ',', 1) AS UNSIGNED) AS TOP_EDITEUR
             FROM (
-                SELECT t.id_serie, e.id_editeur, COUNT(*) AS c
+                SELECT t.id_serie, e.id_editeur, er.NOM AS e_nom, COUNT(*) AS c
                 FROM users_album ua
                 INNER JOIN bd_edition e ON ua.id_edition = e.id_edition
                 INNER JOIN bd_tome t ON e.id_tome = t.id_tome
-                WHERE ua.user_id = " . $user_id . " AND ua.flg_achat = 'N' AND e.id_editeur IS NOT NULL
-                GROUP BY t.id_serie, e.id_editeur
+                INNER JOIN bd_editeur er ON er.ID_EDITEUR = e.id_editeur
+                WHERE ua.user_id = " . $user_id . " AND ua.flg_achat = 'N' AND e.id_editeur IS NOT NULL AND er.NOM NOT LIKE '<%'
+                GROUP BY t.id_serie, e.id_editeur, er.NOM
             ) counts
             GROUP BY id_serie
         ) TRI_EDITEUR ON TRI_EDITEUR.id_serie = bd_serie.id_serie
