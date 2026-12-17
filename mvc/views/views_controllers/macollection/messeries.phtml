@@ -91,11 +91,25 @@
                     <option value="Interrompue" <?php if (isset($view->sel_status) && $view->sel_status =="Interrompue") echo "selected" ?>>Interrompue</option>
                   </select>
                   Trier : <select id='tri' name='tri' onChange='$("#f_collection").submit();'>
-                    <option value="" <?php if (!isset($view->tri) || $view->tri =="") echo "selected" ?> >Par défaut</option>
-                    <option value="auteur_asc" <?php if (isset($view->tri) && $view->tri =="auteur_asc") echo "selected" ?>>Auteur (A-Z)</option>
-                    <option value="auteur_desc" <?php if (isset($view->tri) && $view->tri =="auteur_desc") echo "selected" ?>>Auteur (Z-A)</option>
-                    <option value="editeur_asc" <?php if (isset($view->tri) && $view->tri =="editeur_asc") echo "selected" ?>>Éditeur (A-Z)</option>
-                    <option value="editeur_desc" <?php if (isset($view->tri) && $view->tri =="editeur_desc") echo "selected" ?>>Éditeur (Z-A)</option>
+                    <?php
+                      $a_tris = array(
+                          "" => "Par défaut",
+                          "titre_asc" => "Titre (A-Z)",
+                          "titre_desc" => "Titre (Z-A)",
+                          "scenar_asc" => "Scénariste (A-Z)",
+                          "scenar_desc" => "Scénariste (Z-A)",
+                          "dessin_asc" => "Dessinateur (A-Z)",
+                          "dessin_desc" => "Dessinateur (Z-A)",
+                          "editeur_asc" => "Éditeur (A-Z)",
+                          "editeur_desc" => "Éditeur (Z-A)",
+                          "date_desc" => "Dernier ajout (récent d'abord)",
+                          "date_asc" => "Dernier ajout (ancien d'abord)",
+                      );
+                      $tri_courant = isset($view->tri) ? $view->tri : "";
+                      foreach ($a_tris as $val => $label) {
+                          echo "<option value=\"" . $val . "\"" . ($tri_courant == $val ? " selected" : "") . ">" . $label . "</option>";
+                      }
+                    ?>
                   </select>
                   A compléter : <input name="flg_incomplete" type="checkbox" id="flg_incomplete" value="1" <?php echo ($view->flg_incomplete ? "checked" : "");  ?> onchange="submit();">
                      <?php if ($view->flg_incomplete)  {?> hors futurs achats <input name="flg_achat" type="checkbox" id="flg_achat" value="1" <?php echo ($view->flg_achat ? "checked" : "");  ?> onchange="submit();"><?php } ?> </p>
