@@ -4,7 +4,7 @@ require_once dirname(__DIR__, 2) . '/library/Bdo/AccountApiController.php';
 
 class Apicompte extends Bdo_AccountApiController
 {
-    public function Me() { $this->run('GET', function ($service, $input, $context) { return $service->profile($context['user']); }, true); }
+    public function Me() { $this->run('GET', function ($service, $input, $context) { return $service->me($context['user']); }, true); }
     public function Update() { $this->run('POST', function ($service, $input, $context) { return $service->updateProfile($context['user'], $input); }, true); }
     public function Requestemail() { $this->run('POST', function ($service, $input, $context) { return $service->requestEmail($context['user'], $input); }, true); }
     public function Confirmemail() { $this->run('POST', function ($service, $input, $context) { return $service->confirmEmail($context['user'], $input); }, true); }
