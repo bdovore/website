@@ -1,0 +1,39 @@
+/* Composant de tri des séries (Mes Séries) : bouton + popover à deux sélecteurs */
+#composant_tri {
+    display: inline-block;
+    position: relative;
+}
+#btn_tri {
+    cursor: pointer;
+    background: #f5f5f5;
+    border: 1px solid #bbb;
+    border-radius: 3px;
+    padding: 2px 8px;
+    font-size: inherit;
+    font-family: inherit;
+}
+#btn_tri:hover {
+    background: #e8e8e8;
+}
+#pop_tri {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: 1000;
+    background: #fff;
+    border: 1px solid #bbb;
+    border-radius: 3px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+    padding: 8px 10px;
+    white-space: nowrap;
+    text-align: left;
+}
+#pop_tri label {
+    display: block;
+    margin: 4px 0;
+    font-weight: normal;
+}
+#pop_tri select {
+    margin-left: 4px;
+}
