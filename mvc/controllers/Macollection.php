@@ -563,7 +563,7 @@ class Macollection extends Bdo_Controller {
 
           // Tri des séries (liste blanche, enrichit la requête SQL uniquement si demandé)
           $tri = getVal("tri", "");
-          if (!in_array($tri, array("titre_asc", "titre_desc", "scenar_asc", "scenar_desc", "dessin_asc", "dessin_desc", "editeur_asc", "editeur_desc", "date_asc", "date_desc"))) {
+          if (!in_array($tri, Useralbum::TRIS_SERIE)) {
               $tri = "";
           }
 

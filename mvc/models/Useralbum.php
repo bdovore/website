@@ -14,6 +14,10 @@
 class Useralbum extends Bdo_Db_Line
 {
 
+    /** Tris de séries acceptés par getUserSerie (critère_sens) — liste blanche
+     *  partagée entre le contrôleur web (Macollection) et l'API JSON (Getjson). */
+    const TRIS_SERIE = ["titre_asc", "titre_desc", "scenar_asc", "scenar_desc", "dessin_asc", "dessin_desc", "editeur_asc", "editeur_desc", "date_asc", "date_desc"];
+
     /**
      */
     private $withUserComment = false;
