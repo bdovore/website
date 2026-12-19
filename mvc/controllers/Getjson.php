@@ -582,10 +582,14 @@ class GetJSON extends Bdo_Controller {
                 if ($term) {
                     $where .= " AND s.NOM like '%".Db_Escape_String($term)."%'";
                 }
+                // Les pages (limit) doivent suivre un ordre total : avec un tri sur
+                // NOM_SERIE ou DATE_AJOUT seul, les albums ex aequo peuvent changer
+                // d'ordre d'une requête à l'autre, et un album paraître sur deux
+                // pages ou sur aucune. id_edition départage (unique pour un user).
                 if ($sort == "date") {
-                    $orderby = " ORDER BY DATE_AJOUT DESC";
+                    $orderby = " ORDER BY DATE_AJOUT DESC, ua.id_edition";
                 } else {
-                    $orderby = " ORDER BY NOM_SERIE";
+                    $orderby = " ORDER BY NOM_SERIE, ua.id_edition";
                 }
                 
                 $dbs_album = $this->Useralbum->load("c",$where.$orderby. $limit);
