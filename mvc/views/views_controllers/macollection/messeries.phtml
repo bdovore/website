@@ -1,4 +1,6 @@
 <script src="<?php echo BDO_URL;?>jquery/jquery.cookie.js" type="text/javascript"></script>
+<link href="<?php echo BDO_URL; ?>style/triseries.css" rel="stylesheet" type="text/css" />
+<script src="<?php echo BDO_URL; ?>script/triseries.js" type="text/javascript"></script>
 <script language ='javascript'>
     var uri = "./messeries?";
     q = param();
@@ -90,6 +92,45 @@
                     <option value="One Shot" <?php if (isset($view->sel_status) && $view->sel_status =="One Shot") echo "selected" ?>>One Shot</option>
                     <option value="Interrompue" <?php if (isset($view->sel_status) && $view->sel_status =="Interrompue") echo "selected" ?>>Interrompue</option>
                   </select>
+                  <?php
+                    // Libellés des tris pour le bouton du composant (le popover porte
+                    // les deux sélecteurs critère / sens, voir public/script/triseries.js)
+                    $a_tris = array(
+                        "" => "Par défaut",
+                        "titre_asc" => "Titre (A-Z)",
+                        "titre_desc" => "Titre (Z-A)",
+                        "scenar_asc" => "Scénariste (A-Z)",
+                        "scenar_desc" => "Scénariste (Z-A)",
+                        "dessin_asc" => "Dessinateur (A-Z)",
+                        "dessin_desc" => "Dessinateur (Z-A)",
+                        "editeur_asc" => "Éditeur (A-Z)",
+                        "editeur_desc" => "Éditeur (Z-A)",
+                        "date_desc" => "Dernier ajout (récent d'abord)",
+                        "date_asc" => "Dernier ajout (ancien d'abord)",
+                    );
+                    $tri_courant = isset($view->tri) ? $view->tri : "";
+                    $label_tri = isset($a_tris[$tri_courant]) ? $a_tris[$tri_courant] : $a_tris[""];
+                  ?>
+                  Trier :
+                  <div id="composant_tri">
+                    <button type="button" id="btn_tri" title="Changer le tri"><?php echo htmlspecialchars($label_tri); ?> ▾</button>
+                    <input type="hidden" name="tri" id="tri" value="<?php echo htmlspecialchars($tri_courant); ?>" />
+                    <div id="pop_tri">
+                      <label>Critère :
+                        <select id="tri_critere">
+                          <option value="">Par défaut</option>
+                          <option value="titre">Titre</option>
+                          <option value="scenar">Scénariste</option>
+                          <option value="dessin">Dessinateur</option>
+                          <option value="editeur">Éditeur</option>
+                          <option value="date">Dernier ajout</option>
+                        </select>
+                      </label>
+                      <label>Sens :
+                        <select id="tri_sens"></select>
+                      </label>
+                    </div>
+                  </div>
                   A compléter : <input name="flg_incomplete" type="checkbox" id="flg_incomplete" value="1" <?php echo ($view->flg_incomplete ? "checked" : "");  ?> onchange="submit();">
                      <?php if ($view->flg_incomplete)  {?> hors futurs achats <input name="flg_achat" type="checkbox" id="flg_achat" value="1" <?php echo ($view->flg_achat ? "checked" : "");  ?> onchange="submit();"><?php } ?> </p>
                   </div><br>

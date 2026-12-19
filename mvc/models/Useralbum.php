@@ -14,6 +14,10 @@
 class Useralbum extends Bdo_Db_Line
 {
 
+    /** Tris de séries acceptés par getUserSerie (critère_sens) — liste blanche
+     *  partagée entre le contrôleur web (Macollection) et l'API JSON (Getjson). */
+    const TRIS_SERIE = ["titre_asc", "titre_desc", "scenar_asc", "scenar_desc", "dessin_asc", "dessin_desc", "editeur_asc", "editeur_desc", "date_asc", "date_desc"];
+
     /**
      */
     private $withUserComment = false;
@@ -540,13 +544,93 @@ class Useralbum extends Bdo_Db_Line
         return Db_affected_rows();
     }
 
-    public function getUserSerie ($user_id, $page=1, $length=10, $search = "", $origin= "",$auteur = "", $liste = "", $complet="", $from=0, $status="Tous") {
+    public function getUserSerie ($user_id, $page=1, $length=10, $search = "", $origin= "",$auteur = "", $liste = "", $complet="", $from=0, $status="Tous", $tri="") {
       if ($auteur <> "")
         $whereAut = "and (   id_scenar = ".$auteur." or id_scenar_alt = ".$auteur." 
                           or id_dessin = ".$auteur." or id_dessin_alt = ".$auteur." 
                           or id_color = ".$auteur." or id_color_alt = ".$auteur.")";
       else
         $whereAut = "";
+
+      // Tri optionnel : on n'enrichit la requête (jointure + ORDER BY) que si un tri
+      // est demandé. Critères : titre, scenar, dessin, editeur, date (dernier ajout
+      // dans la collection), chacun en _asc ou _desc. Sans tri, le SQL généré est
+      // strictement identique à l'existant.
+      //
+      // Règles de désignation de l'auteur/éditeur "le plus représentatif" :
+      // - compté sur les albums de l'utilisateur dans la série (mêmes jointures et
+      //   filtre flg_achat que USER_SERIE) ;
+      // - scenar : colonnes id_scenar/id_scenar_alt ; dessin : id_dessin/id_dessin_alt
+      //   (la couleur ne définit pas l'auteur d'une série) ;
+      // - exclusion des placeholders (pseudo/nom commençant par '<', ex. <n&b>, <n/a>) ;
+      // - départage : nombre d'albums décroissant puis pseudo/nom alphabétique.
+      // NB MySQL 5.7 : pas de sous-requête corrélée dans une table dérivée ni de fonction
+      // fenètre -> le "top 1 par série" est obtenu par GROUP_CONCAT ordonné sur les ids
+      // (seul le premier élément est lu, la troncature éventuelle de group_concat_max_len
+      // est sans effet ; on concatène les ids et non les noms car ceux-ci contiennent
+      // des virgules).
+      $joinTri = "";
+      $orderTri = "";
+      if (preg_match('/^(titre|scenar|dessin|editeur|date)_(asc|desc)$/', $tri, $m)) {
+          $critere = $m[1];
+          $sens = ($m[2] == "desc") ? "DESC" : "ASC";
+          if ($critere == "titre") {
+              $orderTri = " ORDER BY NOM_SERIE $sens, bd_serie.ID_SERIE ";
+          }
+          else if ($critere == "scenar" || $critere == "dessin") {
+              $colonnes = ($critere == "scenar") ? array("id_scenar", "id_scenar_alt")
+                                                 : array("id_dessin", "id_dessin_alt");
+              $branches = array();
+              foreach ($colonnes as $col) {
+                  $branches[] = "SELECT t.id_serie, t.$col AS id_auteur FROM users_album ua INNER JOIN bd_edition e ON ua.id_edition = e.id_edition INNER JOIN bd_tome t ON e.id_tome = t.id_tome WHERE ua.user_id = " . $user_id . " AND ua.flg_achat = 'N' AND t.$col <> 0";
+              }
+              $joinTri = "
+        LEFT JOIN (
+            SELECT id_serie, CAST(SUBSTRING_INDEX(GROUP_CONCAT(id_auteur ORDER BY c DESC, a_pseudo ASC), ',', 1) AS UNSIGNED) AS TOP_AUTEUR
+            FROM (
+                SELECT u.id_serie, u.id_auteur, a.PSEUDO AS a_pseudo, COUNT(*) AS c
+                FROM (" . implode("\n                    UNION ALL ", $branches) . ") u
+                INNER JOIN bd_auteur a ON a.ID_AUTEUR = u.id_auteur
+                WHERE a.PSEUDO NOT LIKE '<%'
+                GROUP BY u.id_serie, u.id_auteur, a.PSEUDO
+            ) counts
+            GROUP BY id_serie
+        ) TRI_AUTEUR ON TRI_AUTEUR.id_serie = bd_serie.id_serie
+        LEFT JOIN bd_auteur tri_auteur ON tri_auteur.ID_AUTEUR = TRI_AUTEUR.TOP_AUTEUR";
+              $orderTri = " ORDER BY (tri_auteur.PSEUDO IS NULL), tri_auteur.PSEUDO $sens, NOM_SERIE ASC ";
+          }
+          else if ($critere == "editeur") {
+              $joinTri = "
+        LEFT JOIN (
+            SELECT id_serie, CAST(SUBSTRING_INDEX(GROUP_CONCAT(id_editeur ORDER BY c DESC, e_nom ASC), ',', 1) AS UNSIGNED) AS TOP_EDITEUR
+            FROM (
+                SELECT t.id_serie, e.id_editeur, er.NOM AS e_nom, COUNT(*) AS c
+                FROM users_album ua
+                INNER JOIN bd_edition e ON ua.id_edition = e.id_edition
+                INNER JOIN bd_tome t ON e.id_tome = t.id_tome
+                INNER JOIN bd_editeur er ON er.ID_EDITEUR = e.id_editeur
+                WHERE ua.user_id = " . $user_id . " AND ua.flg_achat = 'N' AND e.id_editeur IS NOT NULL AND er.NOM NOT LIKE '<%'
+                GROUP BY t.id_serie, e.id_editeur, er.NOM
+            ) counts
+            GROUP BY id_serie
+        ) TRI_EDITEUR ON TRI_EDITEUR.id_serie = bd_serie.id_serie
+        LEFT JOIN bd_editeur tri_editeur ON tri_editeur.ID_EDITEUR = TRI_EDITEUR.TOP_EDITEUR";
+              $orderTri = " ORDER BY (tri_editeur.NOM IS NULL), tri_editeur.NOM $sens, NOM_SERIE ASC ";
+          }
+          else if ($critere == "date") {
+              $joinTri = "
+        LEFT JOIN (
+            SELECT t.id_serie, MAX(ua.date_ajout) AS DERNIER_AJOUT
+            FROM users_album ua
+            INNER JOIN bd_edition e ON ua.id_edition = e.id_edition
+            INNER JOIN bd_tome t ON e.id_tome = t.id_tome
+            WHERE ua.user_id = " . $user_id . " AND ua.flg_achat = 'N'
+            GROUP BY t.id_serie
+        ) TRI_DATE ON TRI_DATE.id_serie = bd_serie.id_serie";
+              $orderTri = " ORDER BY (TRI_DATE.DERNIER_AJOUT IS NULL), TRI_DATE.DERNIER_AJOUT $sens, NOM_SERIE ASC ";
+          }
+      }
+
       $select = "
         SELECT `bd_serie`.`ID_SERIE`
              , `bd_serie`.`NOM` as `NOM_SERIE`
@@ -614,7 +698,7 @@ class Useralbum extends Bdo_Db_Line
       } else {
           $having = "";
       }
-      $query = $select.$where.$group.$having.$limit;
+      $query = $select.$joinTri.$where.$group.$having.$orderTri.$limit;
       $resultat = Db_query($query);
       $obj = Db_fetch_all_obj($resultat,"ID_SERIE");
 

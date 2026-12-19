@@ -660,7 +660,12 @@ class GetJSON extends Bdo_Controller {
             $this->loadModel("Useralbum");
             $this->loadModel("Users_exclusions");
             $user_id = intval($_SESSION['userConnect']->user_id);
-            $dbs_serie = $this->Useralbum->getUserSerie($user_id, $page, $length,$term,$origin,$auteur="", $liste="", $complet, $from);
+            // Tri des séries (même liste blanche que le contrôleur web Macollection)
+            $tri = getVal("tri", "");
+            if (!in_array($tri, Useralbum::TRIS_SERIE)) {
+                $tri = "";
+            }
+            $dbs_serie = $this->Useralbum->getUserSerie($user_id, $page, $length,$term,$origin,$auteur="", $liste="", $complet, $from, "Tous", $tri);
             $a_obj = array();
             foreach ($dbs_serie as $serie) {
                 $a_obj[] = $serie;
@@ -670,7 +675,8 @@ class GetJSON extends Bdo_Controller {
              $nbr = $stat["nbseries"];
             $this->view->set_var('json', json_encode(array (
                 "nbserie" => $nbr,
-                "data" => $a_obj 
+                "tri" => $tri,
+                "data" => $a_obj
             )));
         }
         $this->view->layout = "ajax";
