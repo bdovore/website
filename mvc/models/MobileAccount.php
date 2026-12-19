@@ -239,6 +239,12 @@ class MobileAccount
             'open_collection' => $user->OPEN_COLLEC === 'Y', 'explicit_content' => intval($user->EXPLICIT_CONTENT) === 1,
             'newsletter' => intval($user->ABT_NEWS) === 1, 'square_type' => intval($user->CARRE_TYPE));
     }
+    // Profil et timestamp courant de la collection : l'app compare ce timestamp à celui de sa copie
+    // locale pour voir les changements faits depuis le site sans attendre une reconnexion.
+    public function me($user)
+    {
+        return $this->profile($user) + array('collection_timestamp' => $user->LAST_UPDATE);
+    }
     public function updateProfile($user, $input)
     {
         $allowed = array('location', 'birthday', 'open_collection', 'explicit_content', 'newsletter', 'square_type');

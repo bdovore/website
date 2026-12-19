@@ -320,6 +320,11 @@ try {
     Bdo_Cfg::setVar('controller', 'Apicompte'); Bdo_Cfg::setVar('action', 'Me');
     ob_start(); (new Apicompte())->Me(); $payload = json_decode(ob_get_clean(), true);
     check(http_response_code() === 200 && $payload['data']['user_id'] === 1 && !isset($payload['data']['password_v2']), 'contrôleur profil et template JSON réels sous Bearer');
+    check(($payload['data']['collection_timestamp'] ?? null) === $profileTimestamp, 'profil renvoie le timestamp collection courant');
+    $db->query("UPDATE users SET LAST_UPDATE='2026-11-12 18:30:00' WHERE user_id=1");
+    ob_start(); (new Apicompte())->Me(); $payload = json_decode(ob_get_clean(), true);
+    check(($payload['data']['collection_timestamp'] ?? null) === '2026-11-12 18:30:00', 'modification de collection faite sur le site visible sans reconnexion');
+    $db->query("UPDATE users SET LAST_UPDATE='$profileTimestamp' WHERE user_id=1");
     $_SERVER['HTTP_AUTHORIZATION'] = 'Bearer invalid';
     ob_start(); (new Apicompte())->Me(); $payload = json_decode(ob_get_clean(), true);
     check(http_response_code() === 401 && $payload['error']['code'] === 'invalid_session', 'Bearer invalide refusé malgré session web valide');

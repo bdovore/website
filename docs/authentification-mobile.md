@@ -63,7 +63,7 @@ Corps JSON pour les POST ; réponses `{ "data": ..., "error": null }` ou `{ "dat
 | POST `/apiauth/forgotpassword` | `username`, `email` | Réponse générique et `challenge_id`, même pour un compte inconnu |
 | POST `/apiauth/resetpassword` | `challenge_id`, `code`, `password` | Mot de passe modifié ; reconnexion requise |
 | POST `/apiauth/logout` | `{}` + Bearer | Session révoquée |
-| GET `/apicompte/me` | Bearer | Profil explicite, aucun hash ni secret |
+| GET `/apicompte/me` | Bearer | Profil explicite, aucun hash ni secret, et `collection_timestamp` courant |
 | POST `/apicompte/update` | Bearer + champs du profil | Profil enregistré |
 | POST `/apicompte/requestemail` | Bearer, `email`, `current_password` | `challenge_id` envoyé à la nouvelle adresse |
 | POST `/apicompte/confirmemail` | Bearer, `challenge_id`, `code` | Profil avec nouvelle adresse |
@@ -72,7 +72,7 @@ Corps JSON pour les POST ; réponses `{ "data": ..., "error": null }` ou `{ "dat
 | POST `/apiauth/webticket` | Bearer, destination structurée | URL temporaire d'ouverture web |
 | GET `/apiauth/openweb?ticket=...` | Ticket | Session web et redirection 303 vers la destination autorisée |
 
-Profil : `user_id`, `public_id`, `username`, `email`, `email_verified`, `location`, `birthday`, `open_collection`, `explicit_content`, `newsletter`, `square_type`. `email_verified` indique si l’adresse courante a été confirmée. Seuls localisation, anniversaire et préférences sont modifiables par `update`. Les booléens sont de vrais booléens JSON ; `square_type` vaut 0 ou 1 ; anniversaire vide ou `AAAA-MM-JJ`.
+Profil : `user_id`, `public_id`, `username`, `email`, `email_verified`, `location`, `birthday`, `open_collection`, `explicit_content`, `newsletter`, `square_type`. `email_verified` indique si l’adresse courante a été confirmée. `/apicompte/me` ajoute au profil `collection_timestamp`, le timestamp courant de la collection : l'app le compare à celui de sa copie locale au démarrage et au retour au premier plan, pour récupérer les changements faits sur le site sans reconnexion. Seuls localisation, anniversaire et préférences sont modifiables par `update`. Les booléens sont de vrais booléens JSON ; `square_type` vaut 0 ou 1 ; anniversaire vide ou `AAAA-MM-JJ`.
 
 Sessions : jetons `bdo2_` suivis de 32 octets aléatoires en hexadécimal ; empreinte SHA-256 en base ; expiration après 30 jours d'inactivité et au plus 90 jours. Les durées sont surchargeables dans `config/constante.php` via `BDO_MOBILE_IDLE_SECONDS` et `BDO_MOBILE_ABSOLUTE_SECONDS`.
 
