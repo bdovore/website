@@ -569,10 +569,19 @@ class Macollection extends Bdo_Controller {
           $pseudo = getVal("pseudo", "");
 
           // Tri des séries (liste blanche, enrichit la requête SQL uniquement si demandé)
-          $tri = getVal("tri", "");
+          // Persisté par cookie comme les autres options de la page (l_etageres_serie) :
+          // le paramètre GET prime, y compris vide (« Par défaut »), sinon on relit le cookie.
+          if (isset($_GET["tri"])) {
+              $tri = getVal("tri", "");
+          } elseif (isset($_COOKIE["tri_etageres_serie"])) {
+              $tri = $_COOKIE["tri_etageres_serie"];
+          } else {
+              $tri = "";
+          }
           if (!in_array($tri, Useralbum::TRIS_SERIE)) {
               $tri = "";
           }
+          setcookie("tri_etageres_serie",$tri,time()+2592000);
 
           // Récupération des séries comprenant des albums à compléter
           $listSerie = $this->Users_exclusions->getListSerieToComplete($user_id,!$flg_achat);
