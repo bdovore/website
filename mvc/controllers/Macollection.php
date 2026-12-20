@@ -9,6 +9,12 @@
 
 class Macollection extends Bdo_Controller {
 
+    // Timestamp de la collection avant la dernière modification (majLastUpdate).
+    // Renvoyé à l'app (previous_timestamp) : s'il diffère du timestamp qu'elle
+    // connaît, la collection a été modifiée ailleurs (site, autre appareil) et
+    // l'app doit la resynchroniser.
+    private $previousLastUpdate = null;
+
     public function Index () {
         // page d'accueil de la collection
         // liste les albums
@@ -181,7 +187,7 @@ class Macollection extends Bdo_Controller {
                 $this->Useralbum->update();
                 if ($apiversion == 2 ) {
                     $txtError = empty($this->Useralbum->error) ? "" : $this->Useralbum->error;
-                    $this->view->set_var('json', json_encode(array("error" => $txtError, "timestamp" => $last) ));
+                    $this->view->set_var('json', json_encode(array("error" => $txtError, "timestamp" => $last, "previous_timestamp" => $this->previousLastUpdate) ));
                 } else {
                     $this->view->set_var('json', json_encode( $this->Useralbum->error));
                 }
@@ -216,7 +222,7 @@ class Macollection extends Bdo_Controller {
                  $last = $this->majLastUpdate($user_id);
                  
                 if ($apiversion == 2 ) {
-                    $this->view->set_var('json', json_encode(array("error" => $this->Useralbum->error, "timestamp" => $last) ));
+                    $this->view->set_var('json', json_encode(array("error" => $this->Useralbum->error, "timestamp" => $last, "previous_timestamp" => $this->previousLastUpdate) ));
                 } else {
                     $this->view->set_var('json', json_encode( $this->Useralbum->error));
                 }
@@ -262,7 +268,7 @@ class Macollection extends Bdo_Controller {
                 }
 
                 if ($apiversion == 2 ) {
-                    $this->view->set_var('json', json_encode(array("error" => $this->Useralbum->error, "timestamp" => $last, "items" => $a_items) ));
+                    $this->view->set_var('json', json_encode(array("error" => $this->Useralbum->error, "timestamp" => $last, "previous_timestamp" => $this->previousLastUpdate, "items" => $a_items) ));
                 } else {
                     $this->view->set_var('json', json_encode( $this->Useralbum->error));
                 }
@@ -284,6 +290,7 @@ class Macollection extends Bdo_Controller {
         $this->loadModel("User");
         $this->User->set_dataPaste(array("user_id" => $user_id ));
         $this->User->load();
+        $this->previousLastUpdate = $this->User->LAST_UPDATE ?? null;
         $this->User->set_dataPaste(array("user_id" =>$user_id,
                "LAST_UPDATE" => $last ));
          $this->User->update();
@@ -733,7 +740,7 @@ class Macollection extends Bdo_Controller {
             $this->Useralbum->delete();
             $last = $this->majLastUpdate($user_id);
              if ($apiversion == 2 ) {
-                    $this->view->set_var('json', json_encode(array("error" => $this->Useralbum->error, "timestamp" => $last) ));
+                    $this->view->set_var('json', json_encode(array("error" => $this->Useralbum->error, "timestamp" => $last, "previous_timestamp" => $this->previousLastUpdate) ));
                 } else {
                     $this->view->set_var('json', json_encode( $this->Useralbum->error));
                 }
