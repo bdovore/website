@@ -24,14 +24,11 @@ $(document).ready(function() {
     }
     // Reconstruit les options de sens pour le critère choisi, en conservant
     // la direction courante si elle existe (asc/desc existent pour tous).
+    // Le critère est toujours valide : le contrôleur normalise toute valeur
+    // absente ou invalide sur titre_asc avant le rendu.
     function majSens(sensSelectionne) {
         var c = $critere.val();
         $sens.empty();
-        if (c === '') {
-            $sens.prop('disabled', true);
-            return;
-        }
-        $sens.prop('disabled', false);
         $.each(SENS[c] || [], function(i, couple) {
             $sens.append($('<option>').val(couple[0]).text(couple[1]));
         });
@@ -41,7 +38,7 @@ $(document).ready(function() {
     }
     function syncHidden() {
         var c = $critere.val();
-        $tri.val(c === '' ? '' : c + '_' + $sens.val());
+        $tri.val(c + '_' + $sens.val());
     }
 
     // Initialisation depuis la valeur courante rendue par PHP

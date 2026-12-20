@@ -664,10 +664,10 @@ class GetJSON extends Bdo_Controller {
             $this->loadModel("Useralbum");
             $this->loadModel("Users_exclusions");
             $user_id = intval($_SESSION['userConnect']->user_id);
-            // Tri des séries (même liste blanche que le contrôleur web Macollection)
-            $tri = getVal("tri", "");
+            // Tri des séries (même liste blanche et même défaut que le contrôleur web Macollection)
+            $tri = getVal("tri", "titre_asc");
             if (!in_array($tri, Useralbum::TRIS_SERIE)) {
-                $tri = "";
+                $tri = "titre_asc";
             }
             $dbs_serie = $this->Useralbum->getUserSerie($user_id, $page, $length,$term,$origin,$auteur="", $liste="", $complet, $from, "Tous", $tri);
             $a_obj = array();

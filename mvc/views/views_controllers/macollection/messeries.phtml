@@ -96,7 +96,6 @@
                     // Libellés des tris pour le bouton du composant (le popover porte
                     // les deux sélecteurs critère / sens, voir public/script/triseries.js)
                     $a_tris = array(
-                        "" => "Par défaut",
                         "titre_asc" => "Titre (A-Z)",
                         "titre_desc" => "Titre (Z-A)",
                         "scenar_asc" => "Scénariste (A-Z)",
@@ -108,8 +107,8 @@
                         "date_desc" => "Dernier ajout (récent d'abord)",
                         "date_asc" => "Dernier ajout (ancien d'abord)",
                     );
-                    $tri_courant = isset($view->tri) ? $view->tri : "";
-                    $label_tri = isset($a_tris[$tri_courant]) ? $a_tris[$tri_courant] : $a_tris[""];
+                    $tri_courant = isset($view->tri) ? $view->tri : "titre_asc";
+                    $label_tri = isset($a_tris[$tri_courant]) ? $a_tris[$tri_courant] : $a_tris["titre_asc"];
                   ?>
                   Trier :
                   <div id="composant_tri">
@@ -118,7 +117,6 @@
                     <div id="pop_tri">
                       <label>Critère :
                         <select id="tri_critere">
-                          <option value="">Par défaut</option>
                           <option value="titre">Titre</option>
                           <option value="scenar">Scénariste</option>
                           <option value="dessin">Dessinateur</option>
