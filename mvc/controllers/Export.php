@@ -57,7 +57,7 @@ class Export extends Bdo_Controller {
                             $nomFichier = "Collection et Achats futurs au " . date("d-m-Y");
 
                         }
-                        $order = " ORDER BY s.tri, s.NOM, bd_tome.NUM_TOME,  en.DTE_PARUTION";
+                        $order = " ORDER BY " . sql_cle_tri_serie("s.tri", "s.NOM") . ", " . sql_nom_sans_article("s.NOM") . ", s.NOM, bd_tome.NUM_TOME,  en.DTE_PARUTION";
                         $where .= $order;
                         // Construction de la query
                         $this->loadModel("Useralbum");

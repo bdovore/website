@@ -484,6 +484,43 @@ function clean_article ($text)
 }
 
 /**
+ * Expression SQL donnant le nom nettoyé de son article initial
+ * (le, la, les, l', un, une, des, the, du, au, aux), pour le tri alphabétique.
+ * S'utilise en départage du champ bd_serie.TRI (clé de tri sur 3 caractères) :
+ * quand TRI est le préfixe du nom nettoyé, trier par (TRI, nom nettoyé) équivaut
+ * à trier par le nom nettoyé complet, tout en respectant les TRI corrigés à la main.
+ * MySQL 5.7 : pas de REGEXP_REPLACE, d'où le CASE. LEFT/SUBSTRING sont multioctet-safe.
+ * La casse est gérée par la collation de la colonne (utf8_unicode_ci).
+ *
+ * @param string $colonne nom de la colonne NOM, alias éventuel inclus (ex. "s.NOM")
+ * @return string expression SQL
+ */
+function sql_nom_sans_article ($colonne)
+{
+    return "CASE
+        WHEN $colonne REGEXP '^(le|la|les|un|une|des|the|du|au|aux) '
+          THEN SUBSTRING($colonne, LOCATE(' ', $colonne) + 1)
+        WHEN LEFT($colonne, 2) IN ('L''', 'L’')
+          THEN SUBSTRING($colonne, 3)
+        ELSE $colonne
+    END";
+}
+
+/**
+ * Clé primaire de tri alphabétique d'une série : le champ TRI, avec repli sur
+ * les 3 premières lettres du nom nettoyé quand TRI est vide ou NULL
+ * (quelques séries anciennes). Se combine avec sql_nom_sans_article() en départage.
+ *
+ * @param string $colonneTri  colonne TRI (ex. "bd_serie.TRI")
+ * @param string $colonneNom colonne NOM (ex. "bd_serie.NOM")
+ * @return string expression SQL
+ */
+function sql_cle_tri_serie ($colonneTri, $colonneNom)
+{
+    return "COALESCE(NULLIF($colonneTri, ''), LEFT(" . sql_nom_sans_article($colonneNom) . ", 3))";
+}
+
+/**
  * Fonction qui élimine les articles éludés
  *
  * @param

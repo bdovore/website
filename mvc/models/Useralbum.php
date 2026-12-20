@@ -575,7 +575,11 @@ class Useralbum extends Bdo_Db_Line
           $critere = $m[1];
           $sens = ($m[2] == "desc") ? "DESC" : "ASC";
           if ($critere == "titre") {
-              $orderTri = " ORDER BY NOM_SERIE $sens, bd_serie.ID_SERIE ";
+              // Tri alphabétique sur le nom nettoyé de son article initial :
+              // TRI (clé de tri curée, avec repli si vide) en primaire,
+              // nom nettoyé en départage.
+              $orderTri = " ORDER BY " . sql_cle_tri_serie("bd_serie.TRI", "bd_serie.NOM") . " $sens, "
+                        . sql_nom_sans_article("bd_serie.NOM") . " $sens, bd_serie.ID_SERIE ";
           }
           else if ($critere == "scenar" || $critere == "dessin") {
               $colonnes = ($critere == "scenar") ? array("id_scenar", "id_scenar_alt")
