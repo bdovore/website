@@ -435,6 +435,21 @@ function getValInteger ($nomvar, $default = 0)
         return intval($val);
 }
 
+/**
+ * Valeur d'un paramètre envoyé dans le corps d'un POST (formulaire), sinon
+ * dans l'URL. Pour les données personnelles (commentaire, emprunteur) : dans
+ * le corps du POST, elles n'apparaissent pas dans les logs d'accès du serveur.
+ */
+function requestVal ($nomvar, $default = '')
+{
+    return isset($_POST[$nomvar]) ? $_POST[$nomvar] : getVal($nomvar, $default);
+}
+
+function requestValInteger ($nomvar, $default = 0)
+{
+    return isset($_POST[$nomvar]) ? postValInteger($nomvar, $default) : getValInteger($nomvar, $default);
+}
+
 function postVal ($nomvar, $default = '')
 {
     $val = isset($_POST[$nomvar]) ? $_POST[$nomvar] : $default;

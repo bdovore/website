@@ -115,8 +115,11 @@ class Macollection extends Bdo_Controller {
     }
 
     public function majCollection () {
-        $id_tome = getValInteger('id_edition',0);
-        $apiversion = getVal("api_version",1);
+        // Paramètres lus dans le corps du POST, sinon dans l'URL : l'app mobile
+        // envoie en POST le commentaire et l'emprunteur (nom, e-mail), pour
+        // qu'ils n'apparaissent pas dans les logs d'accès
+        $id_tome = requestValInteger('id_edition',0);
+        $apiversion = requestVal("api_version",1);
         /* Fonction pour ajouter / mettre à jour un album dans la collection
          *
          * seul le user connecté peut mettre à jour
@@ -125,21 +128,21 @@ class Macollection extends Bdo_Controller {
          */
         if (! empty($_SESSION['userConnect']->user_id)) {
             $user_id = intval($_SESSION['userConnect']->user_id);
-            $id_edition = getValInteger("id_edition",0);
-            $flg_achat = getVal('flg_achat','N');
-            $flg_num = getVal('flg_num','N');
+            $id_edition = requestValInteger("id_edition",0);
+            $flg_achat = requestVal('flg_achat','N');
+            $flg_num = requestVal('flg_num','N');
 
-            $flg_pret = getVal('flg_pret','N');
-            $email_pret = getVal('email_pret','');
-            $flg_dedicace = getVal("flg_dedicace",'N');
-            $flg_tete = getVal("flg_tete",'N');
-            $flg_lu = getVal("flg_lu",'N');
+            $flg_pret = requestVal('flg_pret','N');
+            $email_pret = requestVal('email_pret','');
+            $flg_dedicace = requestVal("flg_dedicace",'N');
+            $flg_tete = requestVal("flg_tete",'N');
+            $flg_lu = requestVal("flg_lu",'N');
 
-            $flg_cadeau = getVal("flg_cadeau",'N');
-            $cote = getVal("cote",'');
-            $nom_pret = getVal("nom_pret","");
-            $date_achat = getVal("date_achat","");
-            $comment = getVal('comment','');
+            $flg_cadeau = requestVal("flg_cadeau",'N');
+            $cote = requestVal("cote",'');
+            $nom_pret = requestVal("nom_pret","");
+            $date_achat = requestVal("date_achat","");
+            $comment = requestVal('comment','');
 
             //echo $comment;
 
