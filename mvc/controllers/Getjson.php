@@ -722,7 +722,9 @@ class GetJSON extends Bdo_Controller {
                   $this->loadModel("Useralbum");
                   $this->loadModel("Tome");
                   if ($id_serie == 0) {
-                      $order = "ORDER BY en.DTE_PARUTION desc";
+                      // Ordre total (ID_TOME départage) : les pages (limit) ne
+                      // doivent ni répéter ni sauter un album
+                      $order = "ORDER BY en.DTE_PARUTION desc, bd_tome.ID_TOME";
                   } else {
                       $order = "";
                   }

@@ -454,7 +454,8 @@ class Tome extends Bdo_Db_Line
         $limit = "";
         
         if ($order == ""){
-            $order = "order by bd_tome.NUM_TOME desc, en.DTE_PARUTION desc";
+            // bd_tome.ID_TOME départage les ex aequo : ordre total pour la pagination
+            $order = "order by bd_tome.NUM_TOME desc, en.DTE_PARUTION desc, bd_tome.ID_TOME";
         } 
         if ($length ) {
             // pagination

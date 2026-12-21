@@ -241,6 +241,11 @@ class Import extends Bdo_Controller {
 
                                 Db_query($query_insert);
                                 $nb_insert = Db_affected_rows();
+                                if ($nb_insert > 0) {
+                                    // Timestamp de la collection, comme Macollection::majLastUpdate :
+                                    // l'app mobile voit qu'elle doit se resynchroniser
+                                    Db_query("UPDATE users SET LAST_UPDATE = '" . date("Y-m-d H:i:s") . "' WHERE user_id = " . intval($_SESSION['userConnect']->user_id));
+                                }
                             }
                         }
                     }
