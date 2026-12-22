@@ -127,6 +127,9 @@ textarea {
     margin-bottom: 10px;
     font-size: 0.7em;
     clear: both;
+    border-radius: 10px;
+    padding: 0.5em 1em;
+    box-sizing: border-box;
 }
 
 /* searchtable */
