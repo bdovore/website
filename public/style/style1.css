@@ -115,6 +115,7 @@ textarea {
     margin-right: auto;
     margin-top: 5px;
     margin-bottom: 5px;
+    display: flow-root; /* englobe .colmask (flottant) pour que la marge du footer s'applique */
 }
 
 #footer {
