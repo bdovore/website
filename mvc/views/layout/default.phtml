@@ -48,7 +48,7 @@ $navigationController = Bdo_Cfg::getVar('controller');
 <link rel="alternate" type="application/rss+xml" title="BDovore - Les derniers avis sur les s&eacute;ries/one-shots" href="<?php echo BDO_URL;?>rss-avis-serie" />
 
 
-<link href="<?php echo BDO_URL;?>style/style1.css?v=20260808a" rel="stylesheet" type="text/css" />
+<link href="<?php echo BDO_URL;?>style/style1.css?v=20261222c" rel="stylesheet" type="text/css" />
 <link href="<?php echo BDO_URL;?>style/main.css?v=20260808a" rel="stylesheet" type="text/css" />
 
 <script src="<?php echo BDO_URL;?>script/library.js" type="text/javascript"></script>
@@ -309,6 +309,7 @@ $(document).ready(function() {
 
 <script src="<?php echo BDO_URL;?>jquery/cool-login/cool-login.js?v=20261120a" type="text/javascript"></script>
 <link href="<?php echo BDO_URL;?>style/header.css?v=20261113c" rel="stylesheet" type="text/css" />
+<link href="<?php echo BDO_URL;?>style/footer.css?v=20261222c" rel="stylesheet" type="text/css" />
 <!--
 
     <link type="text/css" rel="stylesheet" href="<?php echo BDO_URL;?>jquery/openid-selector/css/openid.css" />
@@ -449,78 +450,34 @@ title="Pour les admins !">Admin</a></li> <?php } ?>
     </div>
 
 
-    <div id="footer" class="shadow fond">
-        <div id="social">Contacts, informations diverses via le forum ou via <a class="facebook-social" id="facebookfooter" target="_blank" href="https://fr-fr.facebook.com/bdovore/" title="Suivez-nous sur Facebook" style="opacity: 1;"><img src="<?php echo BDO_URL_IMAGE;?>site/facebook.png"></a>
-                     <a class="aide-header" id="aidefooter" href="<?php echo BDO_URL; ?>tutoriel" title="Besoin d'aide ? Suivez le guide"><img src="<?php echo BDO_URL_IMAGE;?>site/help.png"></a>
-               </div>
-        <div id="titre_avertissement">Avertissement</div>
-        <div id="texte_avertissement">Les images pr&eacute;sentes sur ce site sont la
-            propri&eacute;t&eacute; de leurs auteurs et &eacute;diteurs respectifs et sont soumises &agrave;
-            copyright. Leur utilisation n'a pour but que d'illustrer
-            l'information contenue dans la base de donn&eacute;e du site. Cependant, si
-            ces derniers le d&eacute;sirent, ces images seront retir&eacute;es sur simple
-            demande de leur part.</div>
-        <div id="mentionsllegales"><a href="<?php echo BDO_URL; ?>mentionslegales">Mentions Légales</a></div>
-        
-        <div id="indexation">
-            <font color="#990000"> Toutes les séries de bandes-dessinées : </font>
-                        <a href="<?php echo BDO_URL;?>liste_serie_bd?lettre=A">A</a> -
-                        <a href="<?php echo BDO_URL;?>liste_serie_bd?lettre=B">B</a> -
-                        <a href="<?php echo BDO_URL;?>liste_serie_bd?lettre=C">C</a> -
-                        <a href="<?php echo BDO_URL;?>liste_serie_bd?lettre=D">D</a> -
-                        <a href="<?php echo BDO_URL;?>liste_serie_bd?lettre=E">E</a> -
-                        <a href="<?php echo BDO_URL;?>liste_serie_bd?lettre=F">F</a> -
-                        <a href="<?php echo BDO_URL;?>liste_serie_bd?lettre=G">G</a> -
-                        <a href="<?php echo BDO_URL;?>liste_serie_bd?lettre=H">H</a> -
-                        <a href="<?php echo BDO_URL;?>liste_serie_bd?lettre=I">I</a> -
-                        <a href="<?php echo BDO_URL;?>liste_serie_bd?lettre=J">J</a> -
-                        <a href="<?php echo BDO_URL;?>liste_serie_bd?lettre=K">K</a> -
-                        <a href="<?php echo BDO_URL;?>liste_serie_bd?lettre=L">L</a> -
-                        <a href="<?php echo BDO_URL;?>liste_serie_bd?lettre=M">M</a> -
-                        <a href="<?php echo BDO_URL;?>liste_serie_bd?lettre=N">N</a> -
-                        <a href="<?php echo BDO_URL;?>liste_serie_bd?lettre=O">O</a> -
-                        <a href="<?php echo BDO_URL;?>liste_serie_bd?lettre=P">P</a> -
-                        <a href="<?php echo BDO_URL;?>liste_serie_bd?lettre=Q">Q</a> -
-                        <a href="<?php echo BDO_URL;?>liste_serie_bd?lettre=R">R</a> -
-                        <a href="<?php echo BDO_URL;?>liste_serie_bd?lettre=S">S</a> -
-                        <a href="<?php echo BDO_URL;?>liste_serie_bd?lettre=T">T</a> -
-                        <a href="<?php echo BDO_URL;?>liste_serie_bd?lettre=U">U</a> -
-                        <a href="<?php echo BDO_URL;?>liste_serie_bd?lettre=V">V</a> -
-                        <a href="<?php echo BDO_URL;?>liste_serie_bd?lettre=W">W</a> -
-                        <a href="<?php echo BDO_URL;?>liste_serie_bd?lettre=X">X</a> -
-                        <a href="<?php echo BDO_URL;?>liste_serie_bd?lettre=Y">Y</a> -
-                        <a href="<?php echo BDO_URL;?>liste_serie_bd?lettre=Z">Z</a> -
-                        <br>
-                        <font color="#990000"> Tous les auteur de bandes-dessinées : </font>
-                        <a href="<?php echo BDO_URL;?>liste_auteur_bd?lettre=A">A</a> -
-                        <a href="<?php echo BDO_URL;?>liste_auteur_bd?lettre=B">B</a> -
-                        <a href="<?php echo BDO_URL;?>liste_auteur_bd?lettre=C">C</a> -
-                        <a href="<?php echo BDO_URL;?>liste_auteur_bd?lettre=D">D</a> -
-                        <a href="<?php echo BDO_URL;?>liste_auteur_bd?lettre=E">E</a> -
-                        <a href="<?php echo BDO_URL;?>liste_auteur_bd?lettre=F">F</a> -
-                        <a href="<?php echo BDO_URL;?>liste_auteur_bd?lettre=G">G</a> -
-                        <a href="<?php echo BDO_URL;?>liste_auteur_bd?lettre=H">H</a> -
-                        <a href="<?php echo BDO_URL;?>liste_auteur_bd?lettre=I">I</a> -
-                        <a href="<?php echo BDO_URL;?>liste_auteur_bd?lettre=J">J</a> -
-                        <a href="<?php echo BDO_URL;?>liste_auteur_bd?lettre=K">K</a> -
-                        <a href="<?php echo BDO_URL;?>liste_auteur_bd?lettre=L">L</a> -
-                        <a href="<?php echo BDO_URL;?>liste_auteur_bd?lettre=M">M</a> -
-                        <a href="<?php echo BDO_URL;?>liste_auteur_bd?lettre=N">N</a> -
-                        <a href="<?php echo BDO_URL;?>liste_auteur_bd?lettre=O">O</a> -
-                        <a href="<?php echo BDO_URL;?>liste_auteur_bd?lettre=P">P</a> -
-                        <a href="<?php echo BDO_URL;?>liste_auteur_bd?lettre=Q">Q</a> -
-                        <a href="<?php echo BDO_URL;?>liste_auteur_bd?lettre=R">R</a> -
-                        <a href="<?php echo BDO_URL;?>liste_auteur_bd?lettre=S">S</a> -
-                        <a href="<?php echo BDO_URL;?>liste_auteur_bd?lettre=T">T</a> -
-                        <a href="<?php echo BDO_URL;?>liste_auteur_bd?lettre=U">U</a> -
-                        <a href="<?php echo BDO_URL;?>liste_auteur_bd?lettre=V">V</a> -
-                        <a href="<?php echo BDO_URL;?>liste_auteur_bd?lettre=W">W</a> -
-                        <a href="<?php echo BDO_URL;?>liste_auteur_bd?lettre=X">X</a> -
-                        <a href="<?php echo BDO_URL;?>liste_auteur_bd?lettre=Y">Y</a> -
-                        <a href="<?php echo BDO_URL;?>liste_auteur_bd?lettre=Z">Z</a> -
-
+    <footer id="footer" class="fond bdo-footer">
+        <div class="footer-grid">
+            <div class="footer-brand">
+                <p class="footer-name">BDovore</p>
+                <p class="footer-tagline">Gestion de collection de BD, manga et comics</p>
+                <ul class="footer-links">
+                    <li><a href="<?php echo BDO_URL_FORUM; ?>index"><i class="fas fa-comments" aria-hidden="true"></i> Forum</a></li>
+                    <li><a href="<?php echo BDO_URL; ?>tutoriel"><i class="fas fa-question-circle" aria-hidden="true"></i> Aide et tutoriel</a></li>
+                    <li><a href="https://fr-fr.facebook.com/bdovore/" target="_blank" rel="noopener noreferrer"><i class="fab fa-facebook" aria-hidden="true"></i> Facebook</a></li>
+                    <li><a href="<?php echo BDO_URL; ?>mentionslegales"><i class="fas fa-balance-scale" aria-hidden="true"></i> Mentions légales</a></li>
+                </ul>
+            </div>
+            <div class="footer-index">
+                <?php foreach (array(
+                    'liste_serie_bd' => 'Toutes les séries de bandes dessinées',
+                    'liste_auteur_bd' => 'Tous les auteurs de bandes dessinées',
+                ) as $footerIndexUrl => $footerIndexTitre) { ?>
+                <nav class="footer-az" aria-label="<?php echo $footerIndexTitre; ?>">
+                    <h2><?php echo $footerIndexTitre; ?></h2>
+                    <div class="footer-letters">
+                        <?php foreach (range('A', 'Z') as $footerLettre) { ?><a href="<?php echo BDO_URL . $footerIndexUrl; ?>?lettre=<?php echo $footerLettre; ?>"><?php echo $footerLettre; ?></a><?php } ?>
+                    </div>
+                </nav>
+                <?php } ?>
+            </div>
         </div>
-    </div>
+        <p class="footer-legal">Les images présentes sur ce site sont la propriété de leurs auteurs et éditeurs respectifs et sont soumises au copyright. Leur utilisation n'a pour but que d'illustrer l'information contenue dans la base de données du site. Cependant, si ces derniers le désirent, ces images seront retirées sur simple demande de leur part.</p>
+    </footer>
 <a href="#" class="scrollup">Scroll</a>
 <a href="#" class="scrolldown">Scroll</a>
 <!--<script>

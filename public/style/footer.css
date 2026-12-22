@@ -1,0 +1,20 @@
+/* Footer du layout principal (mvc/views/layout/default.phtml) */
+#footer.bdo-footer { font-size: 1rem; color: #302924; line-height: 1.45; }
+#footer.bdo-footer .footer-grid { display: grid; grid-template-columns: minmax(200px, 1fr) auto; align-items: center; gap: 2rem; }
+#footer.bdo-footer p { margin: 0; }
+#footer.bdo-footer .footer-name { color: #8f1204; font-size: 1.05rem; font-weight: bold; }
+#footer.bdo-footer .footer-tagline { margin: .2rem 0 .8rem; color: #665a53; }
+#footer.bdo-footer .footer-links { display: flex; flex-direction: column; gap: .35rem; margin: 0; padding: 0; list-style: none; }
+#footer.bdo-footer .footer-links a { color: #302924; }
+#footer.bdo-footer .footer-links a:hover, #footer.bdo-footer .footer-links a:focus-visible { color: #8f1204; }
+#footer.bdo-footer .footer-links i { width: 1.2em; color: #8f1204; text-align: center; }
+#footer.bdo-footer .footer-az + .footer-az { margin-top: 1rem; }
+#footer.bdo-footer h2 { margin: 0 0 .5rem; color: #665a53; font-size: .8rem; letter-spacing: .06em; text-align: left; text-transform: uppercase; }
+#footer.bdo-footer .footer-letters { display: flex; flex-wrap: wrap; gap: 3px; }
+#footer.bdo-footer .footer-letters a { display: inline-flex; align-items: center; justify-content: center; width: 25px; height: 26px; border: 1px solid #e6ddd6; border-radius: 6px; background: #fff; color: #8f1204; font-size: .85rem; }
+#footer.bdo-footer .footer-letters a:hover, #footer.bdo-footer .footer-letters a:focus-visible { background: #f4ebe3; text-decoration: none; }
+#footer.bdo-footer .footer-legal { margin-top: 1.4rem; padding-top: 1rem; border-top: 1px solid #e6ddd6; color: #665a53; font-size: .8rem; }
+@media (max-width: 900px) {
+    #footer.bdo-footer .footer-grid { grid-template-columns: 1fr; gap: 1.4rem; }
+    #footer.bdo-footer .footer-letters a { width: 32px; height: 32px; }
+}
