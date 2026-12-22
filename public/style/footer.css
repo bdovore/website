@@ -1,6 +1,6 @@
 /* Footer du layout principal (mvc/views/layout/default.phtml) */
 #footer.bdo-footer { font-size: 1rem; color: #302924; line-height: 1.45; }
-#footer.bdo-footer .footer-grid { display: grid; grid-template-columns: minmax(200px, 1fr) auto; gap: 2rem; }
+#footer.bdo-footer .footer-grid { display: grid; grid-template-columns: minmax(200px, 1fr) auto; align-items: center; gap: 2rem; }
 #footer.bdo-footer p { margin: 0; }
 #footer.bdo-footer .footer-name { color: #8f1204; font-size: 1.05rem; font-weight: bold; }
 #footer.bdo-footer .footer-tagline { margin: .2rem 0 .8rem; color: #665a53; }
