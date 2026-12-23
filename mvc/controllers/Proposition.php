@@ -345,6 +345,7 @@ class Proposition extends Bdo_Controller {
          *
          */
         $type = getVal("type","AJOUT");
+        if (!is_string($type)) $type = "AJOUT";
         if ($type == "EDITION") {
             $this->loadModel("Edition");
             $dbs_edition = $this->Edition->load("c"," WHERE PROP_STATUS in (0,2,3,4)");
@@ -372,7 +373,7 @@ class Proposition extends Bdo_Controller {
 
         //$this->view->set_var($this->User_album_prop->getAllStat());
         $this->view->set_var("type",$type);
-        $this->view->set_var("PAGETITLE","Liste des proposition : ".Db_Escape_String($type));
+        $this->view->set_var("PAGETITLE","Liste des propositions : ".$type);
         $this->view->render();
 
     }

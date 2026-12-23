@@ -238,17 +238,20 @@ class Serie extends Bdo_Db_Line
         return is_string($lettre) && preg_match('/^[\p{L}\p{N}\p{P}\p{S}]$/uD', $lettre) ? strtoupper($lettre) : "A";
     }
 
-    public function getListSerie($lettre="A") {
-        // Seul le % ajouté à la fin du motif est un joker SQL.
+    // Motif SQL d'une initiale : seul le % final est un joker. À utiliser avec ESCAPE '!'.
+    public static function motifIndex($lettre) {
         $initiale = strtr(self::lettreIndex($lettre), array('!' => '!!', '%' => '!%', '_' => '!_'));
-        $lettre = Db_Escape_String($initiale);
+        return Db_Escape_String($initiale) . '%';
+    }
+
+    public function getListSerie($lettre="A") {
         $select = "SELECT
 
                 `bd_serie`.`ID_SERIE`  ,
 
                 `bd_serie`.`NOM` as NOM_SERIE
                 FROM bd_serie
-                WHERE NOM like '".$lettre."%' ESCAPE '!' order by NOM";
+                WHERE NOM like '".self::motifIndex($lettre)."' ESCAPE '!' order by NOM";
         $resultat = Db_query($select);
         $a_obj = array();
 

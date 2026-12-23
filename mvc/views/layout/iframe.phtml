@@ -5,7 +5,7 @@ $jquery = $view->getHelper('jquery');
    "http://www.w3.org/TR/html4/loose.dtd">
 <html>
 <head>
-<title><?php echo isset($view->PAGETITLE) ? $view->PAGETITLE : "" ;?></title>
+<title><?php echo htmlspecialchars($view->PAGETITLE ?? "", ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false);?></title>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
 <meta http-equiv="content-language" content="fr" />
 <meta name="description"
@@ -22,7 +22,7 @@ $jquery = $view->getHelper('jquery');
 <meta name="viewport" content="width=device-width"/>
 <?php if (isset($view->opengraph)) { ?>
 <!-- open graph -->
-<meta property="og:title" content="<?php echo $view->PAGETITLE;?>" />
+<meta property="og:title" content="<?php echo htmlspecialchars($view->PAGETITLE ?? "", ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false);?>" />
 <meta property="og:type" content="<?php echo $view->opengraph["type"] ;?>" />
 <meta property="og:url" content="<?php echo BDO_URL.$_SERVER['REQUEST_URI']; ?>" />
 <meta property="og:image" content="<?php echo $view->opengraph["image"] ;?>" />

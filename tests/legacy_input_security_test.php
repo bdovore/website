@@ -39,5 +39,40 @@ foreach (array('', 'AB', ' ', "\t", "\xFF", "Z\n", "l'été", '12', array('B'), 
     legacyInputAssert(Serie::lettreIndex($invalid) === 'A', 'lettre invalide remplacée par A');
 }
 
+// Liste des auteurs : même initiale que les séries
+function Db_Escape_String($value) { return addslashes($value); }
+class Bdo_Controller {
+    public $Serie, $Auteur, $view, $layout, $vars = array(), $where;
+    public function loadModel($name) { $this->$name = $this; }
+    public function load($mode, $where) { $this->where = $where; }
+    public function set_var($vars) { $this->vars = $vars; }
+    public function render() {}
+}
+require_once $root . '/mvc/controllers/Liste_auteur_bd.php';
+foreach (array('Index', 'SiteMap') as $action) {
+    foreach (array('b' => "'B%'", '%' => "'!%%'", "'" => "'\\'%'", '</title><svg onload=1>' => "'A%'") as $lettre => $motif) {
+        $_GET = array('lettre' => $lettre);
+        $page = new Liste_auteur_bd();
+        $page->view = $page;
+        $page->$action();
+        legacyInputAssert(trim($page->where) === "WHERE PSEUDO like $motif ESCAPE '!'", "auteurs $action $lettre");
+        legacyInputAssert(strpos($page->vars['PAGETITLE'] ?? '', '<') === false, "titre des auteurs $action $lettre");
+    }
+}
+
+// Titre de page : échappé par toutes les mises en page, sans altérer les entités existantes
+foreach (glob($root . '/mvc/views/layout/*.phtml') as $fichier) {
+    foreach (preg_grep('/echo.*PAGETITLE/', file($fichier)) as $ligne) {
+        legacyInputAssert(substr_count($ligne, 'htmlspecialchars(') === 1, basename($fichier) . ' : titre échappé');
+    }
+}
+$view = (object) array('PAGETITLE' => 'Op&eacute;ration "</title><svg onload=1>');
+foreach (array('fiche', 'admin') as $layout) {
+    preg_match('/<title>.*<\/title>/', file_get_contents("$root/mvc/views/layout/$layout.phtml"), $titre);
+    ob_start();
+    eval('?>' . $titre[0]);
+    legacyInputAssert(ob_get_clean() === '<title>Op&eacute;ration &quot;&lt;/title&gt;&lt;svg onload=1&gt;</title>', "titre rendu par $layout");
+}
+
 echo "$checks contrôles des anciens paramètres, $failures échec(s).\n";
 exit($failures ? 1 : 0);
