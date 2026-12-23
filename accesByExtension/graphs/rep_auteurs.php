@@ -5,13 +5,7 @@ require_once (BDO_DIR."vendor/jpgraph/jpgraph/lib/jpgraph/src/jpgraph.php");
 require_once  (BDO_DIR."vendor/jpgraph/jpgraph/lib/jpgraph/src/jpgraph_bar.php");
 
 // Variable d�finissant l'utilisateur
-if ($user != '') {
-    $user_id = decodeUserId($user);
-}
-else{
-    $user_id = $_SESSION["userConnect"]->user_id;
-}
-
+$user_id = legacyGraphUserId();
 if (empty($user_id)) exit();
 
 $query = "

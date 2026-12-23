@@ -6,6 +6,12 @@ include (BDO_DIR."inc/function.amazon.inc.php");
 
 minAccessLevel(1);
 
+$act = requestVal("act");
+$serie = requestVal("serie");
+if ($serie !== "" || $act === "update") $serie = legacyPositiveId($serie);
+$alb_id = legacyIdList(postVal("alb_id", array()));
+$url_amz = (array) postVal("url_amz", array());
+
 
 // Mettre à jour les informations
 if ($act=="update"){

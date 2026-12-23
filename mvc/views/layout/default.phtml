@@ -8,7 +8,7 @@ $navigationController = Bdo_Cfg::getVar('controller');
    "http://www.w3.org/TR/html4/loose.dtd">
 <html<?php if (isset($view->opengraph)) echo ' xmlns:og="http://ogp.me/ns#"'; ?>>
 <head>
-<title><?php echo $view->PAGETITLE ?? "Bdovore...";?></title>
+<title><?php echo htmlspecialchars($view->PAGETITLE ?? "Bdovore...", ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false);?></title>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
 <meta http-equiv="content-language" content="fr" />
 <meta name="description" content="<?php echo issetNotEmpty($view->DESCRIPTION) ?  htmlentities($view->DESCRIPTION) : '';?> BDovore - Le site des collectionneurs de BD. G&eacute;rer votre collection de bandes dessin&eacute;es en ligne et gratuitement !" />
@@ -22,7 +22,7 @@ $navigationController = Bdo_Cfg::getVar('controller');
 <?php } ?>
 <?php if (isset($view->opengraph)) { ?>
 <!-- open graph -->
-<meta property="og:title" content="<?php echo $view->PAGETITLE;?>" />
+<meta property="og:title" content="<?php echo htmlspecialchars($view->PAGETITLE ?? "", ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false);?>" />
 <meta property="og:type" content="<?php echo $view->opengraph["type"] ;?>" />
 <meta property="og:url" content="<?php echo BDO_URL.$_SERVER['REQUEST_URI']; ?>" />
 <?php if (isset($view->opengraph["image"])) { ?>

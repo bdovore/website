@@ -3,7 +3,7 @@
    "http://www.w3.org/TR/html4/loose.dtd">
 <html>
 <head>
-<title><?php echo $view->PAGETITLE;?></title>
+<title><?php echo htmlspecialchars($view->PAGETITLE ?? "", ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false);?></title>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
 <meta http-equiv="content-language" content="fr" />
 <meta name="description" content="<?php echo $view->DESCRIPTION;?> BDovore - Le site des collectionneurs de BD. Gérer votre collection de bandes dessinées en ligne et gratuitement !" />

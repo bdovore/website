@@ -261,69 +261,53 @@ function TransConstante($txt)
     return $txt;
 }
 
-function protectAttack ($GLOBALVAR)
+// Une initiale Unicode, ponctuation et symboles compris, pour la page et le sitemap.
+function lettreIndex($lettre) {
+    return is_string($lettre) && preg_match('/^[\p{L}\p{N}\p{P}\p{S}]$/uD', $lettre) ? strtoupper($lettre) : "A";
+}
+
+// Motif SQL d'une initiale : seul le % final est un joker. À utiliser avec ESCAPE '!'.
+function motifIndex($lettre) {
+    $initiale = strtr(lettreIndex($lettre), array('!' => '!!', '%' => '!%', '_' => '!_'));
+    return Db_Escape_String($initiale) . '%';
+}
+
+function legacyInvalidId ()
 {
-    // mots interdits
-    $a_motInterdit = array(
-            'SELECT ',
-            'INSERT ',
-            'DROP ',
-            'UPDATE ',
-            '=',
-            '<',
-            '>',
-            '/*',
-            '*/'
-    );
-    // exceptions
-    $a_motExcept = array(
-            '<N/A>',
-            '<indéterminé>',
-            '<n&b>',
-            '<Bichromie>',
-            '<Quadrichromie>',
-            '<Aucun>'
-    );
+    http_response_code(400);
+    exit('Identifiant invalide.');
+}
 
-    // Pour envoyer un mail HTML, l'en-tête Content-type doit être défini
-    $toAlert = "laurent.mignot@gmail.com";
-    $subjectAlert = "BDovore Alerte";
+// Entier positif, sans conversion partielle ni dépassement de capacité.
+function legacyPositiveId ($value)
+{
+    if (is_int($value) && $value > 0) return $value;
+    if (!is_string($value) || !preg_match('/^[0-9]+$/D', $value)) legacyInvalidId();
+    $id = (int) $value;
+    if ($id <= 0 || (string) $id !== ltrim($value, '0')) legacyInvalidId();
+    return $id;
+}
 
-    $headersAlert = 'MIME-Version: 1.0' . "\r\n";
-    $headersAlert .= 'Content-type: text/html; charset=UTF-8' . "\r\n";
+// Valider le lot entier avant la première écriture ou suppression de fichier.
+function legacyIdList ($values)
+{
+    if (!is_array($values)) legacyInvalidId();
+    return array_map('legacyPositiveId', $values);
+}
 
-    if (! isset($_SESSION["UserLevel"]) or ($_SESSION["UserLevel"] > 1)) {
-        if (issetNotEmpty(${$GLOBALVAR} ?? Null) ?? Null) {
-            foreach (${$GLOBALVAR} as $key => $val) {
-                if (strlen($val) > 15) {
-                    foreach ($a_motInterdit as $mot) {
-                        if ((stristr($val, $mot)) and ! in_array($val, $a_motExcept)) {
-
-                            ob_start();
-                            echo "\n------" . $GLOBALVAR . "------\n\n";
-                            var_dump(${$GLOBALVAR});
-                            echo "\n\n------_SERVER------\n";
-                            var_dump($_SERVER);
-                            $dump = ob_get_clean();
-                            echo "";
-
-                            $message = nl2br(
-                                    '<pre>Mot ou caractère interdit rencontré : [' . $mot . '] dans [' .
-                                             htmlspecialchars($val, ENT_QUOTES) . ']' . "\n" . date('d/m/Y H:i:s') . "\n" .
-                                             htmlspecialchars($dump, ENT_QUOTES) . "</pre>");
-
-                            mail($toAlert, $subjectAlert, $message, $headersAlert);
-                            exit(
-                                    'Mot ou caractère interdit rencontré : [' . $mot . '] dans [' . htmlspecialchars($val, ENT_QUOTES) . ']
-                        <br />un mail a été envoyé aux administrateurs pour étudier votre requête.<br />
-                        Utilisez le forum pour signaler un problème persistant.
-                        <br /><br />Utilisez la fonction "Page précédente" de votre navigateur.');
-                        }
-                    }
-                }
-            }
+function legacyNormalizeInput ($a_input, $a_numericKeys)
+{
+    foreach ($a_input as $key => $val) {
+        if (!in_array($key, $a_numericKeys, true)) continue;
+        if ($key === 'cote' || $key === 'prix') {
+            $a_input[$key] = is_numeric($val) ? $val + 0 : 0;
+        } elseif (is_array($val) && ($key === 'alb_id' || $key === 'id_tome')) {
+            $a_input[$key] = legacyIdList($val);
+        } else {
+            $a_input[$key] = legacyPositiveId($val);
         }
     }
+    return $a_input;
 }
 
 function stripSlUtf8 ($data)

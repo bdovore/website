@@ -14,7 +14,6 @@
 // use Amazon\ProductAdvertisingAPI\v1\com\amazon\paapi5\v1\SearchItemsRequest;
 // use Amazon\ProductAdvertisingAPI\v1\com\amazon\paapi5\v1\SearchItemsResource;
 // use Amazon\ProductAdvertisingAPI\v1\Configuration;
-require_once(BDO_DIR . '/vendors/creatorsapi-php-sdk/vendor/autoload.php');
 use Amazon\CreatorsAPI\v1\Configuration;
 use Amazon\CreatorsAPI\v1\com\amazon\creators\api\DefaultApi;
 use Amazon\CreatorsAPI\v1\com\amazon\creators\model\SearchItemsRequestContent;
@@ -345,7 +344,10 @@ class Proposition extends Bdo_Controller {
          *
          */
         $type = getVal("type","AJOUT");
-        if ($type == "EDITION") {
+        if (!in_array($type, array("AJOUT", "EDITION", "CORRECTION"), true)) {
+            $type = "AJOUT";
+        }
+        if ($type === "EDITION") {
             $this->loadModel("Edition");
             $dbs_edition = $this->Edition->load("c"," WHERE PROP_STATUS in (0,2,3,4)");
 
@@ -372,7 +374,7 @@ class Proposition extends Bdo_Controller {
 
         //$this->view->set_var($this->User_album_prop->getAllStat());
         $this->view->set_var("type",$type);
-        $this->view->set_var("PAGETITLE","Liste des proposition : ".Db_Escape_String($type));
+        $this->view->set_var("PAGETITLE","Liste des propositions : ".$type);
         $this->view->render();
 
     }
@@ -442,6 +444,8 @@ class Proposition extends Bdo_Controller {
 
     private function searchItems($keyword)
     {
+        require_once(BDO_DIR . '/vendors/creatorsapi-php-sdk/vendor/autoload.php');
+
         // Configuration avec les identifiants OAuth2
         $config = new Configuration();
         $config->setCredentialId(AMAZON_CREDENTIAL);
@@ -508,11 +512,7 @@ class Proposition extends Bdo_Controller {
             return [];
         }
     }
-    
-    public function searchProposition() {
-        $data = $this->searchItems("Les 5 terres tome 2");
-        print_r( $data);
-    }
+
 }
 
 ?>

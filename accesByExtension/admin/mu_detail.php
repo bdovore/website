@@ -6,6 +6,17 @@
 
 minAccessLevel(1);
 $act = getVal("act", "");
+$serie = requestVal("serie");
+if ($serie !== "" || $act === "update") $serie = legacyPositiveId($serie);
+$id_tome = legacyIdList(postVal("id_tome", array()));
+$txtNumTome = (array) postVal("txtNumTome", array());
+$txtTitre = (array) postVal("txtTitre", array());
+$lstType = (array) postVal("lstType", array());
+$chkIntegrale = (array) postVal("chkIntegrale", array());
+$txtISBN = (array) postVal("txtISBN", array());
+$txtEAN = (array) postVal("txtEAN", array());
+$txtDateParution = (array) postVal("txtDateParution", array());
+$txtPrix = (array) postVal("txtPrix", array());
 
 // Tableau pour les choix d'options
 $opt_type[0][0] = 0;
@@ -48,8 +59,8 @@ if ($act=="update")
         UPDATE bd_tome SET
             num_tome = ".sqlise($txtNumTome[$idtome],'int_null').",
             titre = ".sqlise($txtTitre[$idtome],'text_simple').",
-            flg_type = ".$DB->escape($lstType[$idtome]).",
-            flg_int = ".(($chkIntegrale[$idtome]=='checkbox') ? "'O'" : "'N'").",
+            flg_type = ".intval($lstType[$idtome]).",
+            flg_int = ".((($chkIntegrale[$idtome] ?? '')=='checkbox') ? "'O'" : "'N'").",
             prix_bdnet = ".sqlise($txtPrix[$idtome],'text')."
         WHERE
             id_tome = ".$DB->escape($idtome);

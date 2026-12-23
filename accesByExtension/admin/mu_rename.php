@@ -4,6 +4,12 @@
 
 minAccessLevel(1);
 
+$act = requestVal("act");
+$serie = requestVal("serie");
+if ($serie !== "" || $act === "update") $serie = legacyPositiveId($serie);
+$alb_id = legacyIdList(postVal("alb_id", array()));
+$num_tome = (array) postVal("num_tome", array());
+
 
 // Mettre à jour les informations
 if ($act=="update"){
