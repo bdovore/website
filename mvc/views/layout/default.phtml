@@ -24,7 +24,7 @@ $navigationController = Bdo_Cfg::getVar('controller');
 <!-- open graph -->
 <meta property="og:title" content="<?php echo $view->PAGETITLE;?>" />
 <meta property="og:type" content="<?php echo $view->opengraph["type"] ;?>" />
-<meta property="og:url" content="<?php echo BDO_URL.$_SERVER['REQUEST_URI']; ?>" />
+<meta property="og:url" content="<?php echo echapperSaisie(BDO_URL.$_SERVER['REQUEST_URI']); ?>" />
 <?php if (isset($view->opengraph["image"])) { ?>
 <meta property="og:image" content="<?php echo $view->opengraph["image"] ;?>" /> <?php } ?>
     <?php if ($view->opengraph["type"] == "book") { ?>
@@ -91,7 +91,7 @@ $navigationController = Bdo_Cfg::getVar('controller');
 <script type="text/javascript" src="<?php echo BDO_URL;?>jquery/fancybox/source/helpers/jquery.fancybox-thumbs.js?v=1.0.7"></script>
 <link href="<?php echo BDO_URL;?>jquery/datatable/css/jquery.dataTables.css" rel="stylesheet"
     type="text/css" />
-<script src="<?php echo BDO_URL;?>script/comment.js" type="text/javascript"></script>
+<script src="<?php echo BDO_URL;?>script/comment.js?v=20261223a" type="text/javascript"></script>
 <script src="<?php echo BDO_URL;?>jquery/jquery.cookie.js" type="text/javascript"></script>
 <script src="<?php echo BDO_URL;?>script/detectmobilebrowser.js" type="text/javascript"></script>
 <!-- smatbanner for android -->

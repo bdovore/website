@@ -6,7 +6,7 @@
     <header class="admin-heading"><div><h1>Traitement des albums en attente</h1><p class="admin-help">Proposition n°<?php echo $view->PROPID; ?></p></div><button type="submit" form="myform" class="admin-button admin-button-primary"><span class="fa fa-check" aria-hidden="true"></span> <?php echo $view->ACTIONNAME; ?></button></header>
     <div class="date_before_valid"><?php echo $view->DATEBEFOREVALID;?></div>
 <!-- Champs associés explicitement pour garder les formulaires secondaires indépendants. -->
-<form action="<?php echo $view->URLACTION;?>" method="post" enctype="multipart/form-data" name="myform" target="_self" id="myform" onsubmit="return validerProposition(event);">
+<form action="<?php echo echapper($view->URLACTION); ?>" method="post" enctype="multipart/form-data" name="myform" target="_self" id="myform" onsubmit="return validerProposition(event);">
 <?php echo adminCsrfField('admin-proposition'); ?>
 </form>
     <div class="admin-editor-grid">
@@ -29,12 +29,12 @@
                             <td width="15%" class="label" align="center">Album</td>
                             <input form="myform" name="txtPropId" type="hidden" id="txtPropId" value="<?php echo $view->PROPID;?>" />
                             <td width="85%">
-                                <input form="myform" name="txtTitre" type="text" id="txtTitre" value="<?php echo $view->TITRE;?>" size="65%" class="<?php echo $view->CLTITRE;?>" />
+                                <input form="myform" name="txtTitre" type="text" id="txtTitre" value="<?php echo echapper($view->TITRE); ?>" size="65%" class="<?php echo $view->CLTITRE;?>" />
                             </td>
                         </tr>
                         <tr bordercolor="#FFFFCC">
                             <td><!--DWLayoutEmptyCell-->&nbsp;</td>
-                            <td class="original"><?php echo $view->ORITITRE;?>&nbsp;</td>
+                            <td class="original"><?php echo echapper($view->ORITITRE); ?>&nbsp;</td>
                         </tr>
                         <tr bordercolor="#FFFFCC">
                             <td colspan="2" class="label">
@@ -49,9 +49,9 @@
                                         <td align="center">
                                             <select form="myform" name="lstType" size="1"><?php echo $view->OPTTYPE;?></select>
                                         </td>
-                                        <td align="center"><input form="myform" name="txtNumTome" type="text" id="txtNumTome" value="<?php echo $view->TOME;?>" size="2" class="<?php echo $view->CLTOME;?>" /></td>
+                                        <td align="center"><input form="myform" name="txtNumTome" type="text" id="txtNumTome" value="<?php echo echapper($view->TOME); ?>" size="2" class="<?php echo $view->CLTOME;?>" /></td>
                                         <td align="center"><input form="myform" type="checkbox" name="chkIntegrale" value="checkbox" <?php echo $view->ISINT;?> /></td>
-                                        <td align="center"><input form="myform" name="txtPrixVente" type="text" id="txtPrixVente" value="<?php echo $view->PRIX_VENTE;?>" size="3" style="text-align: center;" /></td>
+                                        <td align="center"><input form="myform" name="txtPrixVente" type="text" id="txtPrixVente" value="<?php echo echapper($view->PRIX_VENTE); ?>" size="3" style="text-align: center;" /></td>
                                     </tr>
                                 </table>
                             </td>
@@ -59,7 +59,7 @@
                         <tr bordercolor="#FFFFCC">
                             <td class="label">Intro Tome</td>
                             <td valign="top">
-                                <textarea form="myform" name="txtHistoire" class="champ_commentaire"><?php echo $view->HISTOIRE;?></textarea>
+                                <textarea form="myform" name="txtHistoire" class="champ_commentaire"><?php echo echapper($view->HISTOIRE); ?></textarea>
                             </td>
                         </tr>
                     </table>
@@ -69,11 +69,11 @@
                             <td class="label" align="center">Serie</td>
                             <td>
                                 <div align="center">
-                                    <input form="myform" name="txtSerieId" type="text" id="txtSerieId2" value="<?php echo $view->IDSERIE;?>" size="3" class="<?php echo $view->CLIDSERIE;?>" />
+                                    <input form="myform" name="txtSerieId" type="text" id="txtSerieId2" value="<?php echo echapper($view->IDSERIE); ?>" size="3" class="<?php echo $view->CLIDSERIE;?>" />
                                 </div>
                             </td>
                             <td>
-                                <input form="myform" name="txtSerie" type="text" id="txtSerie3" value="<?php echo $view->SERIE;?>" size="40" class="<?php echo $view->CLSERIE;?>" /> <?php echo if_null_quote($view->LIENEDITSERIE);?>
+                                <input form="myform" name="txtSerie" type="text" id="txtSerie3" value="<?php echo echapper($view->SERIE); ?>" size="40" class="<?php echo $view->CLSERIE;?>" /> <?php echo if_null_quote($view->LIENEDITSERIE);?>
                             </td>
                             <td>
                                 <img src="<?php echo BDO_URL_IMAGE;?>site/loupe.gif" width="24" height="14" onClick="newWindow('serie',document.myform.txtSerie.value,'myform','txtSerie',true)" />
@@ -81,18 +81,18 @@
                         </tr>
                         <tr>
                             <td colspan="2">&nbsp;</td>
-                            <td class="original"><?php echo $view->ORISERIE;?></td>
+                            <td class="original"><?php echo echapper($view->ORISERIE); ?></td>
                             <td><!--DWLayoutEmptyCell-->&nbsp;</td>
                         </tr>
                         <tr>
                             <td width="15%" class="label" align="center">Genre</td>
                             <td width="14%">
                                 <div align="center">
-                                    <input form="myform" name="txtGenreId" id="txtGenreId" type="text" value="<?php echo $view->IDGENRE;?>" size="1" class="<?php echo $view->CLIDGENRE;?>" />
+                                    <input form="myform" name="txtGenreId" id="txtGenreId" type="text" value="<?php echo echapper($view->IDGENRE); ?>" size="1" class="<?php echo $view->CLIDGENRE;?>" />
                                 </div>
                             </td>
                             <td width="65%">
-                                <input form="myform" name="txtGenre" id="txtGenre" type="text" value="<?php echo $view->GENRE;?>" size="30"class="<?php echo $view->CLGENRE;?>" />
+                                <input form="myform" name="txtGenre" id="txtGenre" type="text" value="<?php echo echapper($view->GENRE); ?>" size="30"class="<?php echo $view->CLGENRE;?>" />
                             </td>
                             <td width="6%">
                                 <img src="<?php echo BDO_URL_IMAGE;?>site/loupe.gif" width="24" height="14" onClick="newWindow('genre',document.myform.txtGenre.value,'myform','txtGenre',false)" />
@@ -100,7 +100,7 @@
                         </tr>
                         <tr>
                             <td colspan="2">&nbsp;</td>
-                            <td class="original"><?php echo $view->ORIGENRE;?></td>
+                            <td class="original"><?php echo echapper($view->ORIGENRE); ?></td>
                             <td>&nbsp;</td>
                         </tr>
                     </table>
@@ -111,10 +111,10 @@
                                 Scenariste
                             </td>
                             <td width="10%">
-                                <input form="myform" name="txtScenarId" id="txtScenarId" type="text" value="<?php echo $view->IDSCEN;?>" size="4" class="<?php echo $view->CLIDSCEN;?>" />
+                                <input form="myform" name="txtScenarId" id="txtScenarId" type="text" value="<?php echo echapper($view->IDSCEN); ?>" size="4" class="<?php echo $view->CLIDSCEN;?>" />
                             </td>
                             <td width="59%">
-                                <input form="myform" name="txtScenar" id="txtScenar" type="text" value="<?php echo $view->SCENARISTE;?>" size="33"class="<?php echo $view->CLSCENARISTE;?>" />
+                                <input form="myform" name="txtScenar" id="txtScenar" type="text" value="<?php echo echapper($view->SCENARISTE); ?>" size="33"class="<?php echo $view->CLSCENARISTE;?>" />
                             </td>
                             <td width="13%">
                                 <img src="<?php echo BDO_URL_IMAGE;?>site/loupe.gif" width="24" height="14" onClick="newWindow('auteur',document.myform.txtScenar.value,'myform','txtScenar',true)" />
@@ -122,7 +122,7 @@
                         </tr>
                         <tr>
                             <td colspan="2">&nbsp;</td>
-                            <td class="original"><?php echo $view->ORISCENARISTE;?></td>
+                            <td class="original"><?php echo echapper($view->ORISCENARISTE); ?></td>
                             <td>&nbsp;</td>
                         </tr>
                         <tr>
@@ -130,10 +130,10 @@
                                 Scenariste #2
                             </td>
                             <td width="10%">
-                                <input form="myform" name="txtScenarAltId" id="txtScenarAltId" type="text" value="<?php echo $view->IDSCENALT;?>" size="4" class="<?php echo $view->CLIDSCENALT;?>" />
+                                <input form="myform" name="txtScenarAltId" id="txtScenarAltId" type="text" value="<?php echo echapper($view->IDSCENALT); ?>" size="4" class="<?php echo $view->CLIDSCENALT;?>" />
                             </td>
                             <td width="59%">
-                                <input form="myform" name="txtScenarAlt" id="txtScenarAlt" type="text" value="<?php echo $view->SCENARISTEALT;?>" size="33"class="<?php echo $view->CLSCENARISTEALT;?>" />
+                                <input form="myform" name="txtScenarAlt" id="txtScenarAlt" type="text" value="<?php echo echapper($view->SCENARISTEALT); ?>" size="33"class="<?php echo $view->CLSCENARISTEALT;?>" />
                             </td>
                             <td width="13%">
                                 <img src="<?php echo BDO_URL_IMAGE;?>site/loupe.gif" width="24" height="14" onClick="newWindow('auteur',document.myform.txtScenarAlt.value,'myform','txtScenarAlt',true)" />
@@ -141,51 +141,51 @@
                         </tr>
                         <tr>
                             <td colspan="2">&nbsp;</td>
-                            <td class="original"><?php echo $view->ORISCENARISTEALT;?></td>
+                            <td class="original"><?php echo echapper($view->ORISCENARISTEALT); ?></td>
                             <td>&nbsp;</td>
                         </tr>
                         <tr>
                             <td class="label">Dessinateur</td>
-                            <td> <input form="myform" name="txtDessiId" id="txtDessiId" type="text" value="<?php echo $view->IDDESS;?>" size="4" class="<?php echo $view->CLIDDESS;?>"></td>
-                            <td> <input form="myform" name="txtDessi" id="txtDessi" type="text" value="<?php echo $view->DESSINATEUR;?>" size="33" class="<?php echo $view->CLDESSINATEUR;?>"></td>
+                            <td> <input form="myform" name="txtDessiId" id="txtDessiId" type="text" value="<?php echo echapper($view->IDDESS); ?>" size="4" class="<?php echo $view->CLIDDESS;?>"></td>
+                            <td> <input form="myform" name="txtDessi" id="txtDessi" type="text" value="<?php echo echapper($view->DESSINATEUR); ?>" size="33" class="<?php echo $view->CLDESSINATEUR;?>"></td>
                             <td> <img src="<?php echo BDO_URL_IMAGE;?>site/loupe.gif" width="24" height="14" onClick="newWindow('auteur',document.myform.txtDessi.value,'myform','txtDessi',true)"></td>
                         </tr>
                         <tr>
                             <td colspan="2">&nbsp;</td>
-                            <td class="original"><?php echo $view->ORIDESSINATEUR;?></td>
+                            <td class="original"><?php echo echapper($view->ORIDESSINATEUR); ?></td>
                             <td>&nbsp;</td>
                         </tr>
                         <tr>
                             <td class="label">Dessinateur #2</td>
-                            <td> <input form="myform" name="txtDessiAltId" id="txtDessiAltId" type="text" value="<?php echo $view->IDDESSALT;?>" size="4" class="<?php echo $view->CLIDDESSALT;?>"></td>
-                            <td> <input form="myform" name="txtDessiAlt" id="txtDessiAlt" type="text" value="<?php echo $view->DESSINATEURALT;?>" size="33" class="<?php echo $view->CLDESSINATEURALT;?>"></td>
+                            <td> <input form="myform" name="txtDessiAltId" id="txtDessiAltId" type="text" value="<?php echo echapper($view->IDDESSALT); ?>" size="4" class="<?php echo $view->CLIDDESSALT;?>"></td>
+                            <td> <input form="myform" name="txtDessiAlt" id="txtDessiAlt" type="text" value="<?php echo echapper($view->DESSINATEURALT); ?>" size="33" class="<?php echo $view->CLDESSINATEURALT;?>"></td>
                             <td> <img src="<?php echo BDO_URL_IMAGE;?>site/loupe.gif" width="24" height="14" onClick="newWindow('auteur',document.myform.txtDessiAlt.value,'myform','txtDessiAlt',true)"></td>
                         </tr>
                         <tr>
                             <td colspan="2">&nbsp;</td>
-                            <td class="original"><?php echo $view->ORIDESSINATEURALT;?></td>
+                            <td class="original"><?php echo echapper($view->ORIDESSINATEURALT); ?></td>
                             <td>&nbsp;</td>
                         </tr>
                         <tr>
                             <td class="label">Coloriste</td>
-                            <td> <input form="myform" name="txtColorId" id="txtColorId" type="text" value="<?php echo $view->IDCOLOR;?>" size="4" class="<?php echo $view->CLIDCOLOR;?>"></td>
-                            <td> <input form="myform" name="txtColor" id="txtColor" type="text" value="<?php echo $view->COLORISTE;?>" size="33" class="<?php echo $view->CLCOLORISTE;?>"></td>
+                            <td> <input form="myform" name="txtColorId" id="txtColorId" type="text" value="<?php echo echapper($view->IDCOLOR); ?>" size="4" class="<?php echo $view->CLIDCOLOR;?>"></td>
+                            <td> <input form="myform" name="txtColor" id="txtColor" type="text" value="<?php echo echapper($view->COLORISTE); ?>" size="33" class="<?php echo $view->CLCOLORISTE;?>"></td>
                             <td> <img src="<?php echo BDO_URL_IMAGE;?>site/loupe.gif" width="24" height="14" onClick="newWindow('auteur',document.myform.txtColor.value,'myform','txtColor',true)"></td>
                         </tr>
                         <tr>
                             <td colspan="2">&nbsp;</td>
-                            <td class="original"><?php echo $view->ORICOLORISTE;?></td>
+                            <td class="original"><?php echo echapper($view->ORICOLORISTE); ?></td>
                             <td>&nbsp;</td>
                         </tr>
                         <tr>
                             <td class="label">Coloriste #2</td>
-                            <td> <input form="myform" name="txtColorAltId" id="txtColorAltId" type="text" value="<?php echo $view->IDCOLORALT;?>" size="4" class="<?php echo $view->CLIDCOLORALT;?>"></td>
-                            <td> <input form="myform" name="txtColorAlt" id="txtColorAlt" type="text" value="<?php echo $view->COLORISTEALT;?>" size="33" class="<?php echo $view->CLCOLORISTEALT;?>"></td>
+                            <td> <input form="myform" name="txtColorAltId" id="txtColorAltId" type="text" value="<?php echo echapper($view->IDCOLORALT); ?>" size="4" class="<?php echo $view->CLIDCOLORALT;?>"></td>
+                            <td> <input form="myform" name="txtColorAlt" id="txtColorAlt" type="text" value="<?php echo echapper($view->COLORISTEALT); ?>" size="33" class="<?php echo $view->CLCOLORISTEALT;?>"></td>
                             <td> <img src="<?php echo BDO_URL_IMAGE;?>site/loupe.gif" width="24" height="14" onClick="newWindow('auteur',document.myform.txtColorAlt.value,'myform','txtColorAlt',true)"></td>
                         </tr>
                         <tr>
                             <td colspan="2">&nbsp;</td>
-                            <td class="original"><?php echo $view->ORICOLORISTEALT;?></td>
+                            <td class="original"><?php echo echapper($view->ORICOLORISTEALT); ?></td>
                             <td>&nbsp;</td>
                         </tr>
                     </table>
@@ -193,24 +193,24 @@
                     <table class="tableaux_admin">
                         <tr>
                             <td width="16%" class="label">Editeur</td>
-                            <td width="12%" align="center"><input form="myform" name="txtEditeurId" id="txtEditeurId" type="text" value="<?php echo $view->IDEDIT;?>" size="3" class="<?php echo $view->CLIDEDIT;?>" /></td>
-                            <td width="58%"><input form="myform" name="txtEditeur" id="txtEditeur" type="text" value="<?php echo $view->EDITEUR;?>" size="33"class="<?php echo $view->CLEDITEUR;?>" onchange="changeEditeur();" /></td>
+                            <td width="12%" align="center"><input form="myform" name="txtEditeurId" id="txtEditeurId" type="text" value="<?php echo echapper($view->IDEDIT); ?>" size="3" class="<?php echo $view->CLIDEDIT;?>" /></td>
+                            <td width="58%"><input form="myform" name="txtEditeur" id="txtEditeur" type="text" value="<?php echo echapper($view->EDITEUR); ?>" size="33"class="<?php echo $view->CLEDITEUR;?>" onchange="changeEditeur();" /></td>
                             <td width="14%"><img src="<?php echo BDO_URL_IMAGE;?>site/loupe.gif" width="24" height="14" onClick="newWindow('editeur',document.myform.txtEditeur.value,'myform','txtEditeur',true)"></td>
                         </tr>
                         <tr>
                             <td colspan="2">&nbsp;</td>
-                            <td class="original"><?php echo $view->ORIEDITEUR;?></td>
+                            <td class="original"><?php echo echapper($view->ORIEDITEUR); ?></td>
                             <td>&nbsp;</td>
                         </tr>
                         <tr>
                             <td class="label">Collection</td>
-                            <td align="center"><input form="myform" name="txtCollecId" id="txtCollecId" type="text" value="<?php echo $view->IDCOLLEC;?>" size="3" class="<?php echo $view->CLIDCOLLEC;?>" /></td>
+                            <td align="center"><input form="myform" name="txtCollecId" id="txtCollecId" type="text" value="<?php echo echapper($view->IDCOLLEC); ?>" size="3" class="<?php echo $view->CLIDCOLLEC;?>" /></td>
                             <td><select form="myform" name="txtCollec" id="txtCollec" class="<?php echo $view->CLCOLLECTION;?>" onchange="$('#txtCollecId').val($('#txtCollec').val());"></select></td>
                             <td><img src="<?php echo BDO_URL_IMAGE;?>site/loupe.gif" width="24" height="14" onClick="newWindow('collection',document.myform.txtCollec.value,'myform','txtCollec',false,document.myform.txtEditeurId.value)"></td>
                         </tr>
                         <tr>
                             <td colspan="2">&nbsp;</td>
-                            <td class="original"><?php echo $view->ORICOLLECTION;?></td>
+                            <td class="original"><?php echo echapper($view->ORICOLLECTION); ?></td>
                             <td>&nbsp;</td>
                         </tr>
                         <tr>
@@ -218,12 +218,12 @@
                                 <table class="tableaux_admin_sans-bord">
                                     <tr>
                                         <td align="center">
-                                            <a href="<?php echo $view->URLEAN;?>" title="Teste le code EAN sur BDNet" target="_blank">EAN</a> :
-                                            <input form="myform" name="txtEAN" type="text" value="<?php echo $view->EAN;?>" size="14" maxlength="14" /><?php echo $view->ISEAN;?>
+                                            <a href="<?php echo echapper($view->URLEAN); ?>" title="Teste le code EAN sur BDNet" target="_blank">EAN</a> :
+                                            <input form="myform" name="txtEAN" type="text" value="<?php echo echapper($view->EAN); ?>" size="14" maxlength="14" /><?php echo $view->ISEAN;?>
                                         </td>
                                         <td align="center">
-                                            <a href="<?php echo $view->URLISBN;?>" title="Teste le code ISBN sur Amazon" target="_blank">ISBN</a> :
-                                            <input form="myform" name="txtISBN" type="text" value="<?php echo $view->ISBN;?>" size="10" maxlength="10" /><?php echo $view->ISISBN;?>
+                                            <a href="<?php echo echapper($view->URLISBN); ?>" title="Teste le code ISBN sur Amazon" target="_blank">ISBN</a> :
+                                            <input form="myform" name="txtISBN" type="text" value="<?php echo echapper($view->ISBN); ?>" size="10" maxlength="10" /><?php echo $view->ISISBN;?>
                                         </td>
                                     </tr>
                                     <tr>
@@ -246,7 +246,7 @@
                                         <td width="22%" align="center">
                                             Date Parution
                                             <div class="petite_police" style="margin-bottom: 10px;">(aaaa-mm-jj)</div>
-                                            <input form="myform" name="txtDateParution" type="text" id="txtDateParution" value="<?php echo $view->DTPAR;?>" size="10" />
+                                            <input form="myform" name="txtDateParution" type="text" id="txtDateParution" value="<?php echo echapper($view->DTPAR); ?>" size="10" />
                                         </td>
                                         <td width="1%" align="center"></td>
                                         <td width="8%" align="center">
@@ -256,7 +256,7 @@
                                         <td width="1%" align="center"></td>
                                         <td width="68%" align="center">
                                             Description de l'édition<br />
-                                            <textarea form="myform" name="txtCommentEdition" class="textarea_description_edition"><?php echo $view->DESCRIB_EDITION;?></textarea>
+                                            <textarea form="myform" name="txtCommentEdition" class="textarea_description_edition"><?php echo echapper($view->DESCRIB_EDITION); ?></textarea>
                                         </td>
                                     </tr>
                                 </table>
@@ -308,7 +308,7 @@
                     <table class="tableaux_admin">
                         <tr>
                             <td align="center">
-                                <img src="<?php echo $view->URLIMAGE;?>" width="180" border="0" align="absmiddle" />
+                                <img src="<?php echo echapper($view->URLIMAGE); ?>" width="180" border="0" align="absmiddle" />
                                 <br />
                                 <?php echo $view->DIMIMAGE;?>
                             </td>
@@ -350,7 +350,7 @@
                         <tr>
                             <td>
                                 <div class="b">Bla bla des correcteurs</div>
-                                <form action="<?php echo $view->URLCOMMENTCORR;?>" method="post" name="formcorr">
+                                <form action="<?php echo echapper($view->URLCOMMENTCORR); ?>" method="post" name="formcorr">
                                     <?php echo adminCsrfField('admin-proposition'); ?>
                                     <input type="hidden" name="ID" value="<?php echo $view->PROPID; ?>">
                                     <p class="texte">
@@ -358,7 +358,7 @@
                                         <select name="cmbStatus" size="1" style="background-color: <?php echo $view->COLOR_STATUS;?>;"><?php echo $view->OPTIONSTATUS;?></select>
                                     </p>
                                     <span class="texte">Commentaires des correcteurs<br /></span>
-                                    <textarea name="txtCommentCorr" class="textarea_description_edition" style="background-color: <?php echo $view->COLOR_STATUS;?>; border: 1px dotted #FFFFFF;"><?php echo $view->CORRCOMMENT;?></textarea>
+                                    <textarea name="txtCommentCorr" class="textarea_description_edition" style="background-color: <?php echo $view->COLOR_STATUS;?>; border: 1px dotted #FFFFFF;"><?php echo echapper($view->CORRCOMMENT); ?></textarea>
                                     <br />
                                     <?php echo isset($view->CURRENTSTATUS) ? $view->CURRENTSTATUS : "" ;?>
                                     <input name="txtComBut" value="Enregistrer le commentaire" type="submit" class="admin-button admin-button-secondary" />
@@ -382,7 +382,7 @@
                             </td>
                         </tr>
                     </table>
-                    <form action="<?php echo $view->URLUTILVALID;?>" method="post" name="subform" id="subform" onsubmit="return verifAddExisting(document.subform.txtFutAlbId.value, document.subform.PropAction.value)">
+                    <form action="<?php echo echapper($view->URLUTILVALID); ?>" method="post" name="subform" id="subform" onsubmit="return verifAddExisting(document.subform.txtFutAlbId.value, document.subform.PropAction.value)">
 <table class="cadre_texte-admin">
                             <?php echo adminCsrfField('admin-proposition'); ?>
                             <input type="hidden" name="ID" value="<?php echo $view->PROPID; ?>">
@@ -393,7 +393,7 @@
                                         Action sur la collection de l'utilisateur : <span class="b"><?php echo $view->ACTIONUTIL;?></span>
                                     </p>
                                     <p>
-                                        <input name="PropAction" type="hidden" id="PropAction" value="<?php echo $view->PROPACTION;?>" />
+                                        <input name="PropAction" type="hidden" id="PropAction" value="<?php echo echapper($view->PROPACTION); ?>" />
                                         <input name="txtFutAlbId" type="text" id="txtFutAlbId" size="5" />
                                         <input name="txtFutAlb" type="text" id="txtFutAlb" size="23" />
                                         <img src="<?php echo BDO_URL_IMAGE;?>site/loupe.gif" width="24" height="14" onClick="newWindow('album',document.subform.txtFutAlb.value,'subform','txtFutAlb',true)">
@@ -416,10 +416,10 @@
                             <td>
                                 <p class="texte">
                                     <div class="b">Contact</div>
-                                    <a href="mailto:<?php echo $view->ADRESSEMAIL;?>?subject=<?php echo $view->MAILSUBJECT;?>" class="b">
-                                        Envoyer un email à <?php echo $view->MEMBRE;?>
+                                    <a href="mailto:<?php echo echapper($view->ADRESSEMAIL); ?>?subject=<?php echo echapper($view->MAILSUBJECT); ?>" class="b">
+                                        Envoyer un email à <?php echo echapper($view->MEMBRE); ?>
                                     </a>
-                                    (<?php echo $view->ADRESSEMAIL;?>)
+                                    (<?php echo echapper($view->ADRESSEMAIL); ?>)
                                 </p>
                             </td>
                         </tr>
@@ -445,7 +445,7 @@
                 </aside>
     </div>
     <div class="admin-savebar"><label class="admin-update-choice"><input type="checkbox" form="myform" id="chkUpdate" name="chkUpdate" value="O" /> Simple mise à jour de la proposition</label><button type="submit" form="myform" name="Submit" class="admin-button admin-button-primary"><span class="fa fa-check" aria-hidden="true"></span> <?php echo $view->ACTIONNAME; ?></button></div>
-    <form action="<?php echo $view->URLDELETE;?>" method="post" name="subform2">
+    <form action="<?php echo echapper($view->URLDELETE); ?>" method="post" name="subform2">
 <table width="100%">
              <?php echo adminCsrfField('admin-proposition'); ?>
              <input type="hidden" id="type" name="type" value="AJOUT">
@@ -454,8 +454,8 @@
                 <td class="cadre_texte-admin">
                     <span class="texte">En cas de <span class="b">suppression</span>, le contenu (à modifier) du champ suivant sera envoyé par email à l'utilisateur :</span>
                     <br />
-                    <div class="b">Sujet : <?php echo $view->SUJET_EMAIL;?></div>
-                    <textarea name="txtMailRefus" class="textarea_description_edition" style="height: 12em;"><?php echo $view->CORPS_EMAIL;?></textarea>
+                    <div class="b">Sujet : <?php echo echapper($view->SUJET_EMAIL); ?></div>
+                    <textarea name="txtMailRefus" class="textarea_description_edition" style="height: 12em;"><?php echo echapper($view->CORPS_EMAIL); ?></textarea>
                     <br />
                     <input class="admin-button admin-button-danger" type="submit" value="Supprimer" name="subform2" />
                 </td>

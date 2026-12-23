@@ -18,11 +18,11 @@
             <?php if (isset ($view->dbs_edition)) {
                 foreach ($view->dbs_edition->a_dataQuery as $edition) {  ?>
             <tr>
-                <td><?php echo $edition->NOM_SERIE;?></td>
-                <td><?php echo $edition->NUM_TOME;?></td>
-                <td><?php echo $edition->TITRE_TOME;?></td>
+                <td><?php echo echapper($edition->NOM_SERIE);?></td>
+                <td><?php echo echapper($edition->NUM_TOME);?></td>
+                <td><?php echo echapper($edition->TITRE_TOME);?></td>
 
-                <td><?php echo $edition->USERNAME;?></td>
+                <td><?php echo echapper($edition->USERNAME);?></td>
                 <td><?php echo $edition->PROP_DTE;?></td>
 
             </tr>
@@ -31,11 +31,11 @@
              <?php if (isset ($view->dbs_prop)) {
                 foreach ($view->dbs_prop->a_dataQuery as $prop) {  ?>
             <tr>
-                <td><?php echo $prop->SERIE;?></td>
-                <td><?php echo $prop->NUM_TOME;?></td>
-                <td><?php echo $prop->TITRE;?></td>
+                <td><?php echo echapper($prop->SERIE);?></td>
+                <td><?php echo echapper($prop->NUM_TOME);?></td>
+                <td><?php echo echapper($prop->TITRE);?></td>
 
-                <td><?php echo $prop->USERNAME;?></td>
+                <td><?php echo echapper($prop->USERNAME);?></td>
                 <td><?php echo $prop->PROP_DTE;?></td>
 
             </tr>

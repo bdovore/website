@@ -28,6 +28,28 @@ function htmlPrepaTexte($val)
     return htmlspecialchars($val, ENT_QUOTES, "UTF-8");
 }
 
+/**
+ * Affiche une donnée saisie par un membre comme du texte, jamais comme du HTML.
+ * Les entités déjà présentes en base (&eacute;, &nbsp;) restent interprétées.
+ */
+function echapper($val)
+{
+    return htmlspecialchars((string) $val, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false);
+}
+
+/** Même protection, en conservant les retours à la ligne (y compris les anciens <br>). */
+function echapperTexte($val)
+{
+    $texte = preg_replace('~<br\s*/?>(?:\r\n|\r|\n)?~i', "\n", (string) $val);
+    return nl2br(echapper($texte));
+}
+
+/** Valeur exacte d'un champ de formulaire, par exemple une recherche. */
+function echapperSaisie($val)
+{
+    return htmlspecialchars((string) $val, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
 function NlToBrWordWrap($txt,$long=0,$hpt=true)
 {
     if (0==$long)
