@@ -512,11 +512,7 @@ class Proposition extends Bdo_Controller {
             return [];
         }
     }
-    
-    public function searchProposition() {
-        $data = $this->searchItems("Les 5 terres tome 2");
-        print_r( $data);
-    }
+
 }
 
 ?>
