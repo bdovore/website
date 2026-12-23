@@ -130,28 +130,10 @@ $a_postGetKey_number = array(
         'prix'
 );
 
-$a_GLOBALVAR = array(
-        '_GET',
-        '_POST'
-);
-
-foreach ($a_GLOBALVAR as $GLOBALVAR) {
-    if (issetNotEmpty(${$GLOBALVAR})) {
-        foreach (${$GLOBALVAR} as $key => $val) {
-            if (is_string($val) and in_array($key, $a_postGetKey_number)) {
-                $corrVal = $val + 0;
-            }
-            else {
-                $corrVal = stripSlUtf8($val);
-            }
-
-            ${$GLOBALVAR}[$key] = $corrVal;
-
-            $$key = $corrVal;
-        }
-    }
-    protectAttack($GLOBALVAR);
-}
+// Les paramètres restent dans $_GET / $_POST : ne jamais en faire des variables
+// globales, un visiteur pourrait sinon écraser $_SESSION ou une requête SQL.
+$_GET = legacyNormalizeInput($_GET, $a_postGetKey_number);
+$_POST = legacyNormalizeInput($_POST, $a_postGetKey_number);
 
 if (DEBUG) {
     include_once (BDO_DIR . 'inc' . DS . 'debug.inc.php');

@@ -261,69 +261,18 @@ function TransConstante($txt)
     return $txt;
 }
 
-function protectAttack ($GLOBALVAR)
+/**
+ * Paramètres des anciennes pages .php : les identifiants connus deviennent des
+ * nombres, les autres valeurs sont rendues telles quelles.
+ */
+function legacyNormalizeInput ($a_input, $a_numericKeys)
 {
-    // mots interdits
-    $a_motInterdit = array(
-            'SELECT ',
-            'INSERT ',
-            'DROP ',
-            'UPDATE ',
-            '=',
-            '<',
-            '>',
-            '/*',
-            '*/'
-    );
-    // exceptions
-    $a_motExcept = array(
-            '<N/A>',
-            '<indéterminé>',
-            '<n&b>',
-            '<Bichromie>',
-            '<Quadrichromie>',
-            '<Aucun>'
-    );
-
-    // Pour envoyer un mail HTML, l'en-tête Content-type doit être défini
-    $toAlert = "laurent.mignot@gmail.com";
-    $subjectAlert = "BDovore Alerte";
-
-    $headersAlert = 'MIME-Version: 1.0' . "\r\n";
-    $headersAlert .= 'Content-type: text/html; charset=UTF-8' . "\r\n";
-
-    if (! isset($_SESSION["UserLevel"]) or ($_SESSION["UserLevel"] > 1)) {
-        if (issetNotEmpty(${$GLOBALVAR} ?? Null) ?? Null) {
-            foreach (${$GLOBALVAR} as $key => $val) {
-                if (strlen($val) > 15) {
-                    foreach ($a_motInterdit as $mot) {
-                        if ((stristr($val, $mot)) and ! in_array($val, $a_motExcept)) {
-
-                            ob_start();
-                            echo "\n------" . $GLOBALVAR . "------\n\n";
-                            var_dump(${$GLOBALVAR});
-                            echo "\n\n------_SERVER------\n";
-                            var_dump($_SERVER);
-                            $dump = ob_get_clean();
-                            echo "";
-
-                            $message = nl2br(
-                                    '<pre>Mot ou caractère interdit rencontré : [' . $mot . '] dans [' .
-                                             htmlspecialchars($val, ENT_QUOTES) . ']' . "\n" . date('d/m/Y H:i:s') . "\n" .
-                                             htmlspecialchars($dump, ENT_QUOTES) . "</pre>");
-
-                            mail($toAlert, $subjectAlert, $message, $headersAlert);
-                            exit(
-                                    'Mot ou caractère interdit rencontré : [' . $mot . '] dans [' . htmlspecialchars($val, ENT_QUOTES) . ']
-                        <br />un mail a été envoyé aux administrateurs pour étudier votre requête.<br />
-                        Utilisez le forum pour signaler un problème persistant.
-                        <br /><br />Utilisez la fonction "Page précédente" de votre navigateur.');
-                        }
-                    }
-                }
-            }
+    foreach ($a_input as $key => $val) {
+        if (is_string($val) && in_array($key, $a_numericKeys, true)) {
+            $a_input[$key] = is_numeric($val) ? $val + 0 : intval($val);
         }
     }
+    return $a_input;
 }
 
 function stripSlUtf8 ($data)
