@@ -261,6 +261,17 @@ function TransConstante($txt)
     return $txt;
 }
 
+// Une initiale Unicode, ponctuation et symboles compris, pour la page et le sitemap.
+function lettreIndex($lettre) {
+    return is_string($lettre) && preg_match('/^[\p{L}\p{N}\p{P}\p{S}]$/uD', $lettre) ? strtoupper($lettre) : "A";
+}
+
+// Motif SQL d'une initiale : seul le % final est un joker. À utiliser avec ESCAPE '!'.
+function motifIndex($lettre) {
+    $initiale = strtr(lettreIndex($lettre), array('!' => '!!', '%' => '!%', '_' => '!_'));
+    return Db_Escape_String($initiale) . '%';
+}
+
 function legacyInvalidId ()
 {
     http_response_code(400);

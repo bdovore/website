@@ -10,7 +10,7 @@ class Liste_serie_bd extends Bdo_Controller {
 
     public function Index () {
         $this->loadModel("Serie");
-        $let = Serie::lettreIndex(getVal("lettre","A"));
+        $let = lettreIndex(getVal("lettre","A"));
 
         $dbs_serie = $this->Serie->getListSerie($let);
 
@@ -23,7 +23,7 @@ class Liste_serie_bd extends Bdo_Controller {
 
     public function SiteMap() {
         $this->loadModel("Serie");
-        $let = Serie::lettreIndex(getVal("lettre","A"));
+        $let = lettreIndex(getVal("lettre","A"));
 
         $dbs_serie = $this->Serie->getListSerie($let);
 
