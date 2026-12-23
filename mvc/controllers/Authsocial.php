@@ -19,10 +19,17 @@ class Authsocial extends Bdo_Controller
     {
         if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || !adminValidateCsrf('account-auth', postVal('csrf_token', ''))) throw new MobileAccountException('Formulaire expiré. Rechargez cette page.', 403, 'invalid_form');
     }
-    private function context()
+    /** Identité en attente, si son échéance tient dans les 10 minutes accordées par Callback(). */
+    private function pendingIdentity()
     {
         $pending = $_SESSION['social_identity'] ?? null;
-        if (!$pending || ($pending['expires_at'] ?? 0) <= time()) throw new MobileAccountException('Votre connexion Google ou Apple a expiré. Recommencez.', 401, 'invalid_identity');
+        if (!is_array($pending) || !is_int($pending['id'] ?? null) || !is_int($pending['expires_at'] ?? null)) return null;
+        return $pending['expires_at'] > time() && $pending['expires_at'] <= time() + 600 ? $pending : null;
+    }
+    private function context()
+    {
+        $pending = $this->pendingIdentity();
+        if (!$pending) throw new MobileAccountException('Votre connexion Google ou Apple a expiré. Recommencez.', 401, 'invalid_identity');
         $identity = $this->service()->identity($pending['id']);
         if (!$identity) throw new MobileAccountException('Connexion expirée.', 401, 'invalid_identity');
         return $identity;
@@ -47,8 +54,8 @@ class Authsocial extends Bdo_Controller
     {
         $identity = null; $accounts = array();
         try {
-            if (SocialOidc::providers() && !empty($_SESSION['social_identity']) && $_SESSION['social_identity']['expires_at'] > time()) {
-                $identity = $this->service()->identity($_SESSION['social_identity']['id']);
+            if (SocialOidc::providers() && ($pending = $this->pendingIdentity())) {
+                $identity = $this->service()->identity($pending['id']);
                 if ($identity) $accounts = $this->service()->accounts($identity->id, true);
             }
         } catch (Throwable $e) { $identity = null; }

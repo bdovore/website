@@ -648,7 +648,7 @@ class Admin extends Bdo_Controller {
                                 . adminCsrfField()
                                 . "<input type=\"hidden\" name=\"edition_id\" value=\"" . $edition_id . "\">"
                                 . "<button type=\"submit\" class=\"admin-button admin-button-primary\"><span class=\"fa fa-check\" aria-hidden=\"true\"></span> Activer cette &eacute;dition</button></form>";
-                        $contactuser = "propos&eacute;e par <a href=\"mailto:" . $mail_adress . "?subject=" . $mailsubject . "\" style=\"font-weight: bold;\">" . $pseudo . "</a> (" . $mail_adress . ")<br />";
+                        $contactuser = "propos&eacute;e par <a href=\"mailto:" . echapper($mail_adress) . "?subject=" . echapper($mailsubject) . "\" style=\"font-weight: bold;\">" . echapper($pseudo) . "</a> (" . echapper($mail_adress) . ")<br />";
                     } else {
                         $actionautorise = "";
                         $contactuser = "";

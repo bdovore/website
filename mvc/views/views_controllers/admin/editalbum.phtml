@@ -59,7 +59,7 @@
             <div align="center">Titre</div>
         </td>
         <input name="txtTomeId" type="hidden" id="txtTomeId" value="<?php echo $view->IDTOME  ?? "";?>" />
-        <td colspan="3" width="85%"><input name="txtTitre" type="text" id="txtTitre" value="<?php echo $view->TITRE  ?? "";?>" size="50" /></td>
+        <td colspan="3" width="85%"><input name="txtTitre" type="text" id="txtTitre" value="<?php echo echapper($view->TITRE ?? "");?>" size="50" /></td>
     </tr>
     <tr>
         <td colspan="4" class="label">
@@ -204,11 +204,11 @@
                 <tr>
                     <td align="center">
                         ISBN-13 (EAN) :
-                        <input name="txtEAN" type="text" value="<?php echo $view->EAN  ?? "";?>" size="14" />
+                        <input name="txtEAN" type="text" value="<?php echo echapper($view->EAN ?? "");?>" size="14" />
                     </td>
                     <td align="center">
                         ISBN-10 :
-                        <input name="txtISBN" type="text" value="<?php echo $view->ISBN  ?? "";?>" size="10" />
+                        <input name="txtISBN" type="text" value="<?php echo echapper($view->ISBN ?? "");?>" size="10" />
                     </td>
                 </tr>
                 <tr>
@@ -231,7 +231,7 @@
                     <td width="22%" align="center" title="si 0000-00-00 apparaît, cela signifie que le membre a mal saisi la date">
                         Date Parution
                         <div class="petite_police" style="margin-bottom: 10px;">(aaaa-mm-jj)</div>
-                        <input name="txtDateParution" type="text" id="txtDateParution" value="<?php echo $view->DTPAR  ?? "";?>" size="10" class="<?php echo $view->PARUTION_0  ?? ""; ?>" />
+                        <input name="txtDateParution" type="text" id="txtDateParution" value="<?php echo echapper($view->DTPAR ?? "");?>" size="10" class="<?php echo $view->PARUTION_0  ?? ""; ?>" />
                         <br />
                         <label for="FLAG_DTE_PARUTION">Introuvable <input name="FLAG_DTE_PARUTION" type="checkbox" id="FLAG_DTE_PARUTION" value="1" <?php echo $view->CHKFLAG_DTE_PARUTION  ?? "";?> /></label>
                     </td>
@@ -243,7 +243,7 @@
                     <td width="1%" align="center"></td>
                     <td width="68%" align="center">
                         Description de l'édition<br />
-                        <textarea name="txtComment" class="textarea_description_edition"><?php echo $view->COMMENT  ?? "";?></textarea>
+                        <textarea name="txtComment" class="textarea_description_edition"><?php echo echapper($view->COMMENT ?? "");?></textarea>
                     </td>
                 </tr>
             </table>

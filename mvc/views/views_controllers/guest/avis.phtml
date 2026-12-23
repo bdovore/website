@@ -4,7 +4,7 @@ $page = $view->getHelper('pagination');
 ?>
 <hr class="expSep"/>
 <div class="cadre1">
-    <div class="middle_title"><h3>Collection de <?php echo $view->USERNAME; ?></h3></div>
+    <div class="middle_title"><h3>Collection de <?php echo echapper($view->USERNAME); ?></h3></div>
 <?php echo $page->menuGuest(encodeUserId($view->IDUSER)); ?>
     <br>
      <div class="addthis_inline_share_toolbox" style="float: right;">
@@ -14,7 +14,7 @@ $page = $view->getHelper('pagination');
                 <span class="petite_police"><br />Javascript absent/désactivé dans votre navigateur : bouton inactif</span>
                 </noscript>
   </div>
-    <h2>Les avis de lecture de <?php echo $view->USERNAME; ?></h2>
+    <h2>Les avis de lecture de <?php echo echapper($view->USERNAME); ?></h2>
 
     <!-- Column 1 start -->
 
@@ -40,8 +40,8 @@ if (isset($view->dbs_comment)) {
                                     <br> <span id='noteTome<?php echo $tome->ID_TOME; ?>'> </span>
                                     <p class="fiche_album">
                                      S&eacute;rie : <?php echo $ficheAlbum->urlSerie($tome); ?> <br>
-                                    Publié par <a href='./guest?user=<?php echo $tome->user_id; ?>'><?php echo $tome->username; ?></a> le <?php echo $tome->DTE_POST; ?></p>
-                                    <p> <?php echo (stripslashes(nl2br($tome->COMMENT))); ?>
+                                    Publié par <a href='./guest?user=<?php echo $tome->user_id; ?>'><?php echo echapper($tome->username); ?></a> le <?php echo $tome->DTE_POST; ?></p>
+                                    <p> <?php echo echapperTexte(stripslashes((string) $tome->COMMENT)); ?>
                                 </td>
                         </table>
             <script>$('#noteTome<?php echo $tome->ID_TOME; ?>').raty({score: <?php echo $tome->NOTE / 2; ?>, readOnly: true});</script>
