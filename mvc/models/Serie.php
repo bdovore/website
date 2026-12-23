@@ -233,15 +233,22 @@ class Serie extends Bdo_Db_Line
 
     }
 
+    // Une initiale Unicode, ponctuation et symboles compris, pour la page et le sitemap.
+    public static function lettreIndex($lettre) {
+        return is_string($lettre) && preg_match('/^[\p{L}\p{N}\p{P}\p{S}]$/uD', $lettre) ? strtoupper($lettre) : "A";
+    }
+
     public function getListSerie($lettre="A") {
-        $lettre = is_string($lettre) ? Db_Escape_String($lettre) : "A";
+        // Seul le % ajouté à la fin du motif est un joker SQL.
+        $initiale = strtr(self::lettreIndex($lettre), array('!' => '!!', '%' => '!%', '_' => '!_'));
+        $lettre = Db_Escape_String($initiale);
         $select = "SELECT
 
                 `bd_serie`.`ID_SERIE`  ,
 
                 `bd_serie`.`NOM` as NOM_SERIE
                 FROM bd_serie
-                WHERE NOM like '".$lettre."%' order by NOM";
+                WHERE NOM like '".$lettre."%' ESCAPE '!' order by NOM";
         $resultat = Db_query($select);
         $a_obj = array();
 

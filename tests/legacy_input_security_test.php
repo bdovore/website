@@ -22,18 +22,22 @@ legacyInputAssert($_GET['id_serie'] === 12 && $_GET['cote'] === 3.5, 'identifian
 legacyInputAssert($_GET['propid'] === 42, 'identifiant avec zéros initiaux');
 legacyInputAssert($_GET['alb_id'] === array(4, 5) && $_GET['text'] === "l'été", 'lot entier et texte inchangé');
 
-// Liste des séries : la lettre est échappée
+// Le titre et la requête utilisent la même lettre que le sitemap.
 class Bdo_Db_Line {}
-$requetes = array();
-function Db_Escape_String($value) { return addslashes($value); }
-function Db_query($sql) { global $requetes; $requetes[] = $sql; return false; }
-function Db_fetch_object($result) { return false; }
 require_once $root . '/mvc/models/Serie.php';
-$serie = (new ReflectionClass('Serie'))->newInstanceWithoutConstructor();
-$serie->getListSerie("A' UNION SELECT 1 -- ");
-legacyInputAssert(strpos($requetes[0], "like 'A\\' UNION") !== false, 'apostrophe échappée dans la liste des séries');
-$serie->getListSerie(array('A'));
-legacyInputAssert(strpos($requetes[1], "like 'A%'") !== false, 'tableau remplacé par la lettre par défaut');
+foreach (range('A', 'Z') as $letter) {
+    legacyInputAssert(Serie::lettreIndex($letter) === $letter &&
+        Serie::lettreIndex(strtolower($letter)) === $letter, "lettre $letter");
+}
+foreach (str_split('0123456789') as $digit) {
+    legacyInputAssert(Serie::lettreIndex($digit) === $digit, "chiffre $digit");
+}
+foreach (array('.', "'", '(', '[', '’', '…', 'É', 'à', '+', '@', '%', '_', '!', '龍') as $initiale) {
+    legacyInputAssert(Serie::lettreIndex($initiale) === $initiale, "initiale $initiale");
+}
+foreach (array('', 'AB', ' ', "\t", "\xFF", "Z\n", "l'été", '12', array('B'), null) as $invalid) {
+    legacyInputAssert(Serie::lettreIndex($invalid) === 'A', 'lettre invalide remplacée par A');
+}
 
 echo "$checks contrôles des anciens paramètres, $failures échec(s).\n";
 exit($failures ? 1 : 0);
