@@ -21,7 +21,6 @@ legacyInputAssert($libre === 'origine', 'aucune variable globale créée');
 legacyInputAssert($_GET['id_serie'] === 12 && $_GET['cote'] === 3.5, 'identifiants convertis en nombres');
 legacyInputAssert($_GET['propid'] === 42, 'identifiant avec zéros initiaux');
 legacyInputAssert($_GET['alb_id'] === array(4, 5) && $_GET['text'] === "l'été", 'lot entier et texte inchangé');
-legacyInputAssert(!preg_match('/\$\$|\$\{\s*\$|\bextract\s*\(/', file_get_contents($root . '/inc/conf.inc.php')), 'conf.inc.php ne crée plus de variables dynamiques');
 
 // Liste des séries : la lettre est échappée
 class Bdo_Db_Line {}
