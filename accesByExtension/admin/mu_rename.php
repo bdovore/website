@@ -5,8 +5,9 @@
 minAccessLevel(1);
 
 $act = requestVal("act");
-$serie = requestValInteger("serie") ?: "";
-$alb_id = array_map("intval", (array) postVal("alb_id", array()));
+$serie = requestVal("serie");
+if ($serie !== "" || $act === "update") $serie = legacyPositiveId($serie);
+$alb_id = legacyIdList(postVal("alb_id", array()));
 $num_tome = (array) postVal("num_tome", array());
 
 

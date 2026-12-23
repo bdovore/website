@@ -6,8 +6,9 @@
 
 minAccessLevel(1);
 $act = getVal("act", "");
-$serie = requestValInteger("serie") ?: "";
-$id_tome = array_map("intval", (array) postVal("id_tome", array()));
+$serie = requestVal("serie");
+if ($serie !== "" || $act === "update") $serie = legacyPositiveId($serie);
+$id_tome = legacyIdList(postVal("id_tome", array()));
 $txtNumTome = (array) postVal("txtNumTome", array());
 $txtTitre = (array) postVal("txtTitre", array());
 $lstType = (array) postVal("lstType", array());

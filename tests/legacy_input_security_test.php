@@ -14,13 +14,13 @@ $_SESSION = array('social_identity' => 'origine');
 $libre = 'origine';
 $_GET = legacyNormalizeInput(array(
     '_SESSION' => array('social_identity' => array('id' => '1')), 'libre' => 'forgé',
-    'id_serie' => '12', 'cote' => '3.5', 'propid' => 'abc', 'alb_id' => array('4', '5'), 'text' => "l'été"
+    'id_serie' => '12', 'cote' => '3.5', 'propid' => '0042', 'alb_id' => array('4', '5'), 'text' => "l'été"
 ), array('id_serie', 'cote', 'propid', 'alb_id'));
 legacyInputAssert($_SESSION['social_identity'] === 'origine', 'la session ne vient jamais de l\'URL');
 legacyInputAssert($libre === 'origine', 'aucune variable globale créée');
 legacyInputAssert($_GET['id_serie'] === 12 && $_GET['cote'] === 3.5, 'identifiants convertis en nombres');
-legacyInputAssert($_GET['propid'] === 0, 'identifiant non numérique neutralisé sans erreur');
-legacyInputAssert($_GET['alb_id'] === array('4', '5') && $_GET['text'] === "l'été", 'autres valeurs inchangées');
+legacyInputAssert($_GET['propid'] === 42, 'identifiant avec zéros initiaux');
+legacyInputAssert($_GET['alb_id'] === array(4, 5) && $_GET['text'] === "l'été", 'lot entier et texte inchangé');
 legacyInputAssert(!preg_match('/\$\$|\$\{\s*\$|\bextract\s*\(/', file_get_contents($root . '/inc/conf.inc.php')), 'conf.inc.php ne crée plus de variables dynamiques');
 
 // Liste des séries : la lettre est échappée

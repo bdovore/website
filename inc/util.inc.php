@@ -261,15 +261,39 @@ function TransConstante($txt)
     return $txt;
 }
 
-/**
- * Paramètres des anciennes pages .php : les identifiants connus deviennent des
- * nombres, les autres valeurs sont rendues telles quelles.
- */
+function legacyInvalidId ()
+{
+    http_response_code(400);
+    exit('Identifiant invalide.');
+}
+
+// Entier positif, sans conversion partielle ni dépassement de capacité.
+function legacyPositiveId ($value)
+{
+    if (is_int($value) && $value > 0) return $value;
+    if (!is_string($value) || !preg_match('/^[0-9]+$/D', $value)) legacyInvalidId();
+    $id = (int) $value;
+    if ($id <= 0 || (string) $id !== ltrim($value, '0')) legacyInvalidId();
+    return $id;
+}
+
+// Valider le lot entier avant la première écriture ou suppression de fichier.
+function legacyIdList ($values)
+{
+    if (!is_array($values)) legacyInvalidId();
+    return array_map('legacyPositiveId', $values);
+}
+
 function legacyNormalizeInput ($a_input, $a_numericKeys)
 {
     foreach ($a_input as $key => $val) {
-        if (is_string($val) && in_array($key, $a_numericKeys, true)) {
-            $a_input[$key] = is_numeric($val) ? $val + 0 : intval($val);
+        if (!in_array($key, $a_numericKeys, true)) continue;
+        if ($key === 'cote' || $key === 'prix') {
+            $a_input[$key] = is_numeric($val) ? $val + 0 : 0;
+        } elseif (is_array($val) && ($key === 'alb_id' || $key === 'id_tome')) {
+            $a_input[$key] = legacyIdList($val);
+        } else {
+            $a_input[$key] = legacyPositiveId($val);
         }
     }
     return $a_input;

@@ -7,7 +7,7 @@ minAccessLevel(5);
 $cat = getVal("cat");
 $text = getVal("text");
 $text = is_string($text) ? $text : "";
-$IdEditeur = intval(getVal("IdEditeur", 0));
+$IdEditeur = $cat === "collection" ? legacyPositiveId(getVal("IdEditeur")) : 0;
 // Noms de formulaire et de champ, recopiés dans le JavaScript de la réponse
 $ReturnDoc = getVal("ReturnDoc");
 $ReturnElement = getVal("ReturnElement");
