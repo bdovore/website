@@ -3288,6 +3288,25 @@ class Admin extends Bdo_Controller {
         $this->view->render();
     }
 
+    private function normalizeMassDetailDate($rawDate) {
+        if (preg_match('/^([0-9]{2})\/([0-9]{2})\/([0-9]{4})$/D', $rawDate)) {
+            $dt = DateTime::createFromFormat('!d/m/Y', $rawDate);
+            return ($dt && $dt->format('d/m/Y') === $rawDate) ? $dt->format('Y-m-d') : false;
+        }
+        if (preg_match('/^([0-9]{2})\/([0-9]{4})$/D', $rawDate)) {
+            $dt = DateTime::createFromFormat('!d/m/Y', '01/' . $rawDate);
+            return ($dt && $dt->format('m/Y') === $rawDate) ? $dt->format('Y-m-d') : false;
+        }
+        if (preg_match('/^([0-9]{4})-([0-9]{2})$/D', $rawDate)) {
+            $dt = DateTime::createFromFormat('!Y-m-d', $rawDate . '-01');
+            return ($dt && $dt->format('Y-m') === $rawDate) ? $dt->format('Y-m-d') : false;
+        }
+        if (preg_match('/^([0-9]{4})-([0-9]{2})-([0-9]{2})$/D', $rawDate) && validateDate($rawDate)) {
+            return $rawDate;
+        }
+        return false;
+    }
+
     private function massDetailUpdates($albums) {
         $ids = legacyIdList(postVal('id_tome', array()));
         if (!$ids) {
@@ -3360,8 +3379,8 @@ class Admin extends Bdo_Controller {
 
             $date = $row['txtDateParution'];
             if ($date !== '') {
-                $date = completeDate($date);
-                if (!validateDate($date)) {
+                $date = $this->normalizeMassDetailDate($date);
+                if ($date === false) {
                     $this->refuseAdminMutation('Une date de parution est invalide.');
                 }
             }
@@ -3717,7 +3736,7 @@ class Admin extends Bdo_Controller {
                     $this->refuseAdminMutation('La couverture ne peut pas être enregistrée.', 500);
                 }
                 $oldFile = basename((string) ($tome->IMG_COUV ?? ''));
-                if ($oldFile !== '' && $oldFile !== $newFilename) {
+                if ($oldFile !== '' && $oldFile !== 'default.png' && $oldFile !== $newFilename) {
                     @unlink(BDO_DIR_COUV . $oldFile);
                 }
                 $nb++;

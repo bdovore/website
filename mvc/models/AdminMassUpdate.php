@@ -53,14 +53,10 @@ class AdminMassUpdate
             "SELECT t.ID_TOME, t.NUM_TOME, t.TITRE, t.FLG_INT, t.FLG_TYPE,
                     e.ID_EDITION, e.ISBN, e.EAN,
                     DATE_FORMAT(e.DTE_PARUTION, '%d/%m/%Y') AS DTPAR,
-                    t.PRIX_BDNET, COALESCE(edition_count.NBED, 0) AS NBED
+                    t.PRIX_BDNET,
+                    (SELECT COUNT(*) FROM bd_edition e2 WHERE e2.ID_TOME = t.ID_TOME) AS NBED
              FROM bd_tome t
              INNER JOIN bd_edition e ON e.ID_EDITION = t.ID_EDITION
-             LEFT JOIN (
-                 SELECT ID_TOME, COUNT(*) AS NBED
-                 FROM bd_edition
-                 GROUP BY ID_TOME
-             ) edition_count ON edition_count.ID_TOME = t.ID_TOME
              WHERE t.ID_SERIE = ?
              ORDER BY t.FLG_INT DESC, t.FLG_TYPE, t.NUM_TOME, t.ID_TOME",
             array(intval($serieId))

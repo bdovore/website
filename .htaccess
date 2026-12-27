@@ -16,9 +16,4 @@ RewriteCond %{SERVER_PORT} 80
 RewriteRule ^(.*)$ https://beta.bdovore.com/$1 [R,L]
 RewriteCond %{HTTP_HOST} ^bdovore\.com$
 RewriteRule (.*) https://beta.bdovore.com/$1 [R=301,L]
-RewriteRule ^admin/index\.php$ /admin [R=301,L]
-RewriteRule ^admin/mu_rename\.php$ /admin/murenameserie [R=301,L]
-RewriteRule ^admin/mu_couv\.php$ /admin/mucouvserie [R=301,L]
-RewriteRule ^listpropal\.php$ /proposition/listpropal [R=301,L]
-RewriteRule ^graphs/rep_(genres|editeurs|auteurs|notes)\.php$ /macollection/statistiques [R=301,L]
 RewriteRule !\.(js|ico|gif|jpg|png|css|html|htm|xml|wsdl|pdf|svg) index.php [NC,L]

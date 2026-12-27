@@ -30,9 +30,9 @@ function Chargement() {
           <tr bordercolor="#FFFFCC">
             <td width="10%" class="label"> <div align="center">Serie</div></td>
             <td width="10%"> <div align="left">
-                <input name="txtSerieId" type="text" id="txtSerieId" value="<?php echo $view->IDSERIE;?>" size="5">
+                <input name="txtSerieId" type="text" id="txtSerieId" value="<?php echo intval($view->IDSERIE) ?: ''; ?>" size="5">
               </div></td>
-            <td width="30%"> <input name="txtSerie" type="text" id="txtSerie" value="<?php echo $view->SERIE;?>" size="40"></td>
+            <td width="30%"> <input name="txtSerie" type="text" id="txtSerie" value="<?php echo echapper($view->SERIE); ?>" size="40"></td>
             <td > <input name="Submit1" type="submit" id="Submit1" value="Rafraichir"></td>
           </tr>
         </table>
@@ -43,7 +43,7 @@ function Chargement() {
           <tr bordercolor="#FFFFCC">
             <td width="24%">Nouveau titre</td>
             <td width="76%">
-              <input name="txtNouvTitre" type="text" value="<?php echo $view->NOUVTITRE;?>" size="50"></td>
+              <input name="txtNouvTitre" type="text" value="<?php echo echapper($view->NOUVTITRE); ?>" size="50"></td>
           </tr>
         </table>
         <br>
@@ -56,11 +56,11 @@ function Chargement() {
           <!-- BEGIN AlbumsBlock -->
           <?php if (issetNotEmpty($view->dbs_tome ?? null)) { foreach ($view->dbs_tome->a_dataQuery as $tome) {?>
           <tr bordercolor="#999999">
-            <td align="center"><?php echo $tome->NUM_TOME;?></td>
-            <td><?php echo $tome->TITRE_TOME;?></td>
+            <td align="center"><?php echo echapper($tome->NUM_TOME ?? ''); ?></td>
+            <td><?php echo echapper($tome->TITRE_TOME ?? ''); ?></td>
             <td align="center">
-              <input type="checkbox" name="alb_id[]" value="<?php echo $tome->ID_TOME;?>">
-              <input name="num_tome[<?php echo $tome->ID_TOME;?>]" type="hidden" value="<?php echo $tome->NUM_TOME;?>"> </td>
+              <input type="checkbox" name="alb_id[]" value="<?php echo intval($tome->ID_TOME); ?>">
+              <input name="num_tome[<?php echo intval($tome->ID_TOME); ?>]" type="hidden" value="<?php echo echapper($tome->NUM_TOME ?? ''); ?>"> </td>
           </tr>
           <?php }} ?>
           <!-- END AlbumsBlock -->

@@ -2,6 +2,10 @@
 function valider(){
     // si la valeur du champ Série est non vide
     if((document.forms['input_form'].elements['txtSerie'].value != "") && (document.forms['input_form'].elements['txtGenreId'].value != "")) {
+        var currentSerieId = document.forms['input_form'].elements['txtSerieId'].value.trim();
+        if (initialSerieId !== "" && currentSerieId !== initialSerieId) {
+            return confirm("Attention : l'identifiant de série a changé (#" + initialSerieId + " → #" + currentSerieId + "). Enregistrer écrasera la série #" + currentSerieId + ". Continuer ?");
+        }
         // les données sont ok, on peut envoyer le formulaire
         return true;
     }else {
@@ -34,6 +38,12 @@ function valider(){
 
                         </td>
                         <td width="9%"><input name="txtTri" type="text" id="txtTri" value="<?php echo $view->TRI; ?>" size="3" maxlength="3" class="<?php echo $view->CHAMPFORMSTYLE ?? ""; ?>" /></td>
+                    </tr>
+                    <tr id="serieIdWarningRow" style="display:none;">
+                        <td colspan="5" style="background:#fff3cd;border:1px solid #d97706;color:#7c2d12;padding:6px 10px;text-align:left;">
+                            <span id="serieIdWarningText"></span>
+                            <button type="button" id="resetSerieIdBtn" style="margin-left:8px;">Rétablir</button>
+                        </td>
                     </tr>
                     <tr>
                         <td height="28" align="center">Genre</td>
@@ -92,9 +102,9 @@ function valider(){
                     <a href="<?php echo $view->URLDELETE; ?>">Supprimer cette s&eacute;rie</a><br />
                     Fusionner cette s&eacute;rie
                 </p>
+                <!--
                     <a href="<?php echo $view->URLMASSDETAIL; ?>"><li>Affichage rapide des albums</li></a>
                     <a href="<?php echo $view->URLMASSUPDATE; ?>"><li>Mise à jour multiples</li></a>
-                <!--
                     <a href="<?php echo $view->URLMASSRENAME; ?>"><li>Renommer les albums de la série</li></a>
                     <a href="<?php echo $view->URLMASSCOUV; ?>"><li>Controler les couvertures de cette série</li></a>
                  -->
@@ -130,8 +140,31 @@ function valider(){
      *
      */
 
+    var initialSerieId = $("#txtSerieId").val().trim();
+    var initialSerieName = $("#txtSerie").val();
+    function updateSerieIdWarning() {
+        var currentId = $("#txtSerieId").val().trim();
+        var changed = initialSerieId !== "" && currentId !== initialSerieId;
+        if (changed) {
+            $("#txtSerieId").css({ "background-color": "#fff3cd", "border": "2px solid #d97706" });
+            $("#serieIdWarningText").text("Attention : l’identifiant de série a changé (#" + initialSerieId + " → #" + currentId + "). Enregistrer écrasera la série #" + currentId + ".");
+            $("#serieIdWarningRow").show();
+        } else {
+            $("#txtSerieId").css({ "background-color": "", "border": "" });
+            $("#serieIdWarningRow").hide();
+        }
+    }
     var nbserielie = <?php echo $nbserieliee; ?>;
   addAutocomplete("txtSerie","txtSerieId","txtSerieId","<?php echo BDO_URL; ?>getjson?data=Serie");
+  $("#txtSerie").on("autocompleteselect", function() {
+      setTimeout(updateSerieIdWarning, 0);
+  });
+  $("#txtSerieId").on("input change", updateSerieIdWarning);
+  $("#resetSerieIdBtn").on("click", function() {
+      $("#txtSerieId").val(initialSerieId);
+      $("#txtSerie").val(initialSerieName);
+      updateSerieIdWarning();
+  });
   addAutocomplete("txtGenre","txtGenreId","txtGenreId","<?php echo BDO_URL; ?>getjson?data=Genre");
   function addSerieLiee() {
       nbserielie++;

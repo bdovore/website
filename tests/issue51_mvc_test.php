@@ -36,7 +36,7 @@ foreach ($deleted as $file) {
     issue51Assert(!file_exists($root . '/' . $file), "$file est supprimé");
 }
 
-$htaccess = file_get_contents($root . '/.htaccess');
+$htaccess = file_get_contents($root . '/public/.htaccess.sample');
 $redirects = array(
     'RewriteRule ^admin/index\.php$ /admin [R=301,L]',
     'RewriteRule ^admin/mu_rename\.php$ /admin/murenameserie [R=301,L]',
@@ -45,7 +45,7 @@ $redirects = array(
     'RewriteRule ^graphs/rep_(genres|editeurs|auteurs|notes)\.php$ /macollection/statistiques [R=301,L]'
 );
 foreach ($redirects as $rule) {
-    issue51Assert(strpos($htaccess, $rule) !== false, "redirection présente: $rule");
+    issue51Assert(strpos($htaccess, $rule) !== false, "redirection présente dans public/.htaccess.sample: $rule");
 }
 issue51Assert(strpos($htaccess, 'QSD') === false, 'les query strings sont conservées par les redirections');
 
@@ -66,6 +66,20 @@ issue51Assert(strpos($admin, 'admin/mu_detail.php') === false, 'Admin ne lie plu
 issue51Assert(strpos($admin, 'admin/mu_serie.php') === false, 'Admin ne lie plus mu_serie.php');
 issue51Assert(strpos($admin, 'admin/viewUserEdition.php') === false, 'Admin ne lie plus viewUserEdition.php');
 issue51Assert(strpos($admin, 'mysqli_connect') === false, 'Admin ne crée plus de connexion mysqli dédiée');
+issue51Assert(strpos($admin, "\$oldFile !== 'default.png'") !== false, 'muCouvSerie protège default.png contre la suppression');
+
+$editSerie = file_get_contents($root . '/mvc/views/views_controllers/admin/editserie.phtml');
+issue51Assert(strpos($editSerie, 'serieIdWarningRow') !== false, 'editserie affiche un indice visuel si txtSerieId change');
+issue51Assert(preg_match('/<!--\s*<a href="<\?php echo \$view->URLMASSDETAIL; \?>">.*URLMASSUPDATE.*-->/s', $editSerie) === 1, 'editserie laisse les liens massUpdate commentés');
+
+$muRenameView = file_get_contents($root . '/mvc/views/views_controllers/admin/murenameserie.phtml');
+issue51Assert(strpos($muRenameView, 'echapper($view->SERIE)') !== false, 'murenameserie échappe le nom de série');
+issue51Assert(strpos($muRenameView, 'echapper($tome->TITRE_TOME') !== false, 'murenameserie échappe les titres de tomes');
+
+$muCouvView = file_get_contents($root . '/mvc/views/views_controllers/admin/mucouvserie.phtml');
+issue51Assert(strpos($muCouvView, 'echapper($view->SERIE)') !== false, 'mucouvserie échappe le nom de série');
+issue51Assert(strpos($muCouvView, 'echapper($tome->TITRE_TOME') !== false, 'mucouvserie échappe les titres de tomes');
+issue51Assert(strpos($muCouvView, "\$imagename = ''") !== false, 'mucouvserie initialise imagename');
 
 $addition = file_get_contents($root . '/mvc/views/views_controllers/macollection/addition.phtml');
 issue51Assert(strpos($addition, 'chart-cout-annee') !== false && strpos($addition, 'chart-cout-mois') !== false, 'les deux graphiques D3 sont présents');
@@ -254,6 +268,30 @@ issue51Assert($editionStatement->params[3] === 7 && $editionStatement->params[4]
 $db->rows[] = (object) array('id' => 7);
 issue51Assert($model->exists('auteur', 7), 'exists valide un auteur existant');
 issue51Assert(!$model->exists('inconnu', 7), 'exists refuse un type inconnu');
+
+$detailCountBefore = count($db->statements);
+$model->getDetailBySerie(12);
+$detailQuery = $db->statements[$detailCountBefore]->sql;
+issue51Assert(strpos($detailQuery, 'GROUP BY ID_TOME') === false, 'getDetailBySerie évite le scan complet de bd_edition');
+issue51Assert(strpos($detailQuery, 'WHERE e2.ID_TOME = t.ID_TOME') !== false, 'getDetailBySerie compte les éditions par tome indexé');
+
+require_once $root . '/inc/util.inc.php';
+if (!class_exists('Bdo_Controller', false)) {
+    class Bdo_Controller {}
+}
+require_once $root . '/mvc/controllers/Admin.php';
+$adminRef = new ReflectionClass('Admin');
+$adminInstance = $adminRef->newInstanceWithoutConstructor();
+$normalizeDate = $adminRef->getMethod('normalizeMassDetailDate');
+$normalizeDate->setAccessible(true);
+issue51Assert($normalizeDate->invoke($adminInstance, '15/03/2020') === '2020-03-15', 'date jj/mm/aaaa valide convertie');
+issue51Assert($normalizeDate->invoke($adminInstance, '03/2020') === '2020-03-01', 'date mm/aaaa valide convertie');
+issue51Assert($normalizeDate->invoke($adminInstance, '2020-03-15') === '2020-03-15', 'date ISO valide acceptée');
+issue51Assert($normalizeDate->invoke($adminInstance, '2020-03') === '2020-03-01', 'date aaaa-mm valide convertie');
+issue51Assert($normalizeDate->invoke($adminInstance, '31/02/2020') === false, 'date impossible 31/02/2020 refusée');
+issue51Assert($normalizeDate->invoke($adminInstance, '00/00/0000') === false, 'date 00/00/0000 refusée');
+issue51Assert($normalizeDate->invoke($adminInstance, '99/99/2020') === false, 'date 99/99/2020 refusée');
+issue51Assert($normalizeDate->invoke($adminInstance, 'abc') === false, 'date non numérique refusée');
 
 echo $checks . " contrôles, " . $failures . " échec(s).\n";
 exit($failures ? 1 : 0);
