@@ -1,23 +1,6 @@
 <script src="<?php echo BDO_URL;?>script/genautocomplete.js" type="text/javascript"></script>
 <SCRIPT LANGAUGE="JavaScript"><!--
-function newWindow(myCategory,myText,myForm,myElement,isMandatory,myEditeur) {
-    if ((isMandatory == true) && (myText.length < 3)) {
-        alert('Veuillez saisir au moins 3 caractères');
-    }
-    else {
-        if (myCategory == "collection") {
-            if (myEditeur == '') {
-                alert("Veuillez saisir l'éditeur en premier");
-            }
-            else {
-            mywindow=open("pickup?cat=" + myCategory + "&text=" + myText + "&ReturnDoc=" + myForm + "&ReturnElement=" + myElement + "&IdEditeur=" + myEditeur,'myname','scrollbars=yes,resizable=yes,width=350,height=270');
-            }
-        }
-        else {
-            mywindow=open('pickup?cat=' + myCategory + "&text=" + myText + "&ReturnDoc=" + myForm + "&ReturnElement=" + myElement,'myname','scrollbars=yes,resizable=yes,width=350,height=270');
-        }
-    }
-}
+
 
 function urlsource(){
     document.forms['form1'].action = "<?php echo $view->URLREFRESH;?>?serie="+document.forms['form1'].elements['txtSerieId'].value;
@@ -71,7 +54,7 @@ function Chargement() {
             <td width="10%">Traiter</td>
           </tr>
           <!-- BEGIN AlbumsBlock -->
-          <?php foreach ($view->dbs_tome->a_dataQuery as $tome) {?>
+          <?php if (issetNotEmpty($view->dbs_tome ?? null)) { foreach ($view->dbs_tome->a_dataQuery as $tome) {?>
           <tr bordercolor="#999999">
             <td align="center"><?php echo $tome->NUM_TOME;?></td>
             <td><?php echo $tome->TITRE_TOME;?></td>
@@ -79,7 +62,7 @@ function Chargement() {
               <input type="checkbox" name="alb_id[]" value="<?php echo $tome->ID_TOME;?>">
               <input name="num_tome[<?php echo $tome->ID_TOME;?>]" type="hidden" value="<?php echo $tome->NUM_TOME;?>"> </td>
           </tr>
-          <?php } ?>
+          <?php }} ?>
           <!-- END AlbumsBlock -->
           <tr bordercolor="#FFFFCC">
             <td>&nbsp;</td>

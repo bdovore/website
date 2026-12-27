@@ -48,11 +48,13 @@
 <script>
 $(document).ready(function() {
     $('#propal').dataTable({
-        "paging":   false,
+        "paging":   true,
+        "pageLength": 30,
+        "displayStart": <?php echo intval($view->displayStart); ?>,
         "ordering": true,
         "info":     false,
         "searching": false,
-        "order": [[ 0, "asc" ]]
+        "order": [[ <?php echo intval($view->orderColumn); ?>, "<?php echo $view->orderDirection; ?>" ]]
     } );
 } );
 
