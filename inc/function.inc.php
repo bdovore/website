@@ -406,7 +406,11 @@ function clean_apostrophes ($text)
     return preg_replace("/l'|d'|n'|\(|\)/i", "", $text);
 }
 
-
+function cmp1 ($a, $b)
+{
+    if ($a[1] == $b[1]) return 0;
+    return ($a[1] > $b[1]) ? - 1 : 1;
+}
 
 /**
  * Fonction de conversion mois
@@ -834,25 +838,6 @@ function dateParution ($date, $flag = 0)
     }
     return $dte_parution;
 }
-
-// création de la fonction curString à 4 paramètres
-// $string = la chaîne tronquer
-// $start = le caractère de départ
-// $length = la longueur de la chaîne (en caractère)
-// $endStr = paramètre optionnel qui termine l'extrait ([…] par défaut)
-    // attendue on la retourne telle qu'elle
-    if( strlen( $string ) <= $length ) return $string;
-    // autrement on continue
-
-    // permet de couper la phrase aux caractères définis tout
-    // en prenant en compte la taille de votre $endStr et en
-    // re-précisant l'encodage du contenu récupéré
-    $str = mb_substr( $string, $start, $length - strlen( $endStr ) + 1, 'UTF-8');
-    // retourne la chaîne coupée avant la dernière espace rencontrée
-    // à laquelle s'ajoute notre $endStr
-    return substr( $str, 0, strrpos( $str,' ') ).$endStr;
-}
-
 
 /*
  * urlAlbum
