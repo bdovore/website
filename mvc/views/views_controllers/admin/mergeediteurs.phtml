@@ -41,7 +41,7 @@ function urldest(){
         <input name="txtField1Id" type="text" id="txtField1Id" value="<?php echo $view->EDITEURID1;?>" size="5">
         <input name="txtField1" type="text" id="txtField1" value="<?php echo $view->EDITEUR1;?>" size="40">
         <a href="<?php echo $view->URLEDITEDIT1;?>"><img src="<?php echo BDO_URL_IMAGE;?>edit.gif" width="18" height="13" border="0"></a>
-        <br>
+        <button type="button" class="bdo-pickup-btn" onclick="openPickup('editeur',document.form1.txtField1.value,'form1','txtField1',true)" title="Rechercher un éditeur"><span class="fas fa-search" aria-hidden="true"></span></button><br>
         <input name="Submit1" type="submit" id="Submit1" value="Rafraichir">
       </form></td>
     <td width="50%"> <p><strong>EDITEUR A GARDER</strong></p>
@@ -49,7 +49,7 @@ function urldest(){
         <input name="txtField2Id" type="text" id="txtField2Id" value="<?php echo $view->EDITEURID2;?>" size="5">
         <input name="txtField2" type="text" id="txtField2" value="<?php echo $view->EDITEUR2;?>" size="40">
         <a href="<?php echo $view->URLEDITEDIT2;?>"><img src="<?php echo BDO_URL_IMAGE;?>edit.gif" width="18" height="13" border="0"></a>
-        <br>
+        <button type="button" class="bdo-pickup-btn" onclick="openPickup('editeur',document.form2.txtField2.value,'form2','txtField2',true)" title="Rechercher un éditeur"><span class="fas fa-search" aria-hidden="true"></span></button><br>
         <input name="Submit1" type="submit" id="Submit1" value="Rafraichir">
       </form></td>
   </tr>

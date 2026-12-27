@@ -44,14 +44,14 @@ function urldest(){
       <form name="form1" method="post" action="" onSubmit="return urlsource()">
         <input name="txtTome1Id" type="text" id="txtTome1Id" value="<?php echo $view->TOMEID1;?>" size="5">
         <input name="txtTome1" type="text" id="txtTome1" value="<?php echo $view->TITRE1;?>" size="40">
-        <br>
+        <button type="button" class="bdo-pickup-btn" onclick="openPickup('album',document.form1.txtTome1.value,'form1','txtTome1',true)" title="Rechercher un album"><span class="fas fa-search" aria-hidden="true"></span></button><br>
         <input name="Submit1" type="submit" id="Submit1" value="Actualiser" class="admin-button admin-button-secondary">
       </form></td>
     <td width="50%"> <p><strong>ALBUM A GARDER</strong></p>
       <form name="form2" method="post" action="" onSubmit="return urldest()">
         <input name="txtTome2Id" type="text" id="txtTome2Id" value="<?php echo $view->TOMEID2;?>" size="5">
         <input name="txtTome2" type="text" id="txtTome2" value="<?php echo $view->TITRE2;?>" size="40">
-        <br>
+        <button type="button" class="bdo-pickup-btn" onclick="openPickup('album',document.form2.txtTome2.value,'form2','txtTome2',true)" title="Rechercher un album"><span class="fas fa-search" aria-hidden="true"></span></button><br>
         <input name="Submit1" type="submit" id="Submit1" value="Actualiser" class="admin-button admin-button-secondary">
       </form></td>
   </tr>

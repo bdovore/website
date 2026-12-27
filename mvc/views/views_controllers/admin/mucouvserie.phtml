@@ -28,7 +28,7 @@ function Chargement() {
                 <input name="txtSerieId" type="text" id="txtSerieId" value="<?php echo intval($view->IDSERIE) ?: ''; ?>" size="5">
               </div></td>
             <td width="27%"> <input name="txtSerie" type="text" id="txtSerie" value="<?php echo echapper($view->SERIE); ?>" size="40"></td>
-            <td width="28%"></td>
+            <td width="28%"><button type="button" class="bdo-pickup-btn" onclick="openPickup('serie',document.form1.txtSerie.value,'form1','txtSerie',true)" title="Rechercher une série"><span class="fas fa-search" aria-hidden="true"></span></button></td>
             <td width="51"> <input name="Submit1" type="submit" id="Submit1" value="Rafraichir"></td>
           </tr>
         </table>

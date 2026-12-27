@@ -9,6 +9,7 @@
 </div>
 <script>
 var pickupJsonUrl = <?php echo json_encode($view->PICKUP_JSON_URL, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+var pickupAllowEmpty = <?php echo !empty($view->PICKUP_ALLOW_EMPTY) ? 'true' : 'false'; ?>;
 var pickupReturnDoc = <?php echo json_encode($view->RETURN_DOC, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
 var pickupReturnElement = <?php echo json_encode($view->RETURN_ELEMENT, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
 
@@ -20,7 +21,12 @@ function pickupChangeSource(title, id) {
     if (!form || !form.elements[pickupReturnElement]) {
         return;
     }
-    form.elements[pickupReturnElement].value = title;
+    var target = form.elements[pickupReturnElement];
+    if (target.tagName === "SELECT") {
+        target.value = String(id);
+    } else {
+        target.value = title;
+    }
     if (form.elements[pickupReturnElement + "Id"]) {
         form.elements[pickupReturnElement + "Id"].value = id;
     }
@@ -29,6 +35,10 @@ function pickupChangeSource(title, id) {
 
 function pickupRenderResults(items) {
     var results = $("#pickup-results").empty();
+    if (!$.isArray(items) || items.length === 0) {
+        results.text("Aucun résultat.");
+        return;
+    }
     $.each(items, function(index, item) {
         $("<a>", {
             href: "#",
@@ -42,12 +52,16 @@ function pickupRenderResults(items) {
 }
 
 function pickupSearch() {
-    var term = $("#pickup-text").val();
-    if (term.length < 2) {
-        $("#pickup-results").text("Veuillez saisir au moins 2 caractères");
+    var term = $.trim($("#pickup-text").val());
+    if (!pickupAllowEmpty && term.length < 2 && !/^\d+$/.test(term)) {
+        $("#pickup-results").text("Veuillez saisir au moins 2 caractères ou un identifiant.");
         return;
     }
-    $.getJSON(pickupJsonUrl, {term: term}, pickupRenderResults);
+    $.getJSON(pickupJsonUrl, {term: term})
+        .done(pickupRenderResults)
+        .fail(function() {
+            $("#pickup-results").text("Erreur lors de la recherche.");
+        });
 }
 
 $(document).ready(function() {
@@ -55,7 +69,8 @@ $(document).ready(function() {
         event.preventDefault();
         pickupSearch();
     });
-    if ($("#pickup-text").val().length >= 2) {
+    var initial = $.trim($("#pickup-text").val());
+    if (pickupAllowEmpty || initial.length >= 2 || /^\d+$/.test(initial)) {
         pickupSearch();
     }
 });

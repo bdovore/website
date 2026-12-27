@@ -3272,14 +3272,16 @@ class Admin extends Bdo_Controller {
         if ($cat === 'collection') {
             $idEditeur = legacyPositiveId(getVal('IdEditeur', ''));
         }
-        $jsonUrl = BDO_URL . 'getjson?data=' . $categories[$cat];
+        $jsonUrl = BDO_URL . 'getjson?data=' . $categories[$cat] . '&pickup=1';
         if ($cat === 'collection' && $idEditeur > 0) {
             $jsonUrl .= '&id_editeur=' . $idEditeur;
         }
+        $allowEmpty = in_array($cat, array('genre', 'collection'), true);
 
         $this->view->set_var(array(
             'PICKUP_JSON_URL' => $jsonUrl,
             'PICKUP_TEXT' => $text,
+            'PICKUP_ALLOW_EMPTY' => $allowEmpty,
             'RETURN_DOC' => $returnDoc,
             'RETURN_ELEMENT' => $returnElement,
             'PAGETITLE' => 'Rechercher dans le catalogue'

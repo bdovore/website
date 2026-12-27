@@ -76,7 +76,7 @@
                                 <input form="myform" name="txtSerie" type="text" id="txtSerie3" value="<?php echo echapper($view->SERIE); ?>" size="40" class="<?php echo $view->CLSERIE;?>" /> <?php echo if_null_quote($view->LIENEDITSERIE);?>
                             </td>
                             <td>
-
+                                <button type="button" class="bdo-pickup-btn" onclick="openPickup('serie',document.myform.txtSerie.value,'myform','txtSerie',true)" title="Rechercher une série"><span class="fas fa-search" aria-hidden="true"></span></button>
                             </td>
                         </tr>
                         <tr>
@@ -95,7 +95,7 @@
                                 <input form="myform" name="txtGenre" id="txtGenre" type="text" value="<?php echo echapper($view->GENRE); ?>" size="30"class="<?php echo $view->CLGENRE;?>" />
                             </td>
                             <td width="6%">
-
+                                <button type="button" class="bdo-pickup-btn" onclick="openPickup('genre',document.myform.txtGenre.value,'myform','txtGenre',false)" title="Afficher la liste des genres"><span class="fas fa-search" aria-hidden="true"></span></button>
                             </td>
                         </tr>
                         <tr>
@@ -117,7 +117,7 @@
                                 <input form="myform" name="txtScenar" id="txtScenar" type="text" value="<?php echo echapper($view->SCENARISTE); ?>" size="33"class="<?php echo $view->CLSCENARISTE;?>" />
                             </td>
                             <td width="13%">
-
+                                <button type="button" class="bdo-pickup-btn" onclick="openPickup('auteur',document.myform.txtScenar.value,'myform','txtScenar',true)" title="Rechercher un auteur"><span class="fas fa-search" aria-hidden="true"></span></button>
                             </td>
                         </tr>
                         <tr>
@@ -136,7 +136,7 @@
                                 <input form="myform" name="txtScenarAlt" id="txtScenarAlt" type="text" value="<?php echo echapper($view->SCENARISTEALT); ?>" size="33"class="<?php echo $view->CLSCENARISTEALT;?>" />
                             </td>
                             <td width="13%">
-
+                                <button type="button" class="bdo-pickup-btn" onclick="openPickup('auteur',document.myform.txtScenarAlt.value,'myform','txtScenarAlt',true)" title="Rechercher un auteur"><span class="fas fa-search" aria-hidden="true"></span></button>
                             </td>
                         </tr>
                         <tr>
@@ -148,7 +148,7 @@
                             <td class="label">Dessinateur</td>
                             <td> <input form="myform" name="txtDessiId" id="txtDessiId" type="text" value="<?php echo echapper($view->IDDESS); ?>" size="4" class="<?php echo $view->CLIDDESS;?>"></td>
                             <td> <input form="myform" name="txtDessi" id="txtDessi" type="text" value="<?php echo echapper($view->DESSINATEUR); ?>" size="33" class="<?php echo $view->CLDESSINATEUR;?>"></td>
-                            <td> </td>
+                            <td><button type="button" class="bdo-pickup-btn" onclick="openPickup('auteur',document.myform.txtDessi.value,'myform','txtDessi',true)" title="Rechercher un auteur"><span class="fas fa-search" aria-hidden="true"></span></button></td>
                         </tr>
                         <tr>
                             <td colspan="2">&nbsp;</td>
@@ -159,7 +159,7 @@
                             <td class="label">Dessinateur #2</td>
                             <td> <input form="myform" name="txtDessiAltId" id="txtDessiAltId" type="text" value="<?php echo echapper($view->IDDESSALT); ?>" size="4" class="<?php echo $view->CLIDDESSALT;?>"></td>
                             <td> <input form="myform" name="txtDessiAlt" id="txtDessiAlt" type="text" value="<?php echo echapper($view->DESSINATEURALT); ?>" size="33" class="<?php echo $view->CLDESSINATEURALT;?>"></td>
-                            <td> </td>
+                            <td><button type="button" class="bdo-pickup-btn" onclick="openPickup('auteur',document.myform.txtDessiAlt.value,'myform','txtDessiAlt',true)" title="Rechercher un auteur"><span class="fas fa-search" aria-hidden="true"></span></button></td>
                         </tr>
                         <tr>
                             <td colspan="2">&nbsp;</td>
@@ -170,7 +170,7 @@
                             <td class="label">Coloriste</td>
                             <td> <input form="myform" name="txtColorId" id="txtColorId" type="text" value="<?php echo echapper($view->IDCOLOR); ?>" size="4" class="<?php echo $view->CLIDCOLOR;?>"></td>
                             <td> <input form="myform" name="txtColor" id="txtColor" type="text" value="<?php echo echapper($view->COLORISTE); ?>" size="33" class="<?php echo $view->CLCOLORISTE;?>"></td>
-                            <td> </td>
+                            <td><button type="button" class="bdo-pickup-btn" onclick="openPickup('auteur',document.myform.txtColor.value,'myform','txtColor',true)" title="Rechercher un auteur"><span class="fas fa-search" aria-hidden="true"></span></button></td>
                         </tr>
                         <tr>
                             <td colspan="2">&nbsp;</td>
@@ -181,7 +181,7 @@
                             <td class="label">Coloriste #2</td>
                             <td> <input form="myform" name="txtColorAltId" id="txtColorAltId" type="text" value="<?php echo echapper($view->IDCOLORALT); ?>" size="4" class="<?php echo $view->CLIDCOLORALT;?>"></td>
                             <td> <input form="myform" name="txtColorAlt" id="txtColorAlt" type="text" value="<?php echo echapper($view->COLORISTEALT); ?>" size="33" class="<?php echo $view->CLCOLORISTEALT;?>"></td>
-                            <td> </td>
+                            <td><button type="button" class="bdo-pickup-btn" onclick="openPickup('auteur',document.myform.txtColorAlt.value,'myform','txtColorAlt',true)" title="Rechercher un auteur"><span class="fas fa-search" aria-hidden="true"></span></button></td>
                         </tr>
                         <tr>
                             <td colspan="2">&nbsp;</td>
@@ -195,7 +195,7 @@
                             <td width="16%" class="label">Editeur</td>
                             <td width="12%" align="center"><input form="myform" name="txtEditeurId" id="txtEditeurId" type="text" value="<?php echo echapper($view->IDEDIT); ?>" size="3" class="<?php echo $view->CLIDEDIT;?>" /></td>
                             <td width="58%"><input form="myform" name="txtEditeur" id="txtEditeur" type="text" value="<?php echo echapper($view->EDITEUR); ?>" size="33"class="<?php echo $view->CLEDITEUR;?>" onchange="changeEditeur();" /></td>
-                            <td width="14%"></td>
+                            <td width="14%"><button type="button" class="bdo-pickup-btn" onclick="openPickup('editeur',document.myform.txtEditeur.value,'myform','txtEditeur',true)" title="Rechercher un éditeur"><span class="fas fa-search" aria-hidden="true"></span></button></td>
                         </tr>
                         <tr>
                             <td colspan="2">&nbsp;</td>
@@ -206,7 +206,7 @@
                             <td class="label">Collection</td>
                             <td align="center"><input form="myform" name="txtCollecId" id="txtCollecId" type="text" value="<?php echo echapper($view->IDCOLLEC); ?>" size="3" class="<?php echo $view->CLIDCOLLEC;?>" /></td>
                             <td><select form="myform" name="txtCollec" id="txtCollec" class="<?php echo $view->CLCOLLECTION;?>" onchange="$('#txtCollecId').val($('#txtCollec').val());"></select></td>
-                            <td></td>
+                            <td><button type="button" class="bdo-pickup-btn" onclick="openPickup('collection','','myform','txtCollec',false,document.myform.txtEditeurId.value)" title="Afficher les collections de l’éditeur"><span class="fas fa-search" aria-hidden="true"></span></button></td>
                         </tr>
                         <tr>
                             <td colspan="2">&nbsp;</td>
@@ -280,7 +280,7 @@
                                 </div>
                             </td>
                             <td width="62%"><input form="myform" name="txtExistingTome" type="text" id="txtExistingTome" value="" size="40" /></td>
-                            <td width="11%"></td>
+                            <td width="11%"><button type="button" class="bdo-pickup-btn" onclick="openPickup('album',document.myform.txtExistingTome.value,'myform','txtExistingTome',true)" title="Rechercher un album"><span class="fas fa-search" aria-hidden="true"></span></button></td>
                         </tr>
                     </table>
                     <nav class="admin-navigation" aria-label="Parcourir les propositions"><?php echo $view->BOUTONPRECEDENT; ?><?php echo $view->BOUTONSUIVANT; ?></nav>
@@ -396,7 +396,7 @@
                                         <input name="PropAction" type="hidden" id="PropAction" value="<?php echo echapper($view->PROPACTION); ?>" />
                                         <input name="txtFutAlbId" type="text" id="txtFutAlbId" size="5" />
                                         <input name="txtFutAlb" type="text" id="txtFutAlb" size="23" />
-
+                                        <button type="button" class="bdo-pickup-btn" onclick="openPickup('album',document.subform.txtFutAlb.value,'subform','txtFutAlb',true)" title="Rechercher un album"><span class="fas fa-search" aria-hidden="true"></span></button>
                                     </p>
                                     <p>
                                         <input name="txtFutButton" value="Valider l’album existant" type="submit" class="admin-button admin-button-secondary" />

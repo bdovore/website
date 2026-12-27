@@ -81,6 +81,14 @@ issue51Assert(strpos($muCouvView, 'echapper($view->SERIE)') !== false, 'mucouvse
 issue51Assert(strpos($muCouvView, 'echapper($tome->TITRE_TOME') !== false, 'mucouvserie échappe les titres de tomes');
 issue51Assert(strpos($muCouvView, "\$imagename = ''") !== false, 'mucouvserie initialise imagename');
 
+$scriptJs = file_get_contents($root . '/public/script/script.js');
+issue51Assert(strpos($scriptJs, 'bdo-pickup-dialog') !== false && strpos($scriptJs, 'showModal()') !== false, 'la loupe ouvre une modale native dialog');
+issue51Assert(strpos($scriptJs, "closedby', 'any'") !== false, 'la modale loupe supporte le light-dismiss');
+$editAlbumView = file_get_contents($root . '/mvc/views/views_controllers/admin/editalbum.phtml');
+issue51Assert(strpos($editAlbumView, "openPickup('collection'") !== false, 'editalbum dispose de la loupe pour les collections');
+$editPropAjoutView = file_get_contents($root . '/mvc/views/views_controllers/adminproposition/editpropositionajout.phtml');
+issue51Assert(strpos($editPropAjoutView, "openPickup('collection'") !== false, 'editpropositionajout dispose de la loupe pour les collections');
+
 $addition = file_get_contents($root . '/mvc/views/views_controllers/macollection/addition.phtml');
 issue51Assert(strpos($addition, 'chart-cout-annee') !== false && strpos($addition, 'chart-cout-mois') !== false, 'les deux graphiques D3 sont présents');
 issue51Assert(strpos($addition, 'rep_cout_annee.php') === false && strpos($addition, 'rep_cout_mois.php') === false, 'Addition ne référence plus JpGraph');
