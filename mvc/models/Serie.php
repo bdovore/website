@@ -234,14 +234,13 @@ class Serie extends Bdo_Db_Line
     }
 
     public function getListSerie($lettre="A") {
-        $lettre = is_string($lettre) ? Db_Escape_String($lettre) : "A";
         $select = "SELECT
 
                 `bd_serie`.`ID_SERIE`  ,
 
                 `bd_serie`.`NOM` as NOM_SERIE
                 FROM bd_serie
-                WHERE NOM like '".$lettre."%' order by NOM";
+                WHERE NOM like '".motifIndex($lettre)."' ESCAPE '!' order by NOM";
         $resultat = Db_query($select);
         $a_obj = array();
 

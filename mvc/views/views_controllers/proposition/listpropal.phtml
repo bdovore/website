@@ -5,7 +5,7 @@
              et <a href="<?php echo BDO_URL;?>proposition/listpropal?type=CORRECTION"><b><?php echo $view->NBCORRECTION;?> propositions de correction</b></a>
              en cours de traitement pour l'ensemble de la communauté BDovore.
             <br />
-            <h3> Liste des demandes <?php echo $view->type;?></h3>
+            <h3> Liste des demandes <?php echo htmlspecialchars($view->type, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false);?></h3>
     <table id="propal">
         <thead>
             <th>Série</th>

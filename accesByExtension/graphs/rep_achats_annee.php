@@ -11,14 +11,7 @@ function cv_date_req($date) {
 }
 
 // Variable d�finissant l'utilisateur
-$user = intval(getVal('user', 0));
-if ($user != 0) {
-    $user_id = decodeUserId($user);
-}
-else{
-    $user_id = $_SESSION["userConnect"]->user_id;
-}
-
+$user_id = legacyGraphUserId();
 if (empty($user_id)) exit();
 
 $query = "

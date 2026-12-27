@@ -27,6 +27,16 @@ function decodeUserId ($id)
     return ($id - 951) / 1209;
 }
 
+// Les graphiques sans paramètre affichent la collection de la session.
+function legacyGraphUserId ()
+{
+    $user = getVal('user', null);
+    if ($user === null) return $_SESSION['userConnect']->user_id ?? null;
+
+    $id = decodeUserId(legacyPositiveId($user));
+    return legacyPositiveId($id);
+}
+
 /**
  * Fonction regex sur texte
  *

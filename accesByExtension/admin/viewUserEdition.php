@@ -3,6 +3,11 @@
 
 minAccessLevel(1);
 
+$id_edition = postVal('valeur', getVal('id_edition'));
+if ($id_edition !== '' || isset($_POST['execformuseredition'])) {
+    $id_edition = legacyPositiveId($id_edition);
+}
+
 ob_start();
 
 set_time_limit(360);
@@ -13,18 +18,6 @@ $mysql_link = mysqli_connect(BDO_DB_HOST, BDO_DB_USER, BDO_DB_PWD, BDO_DB_SID);
 include_once (BDO_DIR . "inc/relation.inc.php");
 
 echo '<h2>Utilisateurs possédant l\'édition</h2>';
-
-if (isset($_POST['valeur']))
-{
-    $id_edition = $_POST['valeur'];
-}
-else if (isset($_GET['id_edition']))
-{
-    $id_edition = $_GET['id_edition'];
-}
-else {
-    $id_edition = "";
-}
 
 echo '<form name="formrelation" method="post">
 ID de l\'edition : <input type="text" name="valeur" value="' . $id_edition . '">
@@ -40,7 +33,7 @@ if (isset($_POST['execformuseredition']))
     $query = "SELECT SQL_CALC_FOUND_ROWS
         `users`.`username`, `users`.`email` , `users_album`.`date_ajout`
         FROM `users` INNER JOIN users_album USING (user_id)
-        WHERE `users_album`.`id_edition`= '".mysqli_real_escape_string($mysql_link, $_POST['valeur'])."'
+        WHERE `users_album`.`id_edition`= '".$id_edition."'
 
         LIMIT 0,50";
 

@@ -9,21 +9,21 @@
 class Liste_serie_bd extends Bdo_Controller {
 
     public function Index () {
-        $let = getVal("lettre","A");
         $this->loadModel("Serie");
+        $let = lettreIndex(getVal("lettre","A"));
 
         $dbs_serie = $this->Serie->getListSerie($let);
 
         $this->view->set_var(array(
-           "PAGETITLE" => "Toutes les séries : ".$let,
+           "PAGETITLE" => "Toutes les séries : ".htmlPrepaTexte($let),
             "dbs_serie" => $dbs_serie
         ));
         $this->view->render();
     }
 
     public function SiteMap() {
-        $let = getVal("lettre","A");
         $this->loadModel("Serie");
+        $let = lettreIndex(getVal("lettre","A"));
 
         $dbs_serie = $this->Serie->getListSerie($let);
 
