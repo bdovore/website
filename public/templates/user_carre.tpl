@@ -1,22 +1,5 @@
 <SCRIPT LANGUAGE="JavaScript"><!--
-function newWindow(myCategory,myText,myForm,myElement,isMandatory,myEditeur) {
-    if ((isMandatory == true) && (myText.length < 3)) {
-        alert('Veuillez saisir au moins 3 caractères');
-    }
-    else {
-        if (myCategory == "collection") {
-            if (myEditeur == '') {
-                alert("Veuillez saisir l'éditeur en premier");
-            }
-            else {
-            mywindow=open("{URLSITE}membres/pickup.php?cat=" + myCategory + "&text=" + myText + "&ReturnDoc=" + myForm + "&ReturnElement=" + myElement + "&IdEditeur=" + myEditeur,'myname','scrollbars=yes,resizable=yes,width=550,height=300');
-            }
-        }
-        else {
-            mywindow=open('{URLSITE}membres/pickup.php?cat=' + myCategory + "&text=" + myText + "&ReturnDoc=" + myForm + "&ReturnElement=" + myElement,'myname','scrollbars=yes,resizable=yes,width=550,height=300');
-        }
-    }
-}
+
 //--></SCRIPT>
 
 {MENUCOLL}
@@ -36,7 +19,7 @@ sinon faites une recherche sur le titre de l'album grâce au champ de droite et 
          <tr>
             <td width="5%"><input name="txtAlbum{ID}Id" type="text" class="flat" value="{TOMEID}" size="6" maxlength="6"></td>
             <td width="26%"><input name="txtAlbum{ID}" value="{TITRE}" size="40" class="flat" type="text"></td>
-            <td width="69%"><img src="{URLSITEIMAGE}site/loupe.gif" onclick="newWindow('album',document.myform.txtAlbum{ID}.value,'myform','txtAlbum{ID}',true)" height="14" width="24"></td>
+            <td width="69%"><img src="{URLSITEIMAGE}site/loupe.gif" onclick="openPickup('album',document.myform.txtAlbum{ID}.value,'myform','txtAlbum{ID}',true)" height="14" width="24"></td>
           </tr>
           <!-- END DetailBlock -->
           <tr>

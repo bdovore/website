@@ -596,7 +596,7 @@ class Admin extends Bdo_Controller {
                         "URLIMAGE" => "",
                         "DIMIMAGE" => "",
                         "NBUSERS" => 0,
-                        "VIEWUSEREDITION" => "<a href='" . BDO_URL . "admin/viewUserEdition.php?id_edition=" . $edition_id . "'>(voir les utilisateurs)</a>",
+                        "VIEWUSEREDITION" => "<a href='" . BDO_URL . "admin/viewuseredition?id_edition=" . $edition_id . "'>(voir les utilisateurs)</a>",
                         "ACTIONAUTORIZE" => "",
                         "CONTACTUSER" => "",
                         "URLDELETE" => BDO_URL . "admin/editedition?act=delete&edition_id=" . $edition_id,
@@ -677,7 +677,7 @@ class Admin extends Bdo_Controller {
                         "URLIMAGE" => $url_image,
                         "DIMIMAGE" => $dim_image,
                         "NBUSERS" => $nbusers,
-                        "VIEWUSEREDITION" => "<a href='" . BDO_URL . "admin/viewUserEdition.php?id_edition=" . $edition_id . "'>(voir les utilisateurs)</a>",
+                        "VIEWUSEREDITION" => "<a href='" . BDO_URL . "admin/viewuseredition?id_edition=" . $edition_id . "'>(voir les utilisateurs)</a>",
                         "ACTIONAUTORIZE" => $actionautorise,
                         "CONTACTUSER" => $contactuser,
                         "URLDELETE" => $url_delete,
@@ -2439,8 +2439,8 @@ class Admin extends Bdo_Controller {
                     "ACTIONNAME" => "Valider les Modifications",
                     "CHKFLAG_SANS_ISBN_EAN" => ($this->Serie->FLAG_SANS_ISBN_EAN == 1 ? 'checked' : ''),
                     "URLEDITGENRE" => BDO_URL . "admin/editgenre?genre_id=" . $this->Serie->ID_GENRE,
-                    "URLMASSDETAIL" => BDO_URL . "admin/mu_detail.php?serie=" . $this->Serie->ID_SERIE,
-                    "URLMASSUPDATE" => BDO_URL . "admin/mu_serie.php?serie=" . $this->Serie->ID_SERIE,
+                    "URLMASSDETAIL" => BDO_URL . "admin/mudetail?serie=" . $this->Serie->ID_SERIE,
+                    "URLMASSUPDATE" => BDO_URL . "admin/muserie?serie=" . $this->Serie->ID_SERIE,
                     "URLMASSRENAME" => BDO_URL . "admin/murenameserie?serie=" . $this->Serie->ID_SERIE,
                     "URLMASSCOUV" => BDO_URL . "admin/mucouvserie?serie=" . $this->Serie->ID_SERIE,
                     "URLAJOUTALB" => BDO_URL . "admin/editalbum?act=newfserie&id_serie=" . $this->Serie->ID_SERIE,
@@ -3240,147 +3240,514 @@ class Admin extends Bdo_Controller {
         }
     }
 
+    public function Pickup() {
+        if (!User::minAccesslevel(5)) {
+            http_response_code(403);
+            die('Accès refusé.');
+        }
+        $categories = array(
+            'serie' => 'Serie',
+            'genre' => 'Genre',
+            'auteur' => 'Auteur',
+            'editeur' => 'Editeur',
+            'collection' => 'Collection',
+            'album' => 'Album',
+            'allcollec' => 'Collection'
+        );
+        $cat = getVal('cat', '');
+        $text = getVal('text', '');
+        $returnDoc = getVal('ReturnDoc', '');
+        $returnElement = getVal('ReturnElement', '');
+        if (!is_string($cat) || !isset($categories[$cat]) || !is_string($text)) {
+            http_response_code(400);
+            die('Paramètre invalide.');
+        }
+        foreach (array($returnDoc, $returnElement) as $fieldName) {
+            if (!is_string($fieldName) || !preg_match('/^[A-Za-z0-9_\-\[\]]*$/D', $fieldName)) {
+                http_response_code(400);
+                die('Paramètre invalide.');
+            }
+        }
+        $idEditeur = 0;
+        if ($cat === 'collection') {
+            $idEditeur = legacyPositiveId(getVal('IdEditeur', ''));
+        }
+        $jsonUrl = BDO_URL . 'getjson?data=' . $categories[$cat];
+        if ($cat === 'collection' && $idEditeur > 0) {
+            $jsonUrl .= '&id_editeur=' . $idEditeur;
+        }
+
+        $this->view->set_var(array(
+            'PICKUP_JSON_URL' => $jsonUrl,
+            'PICKUP_TEXT' => $text,
+            'RETURN_DOC' => $returnDoc,
+            'RETURN_ELEMENT' => $returnElement,
+            'PAGETITLE' => 'Rechercher dans le catalogue'
+        ));
+        $this->view->layout = 'iframe';
+        $this->view->render();
+    }
+
+    private function massDetailUpdates($albums) {
+        $ids = legacyIdList(postVal('id_tome', array()));
+        if (!$ids) {
+            $this->refuseAdminMutation('Aucun album à traiter.');
+        }
+        if (count(array_unique($ids)) !== count($ids)) {
+            $this->refuseAdminMutation('La liste des albums contient des doublons.');
+        }
+
+        $allowed = array();
+        foreach ($albums as $album) {
+            $allowed[intval($album->ID_TOME)] = true;
+        }
+
+        $fields = array('txtNumTome', 'txtTitre', 'lstType', 'txtISBN', 'txtEAN', 'txtDateParution', 'txtPrix');
+        $input = array();
+        foreach ($fields as $field) {
+            $input[$field] = postVal($field, null);
+            if (!is_array($input[$field])) {
+                $this->refuseAdminMutation('Le formulaire massif est incomplet.');
+            }
+        }
+        $integrale = postVal('chkIntegrale', array());
+        if (!is_array($integrale)) {
+            $this->refuseAdminMutation('Le formulaire massif est incomplet.');
+        }
+
+        $updates = array();
+        foreach ($ids as $id) {
+            if (!isset($allowed[$id])) {
+                $this->refuseAdminMutation('Un album n’appartient pas à la série sélectionnée.');
+            }
+            $row = array();
+            foreach ($fields as $field) {
+                if (!array_key_exists($id, $input[$field]) || !is_scalar($input[$field][$id])) {
+                    $this->refuseAdminMutation('Une valeur est manquante pour un album.');
+                }
+                $row[$field] = trim((string) $input[$field][$id]);
+            }
+            if (isset($integrale[$id]) && !is_scalar($integrale[$id])) {
+                $this->refuseAdminMutation('Une case intégrale est invalide.');
+            }
+
+            if ($row['txtNumTome'] !== '' && !preg_match('/^-?[0-9]+$/D', $row['txtNumTome'])) {
+                $this->refuseAdminMutation('Le numéro de tome est invalide.');
+            }
+            if ($row['txtTitre'] === '' || mb_strlen($row['txtTitre']) > 150) {
+                $this->refuseAdminMutation('Le titre d’un album est vide ou trop long.');
+            }
+            if (!in_array($row['lstType'], array('0', '1'), true)) {
+                $this->refuseAdminMutation('Le type d’un album est invalide.');
+            }
+            if ($row['txtPrix'] !== '' && !preg_match('/^[0-9]{1,5}(?:\.[0-9]{1,2})?$/D', $row['txtPrix'])) {
+                $this->refuseAdminMutation('Le prix d’un album est invalide.');
+            }
+
+            $isbn = strtoupper($row['txtISBN']);
+            $ean = $row['txtEAN'];
+            if ($isbn !== '' && !preg_match('/^[0-9]{9}[0-9X]$/D', $isbn)) {
+                $this->refuseAdminMutation('Un ISBN est invalide.');
+            }
+            if ($ean !== '' && !preg_match('/^[0-9]{13}$/D', $ean)) {
+                $this->refuseAdminMutation('Un EAN est invalide.');
+            }
+            if ($isbn !== '' && $ean === '') {
+                $ean = ISBN_to_EAN($isbn);
+            } elseif ($ean !== '' && $isbn === '') {
+                $isbn = EAN_to_ISBN($ean);
+            }
+
+            $date = $row['txtDateParution'];
+            if ($date !== '') {
+                $date = completeDate($date);
+                if (!validateDate($date)) {
+                    $this->refuseAdminMutation('Une date de parution est invalide.');
+                }
+            }
+
+            $updates[$id] = array(
+                'NUM_TOME' => $row['txtNumTome'] === '' ? null : intval($row['txtNumTome']),
+                'TITRE' => $row['txtTitre'],
+                'FLG_TYPE' => intval($row['lstType']),
+                'FLG_INT' => isset($integrale[$id]) && $integrale[$id] === 'checkbox' ? 'O' : 'N',
+                'PRIX_BDNET' => $row['txtPrix'] === '' ? null : $row['txtPrix'],
+                'ISBN' => $isbn === '' ? null : $isbn,
+                'EAN' => $ean === '' ? null : $ean,
+                'DTE_PARUTION' => $date === '' ? null : $date
+            );
+        }
+
+        return $updates;
+    }
+
+    public function muDetail() {
+        if (!User::minAccesslevel(1)) {
+            adminDenyAccess();
+            return;
+        }
+        $this->loadModel('AdminMassUpdate');
+        $act = postVal('act', getVal('act', ''));
+        $serieValue = requestVal('serie', '');
+        $serie = $serieValue === '' ? 0 : legacyPositiveId($serieValue);
+
+        if ($act === 'update') {
+            $this->guardAdminMutation();
+            if ($serie <= 0) {
+                $this->refuseAdminMutation('Identifiant de série invalide.');
+            }
+            $albums = $this->AdminMassUpdate->getDetailBySerie($serie);
+            $updates = $this->massDetailUpdates($albums);
+            foreach ($updates as $id => $data) {
+                $this->AdminMassUpdate->updateDetail($serie, $id, $data);
+            }
+            echo GetMetaTag(2, count($updates) . ' albums ont été traités.', BDO_URL . 'admin/mudetail?serie=' . $serie);
+            return;
+        }
+        if ($act !== '') {
+            http_response_code(400);
+            die('Action invalide.');
+        }
+
+        $albums = array();
+        $serieName = '';
+        if ($serie > 0) {
+            $this->loadModel('Serie');
+            $this->Serie->set_dataPaste(array('ID_SERIE' => $serie));
+            $this->Serie->load();
+            if (intval($this->Serie->ID_SERIE ?? 0) !== $serie) {
+                http_response_code(404);
+                die('Série introuvable.');
+            }
+            $serieName = stripslashes($this->Serie->NOM_SERIE);
+            $albums = $this->AdminMassUpdate->getDetailBySerie($serie);
+        }
+
+        $this->view->set_var(array(
+            'SERIE' => $serieName,
+            'IDSERIE' => $serie,
+            'albums' => $albums,
+            'ACTIONNAME' => 'Mettre à jour',
+            'URLACTION' => BDO_URL . 'admin/mudetail?act=update&serie=' . $serie,
+            'URLREFRESH' => BDO_URL . 'admin/mudetail',
+            'URLEDITSERIE' => BDO_URL . 'admin/editserie?serie_id=' . $serie,
+            'PAGETITLE' => 'Administration - Édition rapide des albums'
+        ));
+        $this->view->layout = 'iframe';
+        $this->view->render();
+    }
+
+    public function muSerie() {
+        if (!User::minAccesslevel(1)) {
+            adminDenyAccess();
+            return;
+        }
+        $this->loadModel('AdminMassUpdate');
+        $act = postVal('act', getVal('act', ''));
+        $serieValue = requestVal('serie', '');
+        $serie = $serieValue === '' ? 0 : legacyPositiveId($serieValue);
+
+        if ($serie > 0) {
+            $this->loadModel('Serie');
+            $this->Serie->set_dataPaste(array('ID_SERIE' => $serie));
+            $this->Serie->load();
+            if (intval($this->Serie->ID_SERIE ?? 0) !== $serie) {
+                http_response_code(404);
+                die('Série introuvable.');
+            }
+        }
+
+        if ($act === 'update') {
+            $this->guardAdminMutation();
+            if ($serie <= 0) {
+                $this->refuseAdminMutation('Identifiant de série invalide.');
+            }
+            $fields = array(
+                'txtScenarId' => array('ID_SCENAR', 'auteur', 'tome'),
+                'txtScenarAltId' => array('ID_SCENAR_ALT', 'auteur', 'tome'),
+                'txtDessiId' => array('ID_DESSIN', 'auteur', 'tome'),
+                'txtDessiAltId' => array('ID_DESSIN_ALT', 'auteur', 'tome'),
+                'txtColorId' => array('ID_COLOR', 'auteur', 'tome'),
+                'txtColorAltId' => array('ID_COLOR_ALT', 'auteur', 'tome'),
+                'txtEditeurId' => array('ID_EDITEUR', 'editeur', 'edition'),
+                'txtCollecId' => array('ID_COLLECTION', 'collection', 'edition')
+            );
+            $changes = array('tome' => array(), 'edition' => array());
+            foreach ($fields as $field => $definition) {
+                $value = postVal($field, '');
+                if (!is_string($value)) {
+                    $this->refuseAdminMutation('Un identifiant est invalide.');
+                }
+                $value = trim($value);
+                if ($value === '') {
+                    continue;
+                }
+                if (!preg_match('/^[0-9]+$/D', $value)) {
+                    $this->refuseAdminMutation('Un identifiant est invalide.');
+                }
+                $id = legacyPositiveId($value);
+                if (!$this->AdminMassUpdate->exists($definition[1], $id)) {
+                    $this->refuseAdminMutation('Un identifiant référencé est introuvable.');
+                }
+                $changes[$definition[2]][$definition[0]] = $id;
+            }
+            if (!$changes['tome'] && !$changes['edition']) {
+                $this->refuseAdminMutation('Aucun changement à appliquer.');
+            }
+            $counts = $this->AdminMassUpdate->updateAssignments($serie, $changes['tome'], $changes['edition']);
+            echo GetMetaTag(2, 'Mise à jour terminée : ' . $counts['tomes'] . ' albums et ' . $counts['editions'] . ' éditions modifiés.', BDO_URL . 'admin/muserie?serie=' . $serie);
+            return;
+        }
+        if ($act !== '') {
+            http_response_code(400);
+            die('Action invalide.');
+        }
+
+        $assignments = array('authors' => array(), 'editeurs' => array(), 'collections' => array());
+        $serieName = '';
+        if ($serie > 0) {
+            $serieName = stripslashes($this->Serie->NOM_SERIE);
+            $assignments = $this->AdminMassUpdate->getAssignmentsBySerie($serie);
+        }
+        $this->view->set_var(array(
+            'SERIE' => $serieName,
+            'IDSERIE' => $serie,
+            'assignments' => $assignments,
+            'ACTIONNAME' => 'Mettre à jour',
+            'URLACTION' => BDO_URL . 'admin/muserie?act=update&serie=' . $serie,
+            'URLREFRESH' => BDO_URL . 'admin/muserie',
+            'URLEDITSERIE' => BDO_URL . 'admin/editserie?serie_id=' . $serie,
+            'PAGETITLE' => 'Administration - Mise à jour multiple de la série'
+        ));
+        $this->view->layout = 'iframe';
+        $this->view->render();
+    }
+
+    public function viewUserEdition() {
+        if (!User::minAccesslevel(1)) {
+            adminDenyAccess();
+            return;
+        }
+        $this->loadModel('Useralbum');
+        $editionValue = requestVal('id_edition', requestVal('valeur', ''));
+        $editionId = $editionValue === '' ? 0 : legacyPositiveId($editionValue);
+        $result = $editionId > 0
+            ? $this->Useralbum->getUsersForEdition($editionId)
+            : array('users' => array(), 'total' => 0, 'limit' => 50);
+
+        $this->view->set_var(array(
+            'IDEDITION' => $editionId,
+            'users' => $result['users'],
+            'total' => $result['total'],
+            'limit' => $result['limit'],
+            'URLEDITION' => BDO_URL . 'admin/editedition?edition_id=' . $editionId,
+            'PAGETITLE' => 'Utilisateurs possédant l’édition'
+        ));
+        $this->view->render();
+    }
+
     public function muRenameSerie() {
         if (!User::minAccesslevel(1)) {
             adminDenyAccess();
+            return;
         }
-        $this->loadModel("Serie");
-        $this->loadModel("Tome");
-        $act = postVal("act", getVal("act", ""));
-        $serie = getVal("serie", "");
-        // Mettre à jour les informations
-        if ($act == "update") {
+        $this->loadModel('Serie');
+        $this->loadModel('Tome');
+        $act = postVal('act', getVal('act', ''));
+        $serieValue = requestVal('serie', '');
+        $serie = $serieValue === '' ? 0 : legacyPositiveId($serieValue);
+
+        if ($serie > 0) {
+            $this->Serie->set_dataPaste(array('ID_SERIE' => $serie));
+            $this->Serie->load();
+            if (intval($this->Serie->ID_SERIE ?? 0) !== $serie) {
+                http_response_code(404);
+                die('Série introuvable.');
+            }
+        }
+
+        if ($act === 'update') {
             $this->guardAdminMutation();
-            $nb = 0;
-            $num_tome = postVal("num_tome");
-            $alb_id = postVal("alb_id");
-            $newtitre = postVal("txtNouvTitre");
-            foreach ($alb_id as $idtome) {
-                $nouv_titre = ereg_replace("#tome#", $num_tome[$idtome], $newtitre);
-                $this->Tome->renameAlbum($idtome, $nouv_titre);
-                $nb++;
+            if ($serie <= 0) {
+                $this->refuseAdminMutation('Identifiant de série invalide.');
             }
-            echo GetMetaTag(2, "$nb albums ont été traités.", (BDO_URL . "admin/murenameserie?serie=" . $serie));
-        }
-
-        // AFFICHER UNE FICHE SERIE
-        elseif ($act == "") {
-            if ($serie != "") {
-                $this->Serie->set_dataPaste(array(
-                    "ID_SERIE" => $serie
-                ));
-                $this->Serie->load();
-
-                $this->view->set_var(array(
-                    "SERIE" => stripslashes($this->Serie->NOM_SERIE),
-                    "IDSERIE" => $serie,
-                    "NOUVTITRE" => stripslashes($this->Serie->NOM_SERIE) . ", Tome #tome#"
-                ));
-
-                $dbs_tome = $this->Tome->load('c', "
-                            WHERE bd_tome.id_serie=
-                            " . $serie . "
-                             ORDER BY bd_tome.id_tome");
-                // selection des albums
-                $this->view->set_var('dbs_tome', $dbs_tome);
+            $ids = legacyIdList(postVal('alb_id', array()));
+            if (!$ids || count(array_unique($ids)) !== count($ids)) {
+                $this->refuseAdminMutation('La liste des albums est invalide.');
+            }
+            $numTome = postVal('num_tome', null);
+            $newTitle = postVal('txtNouvTitre', '');
+            if (!is_array($numTome) || !is_string($newTitle)) {
+                $this->refuseAdminMutation('Le formulaire de renommage est invalide.');
+            }
+            $newTitle = trim($newTitle);
+            if ($newTitle === '' || mb_strlen($newTitle) > 150) {
+                $this->refuseAdminMutation('Le nouveau titre est vide ou trop long.');
             }
 
-            $this->view->set_var(array(
-                "ACTIONNAME" => "Mettre à Jour",
-                "URLACTION" => BDO_URL . "admin/murenameserie?act=update&serie=" . $serie,
-                "URLREFRESH" => BDO_URL . "admin/murenameserie",
-                "URLEDITSERIE" => BDO_URL . "admin/editserie?serie_id=" . $serie
-            ));
-            $this->view->layout = "iframe";
-            $this->view->render();
+            $dbsTome = $this->Tome->load('c', " WHERE bd_tome.id_serie = " . $serie
+                . " AND bd_tome.flg_type = 0 AND bd_tome.flg_int = 'N' ORDER BY bd_tome.id_tome");
+            $allowed = array();
+            foreach ($dbsTome->a_dataQuery as $tome) {
+                $allowed[intval($tome->ID_TOME)] = true;
+            }
+            $updates = array();
+            foreach ($ids as $id) {
+                if (!isset($allowed[$id]) || !array_key_exists($id, $numTome) || !is_scalar($numTome[$id])) {
+                    $this->refuseAdminMutation('Un album ne peut pas être renommé dans cette série.');
+                }
+                $number = trim((string) $numTome[$id]);
+                if ($number !== '' && !preg_match('/^-?[0-9]+$/D', $number)) {
+                    $this->refuseAdminMutation('Un numéro de tome est invalide.');
+                }
+                $title = str_replace('#tome#', $number, $newTitle);
+                if ($title === '' || mb_strlen($title) > 150) {
+                    $this->refuseAdminMutation('Un titre généré est vide ou trop long.');
+                }
+                $updates[$id] = $title;
+            }
+            foreach ($updates as $id => $title) {
+                $this->Tome->renameAlbum($id, $title, $serie);
+            }
+            echo GetMetaTag(2, count($updates) . ' albums ont été traités.', BDO_URL . 'admin/murenameserie?serie=' . $serie);
+            return;
         }
+        if ($act !== '') {
+            http_response_code(400);
+            die('Action invalide.');
+        }
+
+        $dbsTome = null;
+        if ($serie > 0) {
+            $dbsTome = $this->Tome->load('c', " WHERE bd_tome.id_serie = " . $serie
+                . " AND bd_tome.flg_type = 0 AND bd_tome.flg_int = 'N' ORDER BY bd_tome.id_tome");
+        }
+        $this->view->set_var(array(
+            'SERIE' => $serie > 0 ? stripslashes($this->Serie->NOM_SERIE) : '',
+            'IDSERIE' => $serie,
+            'NOUVTITRE' => $serie > 0 ? stripslashes($this->Serie->NOM_SERIE) . ', Tome #tome#' : '',
+            'dbs_tome' => $dbsTome,
+            'ACTIONNAME' => 'Mettre à Jour',
+            'URLACTION' => BDO_URL . 'admin/murenameserie?act=update&serie=' . $serie,
+            'URLREFRESH' => BDO_URL . 'admin/murenameserie',
+            'URLEDITSERIE' => BDO_URL . 'admin/editserie?serie_id=' . $serie,
+            'PAGETITLE' => 'Administration - Renommer les albums'
+        ));
+        $this->view->layout = 'iframe';
+        $this->view->render();
     }
 
     public function muCouvSerie() {
         if (!User::minAccesslevel(1)) {
             adminDenyAccess();
+            return;
         }
-        $this->loadModel("Serie");
-        $this->loadModel("Tome");
-        $this->loadModel("Edition");
-        $act = postVal("act", getVal("act", ""));
-        $serie = getVal("serie", "");
-        // Mettre à jour les informations
-        if ($act == "update") {
+        $this->loadModel('Serie');
+        $this->loadModel('Tome');
+        $this->loadModel('Edition');
+        $act = postVal('act', getVal('act', ''));
+        $serieValue = requestVal('serie', '');
+        $serie = $serieValue === '' ? 0 : legacyPositiveId($serieValue);
+
+        if ($serie > 0) {
+            $this->Serie->set_dataPaste(array('ID_SERIE' => $serie));
+            $this->Serie->load();
+            if (intval($this->Serie->ID_SERIE ?? 0) !== $serie) {
+                http_response_code(404);
+                die('Série introuvable.');
+            }
+        }
+
+        if ($act === 'update') {
             $this->guardAdminMutation();
+            if ($serie <= 0) {
+                $this->refuseAdminMutation('Identifiant de série invalide.');
+            }
+            $ids = legacyIdList(postVal('alb_id', array()));
+            $urlAmz = postVal('url_amz', null);
+            if (!$ids || count(array_unique($ids)) !== count($ids) || !is_array($urlAmz)) {
+                $this->refuseAdminMutation('Le formulaire des couvertures est invalide.');
+            }
+
+            $albums = array();
+            foreach ($ids as $id) {
+                $tome = new Tome($id);
+                $tome->load();
+                if (intval($tome->ID_TOME ?? 0) !== $id || intval($tome->ID_SERIE ?? 0) !== $serie
+                    || intval($tome->ID_EDITION ?? 0) <= 0) {
+                    $this->refuseAdminMutation('Un album ne peut pas être modifié dans cette série.');
+                }
+                if (!array_key_exists($id, $urlAmz) || !is_string($urlAmz[$id])) {
+                    $this->refuseAdminMutation('Une URL de couverture est manquante.');
+                }
+                $url = trim($urlAmz[$id]);
+                $parts = strlen($url) <= 2000 ? parse_url($url) : false;
+                $host = is_array($parts) ? strtolower($parts['host'] ?? '') : '';
+                $scheme = is_array($parts) ? strtolower($parts['scheme'] ?? '') : '';
+                $port = is_array($parts) ? ($parts['port'] ?? null) : null;
+                if (filter_var($url, FILTER_VALIDATE_URL) === false || $scheme !== 'http'
+                    || !preg_match('/^(?:[a-z0-9-]+\.)*images-amazon\.com$/D', $host)
+                    || ($port !== null && $port !== 80) || empty($parts['path'])
+                    || isset($parts['user']) || isset($parts['pass'])) {
+                    $this->refuseAdminMutation('Une URL de couverture est invalide.');
+                }
+                $albums[$id] = array('tome' => $tome, 'url' => $url);
+            }
+
             $nb = 0;
-            $alb_id = postVal("alb_id");
-            $url_amz = postVal("url_amz");
-            foreach ($alb_id as $idtome) {
-                $this->Tome->set_dataPaste(array(
-                    "ID_TOME" => $idtome
-                ));
-                $this->Tome->load();
-                // Selection le numéro de l'edition en cours
+            foreach ($albums as $id => $album) {
+                $tome = $album['tome'];
+                $idEdition = intval($tome->ID_EDITION);
+                $newBase = 'CV-' . sprintf('%06d', $id) . '-' . sprintf('%06d', $idEdition);
+                $newFilename = get_img_from_url($album['url'], BDO_DIR_UPLOAD, $newBase);
+                if (!is_string($newFilename) || $newFilename === '' || basename($newFilename) !== $newFilename) {
+                    $this->refuseAdminMutation('Le téléchargement de la couverture a échoué.', 500);
+                }
+                $source = BDO_DIR_UPLOAD . $newFilename;
+                $destination = BDO_DIR_COUV . $newFilename;
+                if (!is_file($source) || !@rename($source, $destination)) {
+                    @unlink($source);
+                    $this->refuseAdminMutation('La couverture ne peut pas être installée.', 500);
+                }
 
-
-                $idedition = $this->Tome->ID_EDITION;
-
-                // Efface la couverture actuelle
-                $oldfile = $this->Tome->IMG_COUV;
-                @unlink(BDO_DIR_COUV . $oldfile);
-
-                // détermine le nouveau nom
-                $newfilename = "CV-" . sprintf("%06d", $idtome) . "-" . sprintf("%06d", $idedition);
-
-                // Copie le fichier dans le répertoire temporaire
-                $new_filename = get_img_from_url($url_amz[$idtome], BDO_DIR_UPLOAD, $newfilename);
-
-                // Déplace le fichier dans le répertoire couv
-                rename(BDO_DIR_UPLOAD . $new_filename, BDO_DIR_COUV . $new_filename);
-
-                // Met à jour bd_edition
-                $this->Edition->set_dataPaste(array(
-                    "ID_EDITION" => $idedition,
-                    "IMG_COUV" => $new_filename
-                ));
-                $this->Edition->update();
-
-
+                $edition = new Edition($idEdition);
+                $edition->set_dataPaste(array('IMG_COUV' => $newFilename));
+                $edition->update();
+                if (issetNotEmpty($edition->error)) {
+                    $this->refuseAdminMutation('La couverture ne peut pas être enregistrée.', 500);
+                }
+                $oldFile = basename((string) ($tome->IMG_COUV ?? ''));
+                if ($oldFile !== '' && $oldFile !== $newFilename) {
+                    @unlink(BDO_DIR_COUV . $oldFile);
+                }
                 $nb++;
             }
-            echo GetMetaTag(2, "$nb albums ont été traités.", (BDO_URL . "admin/mucouvserie?serie=" . $serie));
+            echo GetMetaTag(2, $nb . ' albums ont été traités.', BDO_URL . 'admin/mucouvserie?serie=' . $serie);
+            return;
+        }
+        if ($act !== '') {
+            http_response_code(400);
+            die('Action invalide.');
         }
 
-        // AFFICHER UNE FICHE SERIE
-        elseif ($act == "") {
-
-            if ($serie != "") {
-
-                // récupère le infos liées à la série
-                $this->Serie->set_dataPaste(array(
-                    "ID_SERIE" => $serie
-                ));
-                $this->Serie->load();
-                $this->view->set_var(array(
-                    "SERIE" => stripslashes($this->Serie->NOM_SERIE),
-                    "IDSERIE" => $serie,
-                    "NOUVTITRE" => stripslashes($this->Serie->NOM_SERIE) . ", Tome #tome#"
-                ));
-
-                // Affiche les couvertures
-                $dbs_tome = $this->Tome->load('c', "
-                            WHERE bd_tome.id_serie=
-                            " . $serie . "
-                             ORDER BY bd_tome.id_tome");
-                // selection des albums
-                $this->view->set_var('dbs_tome', $dbs_tome);
-            }
-            $this->view->set_var(array(
-                "ACTIONNAME" => "Mettre à Jour",
-                "URLACTION" => BDO_URL . "admin/mucouvserie?act=update&serie=" . $serie,
-                "URLREFRESH" => BDO_URL . "admin/mucouvserie",
-                "URLEDITSERIE" => BDO_URL . "admin/editserie?serie_id=" . $serie
-            ));
-
-            $this->view->layout = "iframe";
-            $this->view->render();
+        $dbsTome = null;
+        if ($serie > 0) {
+            $dbsTome = $this->Tome->load('c', ' WHERE bd_tome.id_serie = ' . $serie
+                . ' ORDER BY bd_tome.num_tome, bd_tome.id_tome');
         }
+        $this->view->set_var(array(
+            'SERIE' => $serie > 0 ? stripslashes($this->Serie->NOM_SERIE) : '',
+            'IDSERIE' => $serie,
+            'NOUVTITRE' => $serie > 0 ? stripslashes($this->Serie->NOM_SERIE) . ', Tome #tome#' : '',
+            'dbs_tome' => $dbsTome,
+            'ACTIONNAME' => 'Mettre à Jour',
+            'URLACTION' => BDO_URL . 'admin/mucouvserie?act=update&serie=' . $serie,
+            'URLREFRESH' => BDO_URL . 'admin/mucouvserie',
+            'URLEDITSERIE' => BDO_URL . 'admin/editserie?serie_id=' . $serie,
+            'PAGETITLE' => 'Administration - Contrôler les couvertures'
+        ));
+        $this->view->layout = 'iframe';
+        $this->view->render();
     }
 
     public function splitEdition() {

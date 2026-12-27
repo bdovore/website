@@ -1,0 +1,79 @@
+<script src="<?php echo BDO_URL; ?>script/genautocomplete.js" type="text/javascript"></script>
+<p><a href="<?php echo $view->URLEDITSERIE; ?>">Retour à la fiche série</a></p>
+<form method="get" action="<?php echo $view->URLREFRESH; ?>">
+    <table class="tableaux_admin">
+        <tr>
+            <td class="label"><label for="txtSerieId">Série</label></td>
+            <td><input name="serie" type="text" id="txtSerieId" value="<?php echo $view->IDSERIE; ?>" size="5" /></td>
+            <td><input name="txtSerie" type="text" id="txtSerie" value="<?php echo echapper($view->SERIE); ?>" size="40" autocomplete="off" /></td>
+            <td><input type="submit" value="Rafraîchir" /></td>
+        </tr>
+    </table>
+</form>
+
+<?php if ($view->IDSERIE > 0) { ?>
+<table width="100%">
+    <tr>
+        <td width="50%" valign="top">
+            <form action="<?php echo $view->URLACTION; ?>" method="post" name="myform" id="myform">
+                <?php echo adminCsrfField(); ?>
+                <p>Laissez un champ vide pour conserver sa valeur actuelle.</p>
+                <table class="tableaux_admin">
+                    <tr><td class="label">Scénariste</td><td><input name="txtScenarId" id="txtScenarId" type="text" size="5" /></td><td><input name="txtScenar" id="txtScenar" type="text" size="30" autocomplete="off" /></td></tr>
+                    <tr><td class="label">Scénariste secondaire</td><td><input name="txtScenarAltId" id="txtScenarAltId" type="text" size="5" /></td><td><input name="txtScenarAlt" id="txtScenarAlt" type="text" size="30" autocomplete="off" /></td></tr>
+                    <tr><td class="label">Dessinateur</td><td><input name="txtDessiId" id="txtDessiId" type="text" size="5" /></td><td><input name="txtDessi" id="txtDessi" type="text" size="30" autocomplete="off" /></td></tr>
+                    <tr><td class="label">Dessinateur secondaire</td><td><input name="txtDessiAltId" id="txtDessiAltId" type="text" size="5" /></td><td><input name="txtDessiAlt" id="txtDessiAlt" type="text" size="30" autocomplete="off" /></td></tr>
+                    <tr><td class="label">Coloriste</td><td><input name="txtColorId" id="txtColorId" type="text" size="5" /></td><td><input name="txtColor" id="txtColor" type="text" size="30" autocomplete="off" /></td></tr>
+                    <tr><td class="label">Coloriste secondaire</td><td><input name="txtColorAltId" id="txtColorAltId" type="text" size="5" /></td><td><input name="txtColorAlt" id="txtColorAlt" type="text" size="30" autocomplete="off" /></td></tr>
+                    <tr><td class="label">Éditeur</td><td><input name="txtEditeurId" id="txtEditeurId" type="text" size="5" /></td><td><input name="txtEditeur" id="txtEditeur" type="text" size="30" autocomplete="off" /></td></tr>
+                    <tr><td class="label">Collection</td><td><input name="txtCollecId" id="txtCollecId" type="text" size="5" /></td><td><input name="txtCollec" id="txtCollec" type="text" size="30" autocomplete="off" /></td></tr>
+                </table>
+                <input type="submit" name="Submit" value="<?php echo $view->ACTIONNAME; ?>" />
+            </form>
+        </td>
+        <td width="50%" valign="top">
+            <?php
+            $roles = array(
+                'scenar' => 'Scénaristes principaux',
+                'scenar_alt' => 'Scénaristes secondaires',
+                'dessin' => 'Dessinateurs principaux',
+                'dessin_alt' => 'Dessinateurs secondaires',
+                'color' => 'Coloristes principaux',
+                'color_alt' => 'Coloristes secondaires'
+            );
+            foreach ($roles as $role => $label) {
+                echo '<p><strong>' . $label . '</strong><br />';
+                foreach ($view->assignments['authors'][$role] ?? array() as $auteur) {
+                    echo '<a href="' . BDO_URL . 'admin/editauteur?auteur_id=' . intval($auteur->id) . '">'
+                        . intval($auteur->id) . ' - ' . echapper($auteur->name) . '</a><br />';
+                }
+                echo '</p>';
+            }
+            ?>
+            <p><strong>Éditeurs</strong><br />
+                <?php foreach ($view->assignments['editeurs'] as $editeur) { ?>
+                <a href="<?php echo BDO_URL . 'admin/editediteur?editeur_id=' . intval($editeur->id); ?>"><?php echo intval($editeur->id) . ' - ' . echapper($editeur->name); ?></a><br />
+                <?php } ?>
+            </p>
+            <p><strong>Collections</strong><br />
+                <?php foreach ($view->assignments['collections'] as $collection) { ?>
+                <a href="<?php echo BDO_URL . 'admin/editcollection?collec_id=' . intval($collection->id); ?>"><?php echo intval($collection->id) . ' - ' . echapper($collection->name); ?></a><br />
+                <?php } ?>
+            </p>
+        </td>
+    </tr>
+</table>
+<?php } ?>
+<script>
+addAutocomplete("txtSerie", "txtSerieId", "txtSerieId", "<?php echo BDO_URL; ?>getjson?data=Serie");
+addAutocomplete("txtScenar", "txtScenarId", "txtScenarId", "<?php echo BDO_URL; ?>getjson?data=Auteur");
+addAutocomplete("txtScenarAlt", "txtScenarAltId", "txtScenarAltId", "<?php echo BDO_URL; ?>getjson?data=Auteur");
+addAutocomplete("txtDessi", "txtDessiId", "txtDessiId", "<?php echo BDO_URL; ?>getjson?data=Auteur");
+addAutocomplete("txtDessiAlt", "txtDessiAltId", "txtDessiAltId", "<?php echo BDO_URL; ?>getjson?data=Auteur");
+addAutocomplete("txtColor", "txtColorId", "txtColorId", "<?php echo BDO_URL; ?>getjson?data=Auteur");
+addAutocomplete("txtColorAlt", "txtColorAltId", "txtColorAltId", "<?php echo BDO_URL; ?>getjson?data=Auteur");
+addAutocomplete("txtEditeur", "txtEditeurId", "txtEditeurId", "<?php echo BDO_URL; ?>getjson?data=Editeur");
+addAutocomplete("txtCollec", "txtCollecId", "txtCollecId", function() {
+    return "<?php echo BDO_URL; ?>getjson?data=Collection&id_editeur=" + encodeURIComponent($("#txtEditeurId").val());
+});
+</script>

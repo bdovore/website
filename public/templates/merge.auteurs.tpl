@@ -1,40 +1,6 @@
 <script type="text/javascript">
 
-function newWindow(myCategory,myText,myForm,myElement,isMandatory,myEditeur) {
 
-    if ((isMandatory == true) && (myText.length < 3)) {
-
-        alert('Veuillez saisir au moins 3 caractères');
-
-    }
-
-    else {
-
-        if (myCategory == "collection") {
-
-            if (myEditeur == '') {
-
-                alert("Veuillez saisir l'éditeur en premier");
-
-            }
-
-            else {
-
-            mywindow=open("pickup.php?cat=" + myCategory + "&text=" + myText + "&ReturnDoc=" + myForm + "&ReturnElement=" + myElement + "&IdEditeur=" + myEditeur,'myname','scrollbars=yes,resizable=yes,width=350,height=270');
-
-            }
-
-        }
-
-        else {
-
-            mywindow=open('pickup.php?cat=' + myCategory + "&text=" + myText + "&ReturnDoc=" + myForm + "&ReturnElement=" + myElement,'myname','scrollbars=yes,resizable=yes,width=350,height=270');
-
-        }
-
-    }
-
-}
 
 
 
@@ -114,7 +80,7 @@ function urldest(){
 
         <a href="{URLEDITEDIT1}"><img src="{URLSITEIMAGE}edit.gif" width="18" height="13" border="0"></a>
 
-        <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="newWindow('auteur',document.form1.txtField1.value,'form1','txtField1',true)"><br>
+        <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="openPickup('auteur',document.form1.txtField1.value,'form1','txtField1',true)"><br>
 
         <input name="Submit1" type="submit" id="Submit1" value="Rafraichir">
 
@@ -130,7 +96,7 @@ function urldest(){
 
         <a href="{URLEDITEDIT2}"><img src="{URLSITEIMAGE}edit.gif" width="18" height="13" border="0"></a>
 
-        <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="newWindow('auteur',document.form2.txtField2.value,'form2','txtField2',true)"><br>
+        <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="openPickup('auteur',document.form2.txtField2.value,'form2','txtField2',true)"><br>
 
         <input name="Submit1" type="submit" id="Submit1" value="Rafraichir">
 

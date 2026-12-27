@@ -1,22 +1,5 @@
 <SCRIPT LANGAUGE="JavaScript"><!--
-function newWindow(myCategory,myText,myForm,myElement,isMandatory,myEditeur) {
-    if ((isMandatory == true) && (myText.length < 3)) {
-        alert('Veuillez saisir au moins 3 caractères');
-    }
-    else {
-        if (myCategory == "collection") {
-            if (myEditeur == '') {
-                alert("Veuillez saisir l'éditeur en premier");
-            }
-            else {
-            mywindow=open("pickup.php?cat=" + myCategory + "&text=" + myText + "&ReturnDoc=" + myForm + "&ReturnElement=" + myElement + "&IdEditeur=" + myEditeur,'myname','scrollbars=yes,resizable=yes,width=350,height=270');
-            }
-        }
-        else {
-            mywindow=open('pickup.php?cat=' + myCategory + "&text=" + myText + "&ReturnDoc=" + myForm + "&ReturnElement=" + myElement,'myname','scrollbars=yes,resizable=yes,width=350,height=270');
-        }
-    }
-}
+
 
 function refreshpage()
 {
@@ -46,7 +29,7 @@ if (document.forms['formRefresh'].elements['txtNewTitreId'].value == "")
                 <input name="txtNewTitreId" type="text" id="txtNewTitreId" value="{IDTOME2}" size="5">
             </div></td>
           <td width="246"> <input name="txtNewTitre" type="text" id="txtNewTitre" value="{TITRE2}" size="40"></td>
-          <td width="60"><img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="newWindow('album',document.formRefresh.txtNewTitre.value,'formRefresh','txtNewTitre',true)"></td>
+          <td width="60"><img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="openPickup('album',document.formRefresh.txtNewTitre.value,'formRefresh','txtNewTitre',true)"></td>
           <td width="145"><input type="submit" name="Refresh" value="Rafraichir">
           </tr>
       </table>

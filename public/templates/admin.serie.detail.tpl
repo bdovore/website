@@ -12,7 +12,7 @@
         <td width="60%"><input name="txtSerie" type="text" value="{SERIE}" style="width: 100%" class="{CHAMPFORMSTYLE_NEWFSERIE}" /></td>
         <td width="12%">
             <a href="{URLEDITSERIE}"><img src="{URLSITEIMAGE}edit.gif" width="18" height="13" border="0" /></a>
-            <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="newWindow('serie',document.myform.txtSerie.value,'myform','txtSerie',true)" />
+            <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="openPickup('serie',document.myform.txtSerie.value,'myform','txtSerie',true)" />
         </td>
         <td width="9%"><input name="txtTri" type="text" id="txtTri" value="{TRI}" size="1" maxlength="3" class="{CHAMPFORMSTYLE}" /></td>
     </tr>
@@ -24,7 +24,7 @@
         <td colspan="3">
             <input name="txtGenre" type="text" id="txtGenre" value="{GENRE}" size="35" class="{CHAMPFORMSTYLE}" />
             <a href="{URLEDITGENRE}"><img src="{URLSITEIMAGE}edit.gif" width="18" height="13" border="0" /></a>
-            <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="newWindow('genre',document.input_form.txtGenre.value,'input_form','txtGenre',false)" />
+            <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="openPickup('genre',document.input_form.txtGenre.value,'input_form','txtGenre',false)" />
         </td>
     </tr>
     <tr>

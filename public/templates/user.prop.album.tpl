@@ -1,19 +1,5 @@
 <script type="text/javascript"><!--
-function newWindow(myCategory,myText,myForm,myElement,isMandatory,myEditeur) {
-    if ((isMandatory == true) && (myText.length < 2)) {
-        alert('Veuillez saisir au moins 2 caractères');
-    }else {
-        if (myCategory == "collection") {
-            if (myEditeur == '') {
-                alert("Veuillez saisir l'éditeur en premier");
-            }else {
-                mywindow=open("{URLSITE}admin/pickup.php?cat=" + myCategory + "&text=" + myText + "&ReturnDoc=" + myForm + "&ReturnElement=" + myElement + "&IdEditeur=" + myEditeur,'myname','scrollbars=yes,resizable=yes,width=350,height=270');
-            }
-        }else {
-            mywindow=open('{URLSITE}admin/pickup.php?cat=' + myCategory + "&text=" + myText + "&ReturnDoc=" + myForm + "&ReturnElement=" + myElement,'myname','scrollbars=yes,resizable=yes,width=350,height=270');
-        }
-    }
-}
+
 //--></script>
 
 {MENUCOLL}
@@ -66,7 +52,7 @@ function newWindow(myCategory,myText,myForm,myElement,isMandatory,myEditeur) {
                         <td class="enonce_tr_form_public">Série<div class="petite_police">(ou one-shot)</div><input name="txtSerieId" id="txtSerieId" value="" type="hidden" /></td>
                         <td colspan="2">
                             <input name="txtSerie" id="txtSerie" value="{SERIE}" size="57%" class="flat" type="text" />
-                            <img src="{URLSITEIMAGE}site/loupe.gif" onclick="newWindow('serie',document.myform.txtSerie.value,'myform','txtSerie',true)" title="Tapez une partie du titre puis cliquez pour rechercher et valider la série" height="14" width="24" />
+                            <img src="{URLSITEIMAGE}site/loupe.gif" onclick="openPickup('serie',document.myform.txtSerie.value,'myform','txtSerie',true)" title="Tapez une partie du titre puis cliquez pour rechercher et valider la série" height="14" width="24" />
                         </td>
                         <td><span class="petite_police">Majuscules uniquement pour la 1ère lettre et pour les noms propres, sauf typographie particulière voulue par l'auteur (précisez-le dans le champ Résumé)</td>
                     </tr>
@@ -74,7 +60,7 @@ function newWindow(myCategory,myText,myForm,myElement,isMandatory,myEditeur) {
                         <td class="enonce_tr_form_public">Genre<input name="txtGenreId" id="txtGenreId" value="" type="hidden" /></td>
                         <td>
                             <input name="txtGenre" value="{GENRE}" size="23%" class="flat" type="text" />
-                            <img src="{URLSITEIMAGE}site/loupe.gif" onclick="newWindow('genre',document.myform.txtGenre.value,'myform','txtGenre',false)" height="14" width="24" />
+                            <img src="{URLSITEIMAGE}site/loupe.gif" onclick="openPickup('genre',document.myform.txtGenre.value,'myform','txtGenre',false)" height="14" width="24" />
                         </td>
                         <td colspan="2"><span class="petite_police">(La loupe vous donne ici accès à tous les genres disponibles)</span></td>
                     </tr>
@@ -157,28 +143,28 @@ function newWindow(myCategory,myText,myForm,myElement,isMandatory,myEditeur) {
                         <td width="14%" class="enonce_tr_form_public">Scenariste(s)</td>
                         <td width="0%"><input name="txtScenarId" value="" size="5" type="hidden" /></td>
                         <td width="28%"><input name="txtScenar" value="{SCENARISTE}" size="40" class="flat" type="text" /></td>
-                        <td width="10%"><img src="{URLSITEIMAGE}site/loupe.gif" onclick="newWindow('auteur',document.myform.txtScenar.value,'myform','txtScenar',true)" height="14" width="24" /></td>
+                        <td width="10%"><img src="{URLSITEIMAGE}site/loupe.gif" onclick="openPickup('auteur',document.myform.txtScenar.value,'myform','txtScenar',true)" height="14" width="24" /></td>
                         <td width="3%"><input name="txtScenarAltId" value="" size="5" type="hidden" /></td>
                         <td width="25%"><input name="txtScenarAlt" value="{SCENARISTEALT}" size="40" class="flat" type="text" /></td>
-                        <td width="17%"><img src="{URLSITEIMAGE}site/loupe.gif" onclick="newWindow('auteur',document.myform.txtScenarAlt.value,'myform','txtScenarAlt',true)" height="14" width="24" /></td>
+                        <td width="17%"><img src="{URLSITEIMAGE}site/loupe.gif" onclick="openPickup('auteur',document.myform.txtScenarAlt.value,'myform','txtScenarAlt',true)" height="14" width="24" /></td>
                     </tr>
                     <tr>
                       <td class="enonce_tr_form_public">Dessinateur(s)</td>
                       <td><input name="txtDessiId" value="" size="5" type="hidden" /></td>
                       <td><input name="txtDessi" value="{DESSINATEUR}" size="40" class="flat" type="text" /></td>
-                      <td><img src="{URLSITEIMAGE}site/loupe.gif" onclick="newWindow('auteur',document.myform.txtDessi.value,'myform','txtDessi',true)" height="14" width="24" /></td>
+                      <td><img src="{URLSITEIMAGE}site/loupe.gif" onclick="openPickup('auteur',document.myform.txtDessi.value,'myform','txtDessi',true)" height="14" width="24" /></td>
                       <td><input name="txtDessiAltId" value="" size="5" type="hidden" /></td>
                       <td><input name="txtDessiAlt" value="{DESSINATEURALT}" size="40" class="flat" type="text" /></td>
-                      <td><img src="{URLSITEIMAGE}site/loupe.gif" onclick="newWindow('auteur',document.myform.txtDessiAlt.value,'myform','txtDessiAlt',true)" height="14" width="24" /></td>
+                      <td><img src="{URLSITEIMAGE}site/loupe.gif" onclick="openPickup('auteur',document.myform.txtDessiAlt.value,'myform','txtDessiAlt',true)" height="14" width="24" /></td>
                     </tr>
                     <tr>
                         <td class="enonce_tr_form_public">Coloriste(s)<div class="petite_police">Indiquez si noir et blanc</div></td>
                         <td><input name="txtColorId" value="" size="5" type="hidden" /></td>
                         <td><input name="txtColor" value="{COLORISTE}" size="40" class="flat" type="text" /></td>
-                        <td><img src="{URLSITEIMAGE}site/loupe.gif" onclick="newWindow('auteur',document.myform.txtColor.value,'myform','txtColor',true)" height="14" width="24" /></td>
+                        <td><img src="{URLSITEIMAGE}site/loupe.gif" onclick="openPickup('auteur',document.myform.txtColor.value,'myform','txtColor',true)" height="14" width="24" /></td>
                         <td><input name="txtColoAltId" value="" size="5" type="hidden" /></td>
                         <td><input name="txtColoAlt" value="{COLORISTEALT}" size="40" class="flat" type="text" /></td>
-                        <td><img src="{URLSITEIMAGE}site/loupe.gif" onclick="newWindow('auteur',document.myform.txtColoAlt.value,'myform','txtColoAlt',true)" height="14" width="24" /></td>
+                        <td><img src="{URLSITEIMAGE}site/loupe.gif" onclick="openPickup('auteur',document.myform.txtColoAlt.value,'myform','txtColoAlt',true)" height="14" width="24" /></td>
                     </tr>
                 </table>
 
@@ -193,13 +179,13 @@ function newWindow(myCategory,myText,myForm,myElement,isMandatory,myEditeur) {
                     </tr>
                     <tr>
                         <td class="enonce_tr_form_public">Editeur<input name="txtEditeurId" value="" size="7" type="hidden" /></td>
-                        <td colspan="3"><input name="txtEditeur" value="{EDITEUR}" size="40" class="flat" type="text" /> <img src="{URLSITEIMAGE}site/loupe.gif" onclick="newWindow('editeur',document.myform.txtEditeur.value,'myform','txtEditeur',true)" height="14" width="24" /></td>
+                        <td colspan="3"><input name="txtEditeur" value="{EDITEUR}" size="40" class="flat" type="text" /> <img src="{URLSITEIMAGE}site/loupe.gif" onclick="openPickup('editeur',document.myform.txtEditeur.value,'myform','txtEditeur',true)" height="14" width="24" /></td>
                     </tr>
                     <tr>
                         <td class="enonce_tr_form_public">Collection<input name="txtCollecId" value="" size="7" type="hidden" /></td>
                         <td colspan="2">
                             <input name="txtCollec" value="{COLLECTION}" size="40" class="flat" type="text" />
-                            <img src="{URLSITEIMAGE}site/loupe.gif" onclick="newWindow('collection',document.myform.txtCollec.value,'myform','txtCollec',false,document.myform.txtEditeurId.value)" height="14" width="24" />
+                            <img src="{URLSITEIMAGE}site/loupe.gif" onclick="openPickup('collection',document.myform.txtCollec.value,'myform','txtCollec',false,document.myform.txtEditeurId.value)" height="14" width="24" />
                         </td>
                         <td><span class="petite_police">Une fois l'éditeur sélectionné, cliquez sur cette loupe pour voir les collections existantes</span></td>
                     </tr>

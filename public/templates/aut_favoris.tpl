@@ -1,22 +1,5 @@
 <SCRIPT LANGUAGE="JavaScript"><!--
-function newWindow(myCategory,myText,myForm,myElement,isMandatory,myEditeur) {
-    if ((isMandatory == true) && (myText.length < 3)) {
-        alert('Veuillez saisir au moins 3 caractères');
-    }
-    else {
-        if (myCategory == "collection") {
-            if (myEditeur == '') {
-                alert("Veuillez saisir l'éditeur en premier");
-            }
-            else {
-            mywindow=open("{URLSITE}admin/pickup.php?cat=" + myCategory + "&text=" + myText + "&ReturnDoc=" + myForm + "&ReturnElement=" + myElement + "&IdEditeur=" + myEditeur,'myname','scrollbars=yes,resizable=yes,width=350,height=270');
-            }
-        }
-        else {
-            mywindow=open('{URLSITE}admin/pickup.php?cat=' + myCategory + "&text=" + myText + "&ReturnDoc=" + myForm + "&ReturnElement=" + myElement,'myname','scrollbars=yes,resizable=yes,width=350,height=270');
-        }
-    }
-}
+
 //--></SCRIPT>
 {MENUCOLL}
 
@@ -30,7 +13,7 @@ function newWindow(myCategory,myText,myForm,myElement,isMandatory,myEditeur) {
           <tr>
             <td width="6%"><input name="txtAuteur{ID}Id" value="{IDAUTEUR}" size="5" type="text" class="flat"></td>
             <td width="26%"><input name="txtAuteur{ID}" value="{AUTEUR}" size="40" class="flat" type="text"></td>
-            <td width="68%"><img src="{URLSITEIMAGE}site/loupe.gif" onclick="newWindow('auteur',document.myform.txtAuteur{ID}.value,'myform','txtAuteur{ID}',true)" height="14" width="24"></td>
+            <td width="68%"><img src="{URLSITEIMAGE}site/loupe.gif" onclick="openPickup('auteur',document.myform.txtAuteur{ID}.value,'myform','txtAuteur{ID}',true)" height="14" width="24"></td>
           </tr>
           <!-- END DetailBlock -->
           <tr>

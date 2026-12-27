@@ -1,19 +1,5 @@
 <SCRIPT LANGUAGE="JavaScript"><!--
-function newWindow(myCategory,myText,myForm,myElement,isMandatory,myEditeur) {
-    if ((isMandatory == true) && (myText.length < 2)) {
-        alert('Veuillez saisir au moins 2 caractères');
-    }else {
-        if (myCategory == "collection") {
-            if (myEditeur == '') {
-                alert("Veuillez saisir l'éditeur en premier");
-            }else {
-                mywindow=open("{URLSITE}admin/pickup.php?cat=" + myCategory + "&text=" + myText + "&ReturnDoc=" + myForm + "&ReturnElement=" + myElement + "&IdEditeur=" + myEditeur,'myname','scrollbars=yes,resizable=yes,width=350,height=270');
-            }
-        }else {
-            mywindow=open('{URLSITE}admin/pickup.php?cat=' + myCategory + "&text=" + myText + "&ReturnDoc=" + myForm + "&ReturnElement=" + myElement,'myname','scrollbars=yes,resizable=yes,width=350,height=270');
-        }
-    }
-}
+
 //--></SCRIPT>
 
 <form action="{URLACTION}" method="post" enctype="multipart/form-data" name="myform" target="_self" id="myform">
@@ -51,7 +37,7 @@ function newWindow(myCategory,myText,myForm,myElement,isMandatory,myEditeur) {
                           <input name="txtSerieId" id="txtSerieId" value="" type="hidden">
                         </div></td>
                       <td width="317"> <input name="txtSerie" id="txtSerie" value="{SERIE}" size="50" class="flat" type="text"></td>
-                      <td><img src="{URLSITEIMAGE}site/loupe.gif" onclick="newWindow('serie',document.myform.txtSerie.value,'myform','txtSerie',true)" height="14" width="24"></td>
+                      <td><img src="{URLSITEIMAGE}site/loupe.gif" onclick="openPickup('serie',document.myform.txtSerie.value,'myform','txtSerie',true)" height="14" width="24"></td>
                       <td><!--DWLayoutEmptyCell-->&nbsp;</td>
                     </tr>
                     <tr bordercolor="#DAC1B3">
@@ -100,7 +86,7 @@ function newWindow(myCategory,myText,myForm,myElement,isMandatory,myEditeur) {
 
                       <td width="23%"> <input name="txtGenre" value="{GENRE}" size="30" class="flat" type="text"></td>
 
-                      <td width="54%"> <img src="{URLSITEIMAGE}site/loupe.gif" onclick="newWindow('genre',document.myform.txtGenre.value,'myform','txtGenre',false)" height="14" width="24"></td>
+                      <td width="54%"> <img src="{URLSITEIMAGE}site/loupe.gif" onclick="openPickup('genre',document.myform.txtGenre.value,'myform','txtGenre',false)" height="14" width="24"></td>
 
                       <td width="11%">&nbsp;</td>
 
@@ -124,13 +110,13 @@ function newWindow(myCategory,myText,myForm,myElement,isMandatory,myEditeur) {
 
                       <td width="28%"> <input name="txtScenar" value="{SCENARISTE}" size="40" class="flat" type="text"></td>
 
-                      <td width="10%"> <img src="{URLSITEIMAGE}site/loupe.gif" onclick="newWindow('auteur',document.myform.txtScenar.value,'myform','txtScenar',true)" height="14" width="24"></td>
+                      <td width="10%"> <img src="{URLSITEIMAGE}site/loupe.gif" onclick="openPickup('auteur',document.myform.txtScenar.value,'myform','txtScenar',true)" height="14" width="24"></td>
 
                       <td width="3%"><input name="txtScenarAltId" value="" size="5" type="hidden"></td>
 
                       <td width="25%"><input name="txtScenarAlt" value="{SCENARISTEALT}" size="40" class="flat" type="text"></td>
 
-                      <td width="17%"><img src="{URLSITEIMAGE}site/loupe.gif" onclick="newWindow('auteur',document.myform.txtScenarAlt.value,'myform','txtScenarAlt',true)" height="14" width="24">
+                      <td width="17%"><img src="{URLSITEIMAGE}site/loupe.gif" onclick="openPickup('auteur',document.myform.txtScenarAlt.value,'myform','txtScenarAlt',true)" height="14" width="24">
 
                       </td>
 
@@ -144,13 +130,13 @@ function newWindow(myCategory,myText,myForm,myElement,isMandatory,myEditeur) {
 
                       <td bordercolor="#DAC1B3"> <input name="txtDessi" value="{DESSINATEUR}" size="40" class="flat" type="text"></td>
 
-                      <td bordercolor="#DAC1B3"> <img src="{URLSITEIMAGE}site/loupe.gif" onclick="newWindow('auteur',document.myform.txtDessi.value,'myform','txtDessi',true)" height="14" width="24"></td>
+                      <td bordercolor="#DAC1B3"> <img src="{URLSITEIMAGE}site/loupe.gif" onclick="openPickup('auteur',document.myform.txtDessi.value,'myform','txtDessi',true)" height="14" width="24"></td>
 
                       <td bordercolor="#DAC1B3"><input name="txtDessiAltId" value="" size="5" type="hidden" /></td>
 
                       <td bordercolor="#DAC1B3"><input name="txtDessiAlt" value="{DESSINATEURALT}" size="40" class="flat" type="text" /></td>
 
-                      <td bordercolor="#DAC1B3"><img src="{URLSITEIMAGE}site/loupe.gif" onclick="newWindow('auteur',document.myform.txtDessiAlt.value,'myform','txtDessiAlt',true)" height="14" width="24" /></td>
+                      <td bordercolor="#DAC1B3"><img src="{URLSITEIMAGE}site/loupe.gif" onclick="openPickup('auteur',document.myform.txtDessiAlt.value,'myform','txtDessiAlt',true)" height="14" width="24" /></td>
 
                     </tr>
 
@@ -158,10 +144,10 @@ function newWindow(myCategory,myText,myForm,myElement,isMandatory,myEditeur) {
                         <td bordercolor="#DAC1B3" class="label"><font color="#990000" size="-1"><strong>Coloriste(s)</strong></font></td>
                         <td><input name="txtColorId" value="" size="5" type="hidden" /></td>
                         <td><input name="txtColor" value="{COLORISTE}" size="40" class="flat" type="text" /></td>
-                        <td><img src="{URLSITEIMAGE}site/loupe.gif" onclick="newWindow('auteur',document.myform.txtColor.value,'myform','txtColor',true)" height="14" width="24" /></td>
+                        <td><img src="{URLSITEIMAGE}site/loupe.gif" onclick="openPickup('auteur',document.myform.txtColor.value,'myform','txtColor',true)" height="14" width="24" /></td>
                         <td bordercolor="#DAC1B3"><input name="txtColoAltId" value="" size="5" type="hidden" /></td>
                         <td bordercolor="#DAC1B3"><input name="txtColoAlt" value="{DESSINATEURALT}" size="40" class="flat" type="text" /></td>
-                        <td bordercolor="#DAC1B3"><img src="{URLSITEIMAGE}site/loupe.gif" onclick="newWindow('auteur',document.myform.txtColoAlt.value,'myform','txtColoAlt',true)" height="14" width="24"></td>
+                        <td bordercolor="#DAC1B3"><img src="{URLSITEIMAGE}site/loupe.gif" onclick="openPickup('auteur',document.myform.txtColoAlt.value,'myform','txtColoAlt',true)" height="14" width="24"></td>
                     </tr>
 
                     <tr bordercolor="#DAC1B3">
@@ -192,7 +178,7 @@ function newWindow(myCategory,myText,myForm,myElement,isMandatory,myEditeur) {
 
                       <td width="28%" bordercolor="#DAC1B3"> <input name="txtEditeur" value="{EDITEUR}" size="40" class="flat" type="text"></td>
 
-                      <td width="39%" bordercolor="#DAC1B3"> <img src="{URLSITEIMAGE}site/loupe.gif" onclick="newWindow('editeur',document.myform.txtEditeur.value,'myform','txtEditeur',true)" height="14" width="24"></td>
+                      <td width="39%" bordercolor="#DAC1B3"> <img src="{URLSITEIMAGE}site/loupe.gif" onclick="openPickup('editeur',document.myform.txtEditeur.value,'myform','txtEditeur',true)" height="14" width="24"></td>
 
                       <td width="17%" bordercolor="#DAC1B3">&nbsp;</td>
 
@@ -206,7 +192,7 @@ function newWindow(myCategory,myText,myForm,myElement,isMandatory,myEditeur) {
 
                       <td bordercolor="#DAC1B3"> <input name="txtCollec" value="{COLLECTION}" size="40" class="flat" type="text"></td>
 
-                      <td bordercolor="#DAC1B3"> <img src="{URLSITEIMAGE}site/loupe.gif" onclick="newWindow('collection',document.myform.txtCollec.value,'myform','txtCollec',false,document.myform.txtEditeurId.value)" height="14" width="24"></td>
+                      <td bordercolor="#DAC1B3"> <img src="{URLSITEIMAGE}site/loupe.gif" onclick="openPickup('collection',document.myform.txtCollec.value,'myform','txtCollec',false,document.myform.txtEditeurId.value)" height="14" width="24"></td>
 
                       <td bordercolor="#DAC1B3">&nbsp;</td>
 

@@ -5,24 +5,7 @@
 <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 </head>
 <script type="text/javascript">
-function newWindow(myCategory,myText,myForm,myElement,isMandatory,myEditeur) {
-    if ((isMandatory == true) && (myText.length < 3)) {
-        alert('Veuillez saisir au moins 3 caractères');
-    }
-    else {
-        if (myCategory == "collection") {
-            if (myEditeur == '') {
-                alert("Veuillez saisir l'éditeur en premier");
-            }
-            else {
-            mywindow=open("pickup.php?cat=" + myCategory + "&text=" + myText + "&ReturnDoc=" + myForm + "&ReturnElement=" + myElement + "&IdEditeur=" + myEditeur,'myname','scrollbars=yes,resizable=yes,width=350,height=270');
-            }
-        }
-        else {
-            mywindow=open('pickup.php?cat=' + myCategory + "&text=" + myText + "&ReturnDoc=" + myForm + "&ReturnElement=" + myElement,'myname','scrollbars=yes,resizable=yes,width=350,height=270');
-        }
-    }
-}
+
 
 function valider(){
   // si la valeur du champ prenom est non vide
@@ -54,7 +37,7 @@ function valider(){
             <td height="28">Editeur</td>
             <td> <input name="txtEditeurId" type="text" id="txtEditeurId" value="{IDEDITEUR}" size="2">
               <input name="txtEditeur" type="text" id="txtEditeur" value="{EDITEUR}" size="35">
-              <a href="{URLEDITEDIT}"><img src="{URLSITEIMAGE}edit.gif" width="18" height="13" border="0"></a> <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="newWindow('editeur',document.input_form.txtEditeur.value,'input_form','txtEditeur',true)"></td>
+              <a href="{URLEDITEDIT}"><img src="{URLSITEIMAGE}edit.gif" width="18" height="13" border="0"></a> <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="openPickup('editeur',document.input_form.txtEditeur.value,'input_form','txtEditeur',true)"></td>
           </tr>
           <tr bordercolor="#FFFFCC">
             <td colspan="2"> <input type="submit" name="Submit" value="{ACTIONNAME}"></td>

@@ -1,0 +1,23 @@
+<div class="cadre1">
+    <h1>Utilisateurs possédant l’édition</h1>
+    <form method="get" action="<?php echo BDO_URL; ?>admin/viewuseredition">
+        <label for="id_edition">ID de l’édition</label>
+        <input type="text" name="id_edition" id="id_edition" value="<?php echo $view->IDEDITION ?: ''; ?>" />
+        <input type="submit" value="Voir les utilisateurs" />
+    </form>
+
+    <?php if ($view->IDEDITION > 0) { ?>
+    <p><a href="<?php echo $view->URLEDITION; ?>">Retour à la fiche édition</a></p>
+    <p><?php echo intval($view->total); ?> utilisateur(s). Recherche limitée à <?php echo intval($view->limit); ?> utilisateurs.</p>
+    <table class="tableaux_admin">
+        <tr><th>Utilisateur</th><th>Email</th><th>Date d’ajout</th></tr>
+        <?php foreach ($view->users as $user) { ?>
+        <tr>
+            <td><?php echo echapper($user->username ?? ''); ?></td>
+            <td><?php echo echapper($user->email ?? ''); ?></td>
+            <td><?php echo echapper($user->date_ajout ?? ''); ?></td>
+        </tr>
+        <?php } ?>
+    </table>
+    <?php } ?>
+</div>

@@ -1,19 +1,5 @@
 <SCRIPT type="text/javascript"><!--
-function newWindow(myCategory,myText,myForm,myElement,isMandatory,myEditeur) {
-    if ((isMandatory == true) && (myText.length < 2)) {
-        alert('Veuillez saisir au moins 2 caractères');
-    }else {
-        if (myCategory == "collection") {
-            if (myEditeur == '') {
-                alert("Veuillez saisir l'éditeur en premier");
-            }else {
-                mywindow=open("pickup.php?cat=" + myCategory + "&text=" + myText + "&ReturnDoc=" + myForm + "&ReturnElement=" + myElement + "&IdEditeur=" + myEditeur,'myname','scrollbars=yes,resizable=yes,width=350,height=270');
-            }
-        }else {
-            mywindow=open('pickup.php?cat=' + myCategory + "&text=" + myText + "&ReturnDoc=" + myForm + "&ReturnElement=" + myElement,'myname','scrollbars=yes,resizable=yes,width=350,height=270');
-        }
-    }
-}
+
 function verifFieldNull(myField) {
     if(myField == "0") {
         alert('Veuillez attribuer une série à l\'album rogntudju !');
@@ -95,7 +81,7 @@ function verifAddExisting(myIdTome,myAction) {
                                 <input name="txtSerie" type="text" id="txtSerie3" value="{SERIE}" size="40" class="{CLSERIE}" /> {LIENEDITSERIE}
                             </td>
                             <td>
-                                <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="newWindow('serie',document.myform.txtSerie.value,'myform','txtSerie',true)" />
+                                <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="openPickup('serie',document.myform.txtSerie.value,'myform','txtSerie',true)" />
                             </td>
                         </tr>
                         <tr>
@@ -114,7 +100,7 @@ function verifAddExisting(myIdTome,myAction) {
                                 <input name="txtGenre" type="text" value="{GENRE}" size="30"class="{CLGENRE}" />
                             </td>
                             <td width="6%">
-                                <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="newWindow('genre',document.myform.txtGenre.value,'myform','txtGenre',false)" />
+                                <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="openPickup('genre',document.myform.txtGenre.value,'myform','txtGenre',false)" />
                             </td>
                         </tr>
                         <tr>
@@ -136,7 +122,7 @@ function verifAddExisting(myIdTome,myAction) {
                                 <input name="txtScenar" type="text" value="{SCENARISTE}" size="33"class="{CLSCENARISTE}" />
                             </td>
                             <td width="13%">
-                                <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="newWindow('auteur',document.myform.txtScenar.value,'myform','txtScenar',true)" />
+                                <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="openPickup('auteur',document.myform.txtScenar.value,'myform','txtScenar',true)" />
                             </td>
                         </tr>
                         <tr>
@@ -155,7 +141,7 @@ function verifAddExisting(myIdTome,myAction) {
                                 <input name="txtScenarAlt" type="text" value="{SCENARISTEALT}" size="33"class="{CLSCENARISTEALT}" />
                             </td>
                             <td width="13%">
-                                <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="newWindow('auteur',document.myform.txtScenarAlt.value,'myform','txtScenarAlt',true)" />
+                                <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="openPickup('auteur',document.myform.txtScenarAlt.value,'myform','txtScenarAlt',true)" />
                             </td>
                         </tr>
                         <tr>
@@ -167,7 +153,7 @@ function verifAddExisting(myIdTome,myAction) {
                             <td class="label">Dessinateur</td>
                             <td> <input name="txtDessiId" type="text" value="{IDDESS}" size="4" class="{CLIDDESS}"></td>
                             <td> <input name="txtDessi" type="text" value="{DESSINATEUR}" size="33" class="{CLDESSINATEUR}"></td>
-                            <td> <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="newWindow('auteur',document.myform.txtDessi.value,'myform','txtDessi',true)"></td>
+                            <td> <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="openPickup('auteur',document.myform.txtDessi.value,'myform','txtDessi',true)"></td>
                         </tr>
                         <tr>
                             <td colspan="2">&nbsp;</td>
@@ -178,7 +164,7 @@ function verifAddExisting(myIdTome,myAction) {
                             <td class="label">Dessinateur #2</td>
                             <td> <input name="txtDessiAltId" type="text" value="{IDDESSALT}" size="4" class="{CLIDDESSALT}"></td>
                             <td> <input name="txtDessiAlt" type="text" value="{DESSINATEURALT}" size="33" class="{CLDESSINATEURALT}"></td>
-                            <td> <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="newWindow('auteur',document.myform.txtDessiAlt.value,'myform','txtDessiAlt',true)"></td>
+                            <td> <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="openPickup('auteur',document.myform.txtDessiAlt.value,'myform','txtDessiAlt',true)"></td>
                         </tr>
                         <tr>
                             <td colspan="2">&nbsp;</td>
@@ -189,7 +175,7 @@ function verifAddExisting(myIdTome,myAction) {
                             <td class="label">Coloriste</td>
                             <td> <input name="txtColorId" type="text" value="{IDCOLOR}" size="4" class="{CLIDCOLOR}"></td>
                             <td> <input name="txtColor" type="text" value="{COLORISTE}" size="33" class="{CLCOLORISTE}"></td>
-                            <td> <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="newWindow('auteur',document.myform.txtColor.value,'myform','txtColor',true)"></td>
+                            <td> <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="openPickup('auteur',document.myform.txtColor.value,'myform','txtColor',true)"></td>
                         </tr>
                         <tr>
                             <td colspan="2">&nbsp;</td>
@@ -200,7 +186,7 @@ function verifAddExisting(myIdTome,myAction) {
                             <td class="label">Coloriste #2</td>
                             <td> <input name="txtColorAltId" type="text" value="{IDCOLORALT}" size="4" class="{CLIDCOLORALT}"></td>
                             <td> <input name="txtColorAlt" type="text" value="{COLORISTEALT}" size="33" class="{CLCOLORISTEALT}"></td>
-                            <td> <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="newWindow('auteur',document.myform.txtColorAlt.value,'myform','txtColorAlt',true)"></td>
+                            <td> <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="openPickup('auteur',document.myform.txtColorAlt.value,'myform','txtColorAlt',true)"></td>
                         </tr>
                         <tr>
                             <td colspan="2">&nbsp;</td>
@@ -214,7 +200,7 @@ function verifAddExisting(myIdTome,myAction) {
                             <td width="16%" class="label">Editeur</td>
                             <td width="12%" align="center"><input name="txtEditeurId" type="text" value="{IDEDIT}" size="3" class="{CLIDEDIT}" /></td>
                             <td width="58%"><input name="txtEditeur" type="text" value="{EDITEUR}" size="33"class="{CLEDITEUR}" /></td>
-                            <td width="14%"><img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="newWindow('editeur',document.myform.txtEditeur.value,'myform','txtEditeur',true)"></td>
+                            <td width="14%"><img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="openPickup('editeur',document.myform.txtEditeur.value,'myform','txtEditeur',true)"></td>
                         </tr>
                         <tr>
                             <td colspan="2">&nbsp;</td>
@@ -225,7 +211,7 @@ function verifAddExisting(myIdTome,myAction) {
                             <td class="label">Collection</td>
                             <td align="center"><input name="txtCollecId" type="text" value="{IDCOLLEC}" size="3" class="{CLIDCOLLEC}" /></td>
                             <td><input name="txtCollec" type="text" value="{COLLECTION}" size="33" class="{CLCOLLECTION}" /></td>
-                            <td><img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="newWindow('collection',document.myform.txtCollec.value,'myform','txtCollec',false,document.myform.txtEditeurId.value)"></td>
+                            <td><img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="openPickup('collection',document.myform.txtCollec.value,'myform','txtCollec',false,document.myform.txtEditeurId.value)"></td>
                         </tr>
                         <tr>
                             <td colspan="2">&nbsp;</td>
@@ -289,7 +275,7 @@ function verifAddExisting(myIdTome,myAction) {
                                 </div>
                             </td>
                             <td width="62%"><input name="txtExistingTome" type="text" id="txtExistingTome" value="" size="40" /></td>
-                            <td width="11%"><img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="newWindow('album',document.myform.txtExistingTome.value,'myform','txtExistingTome',true)"></td>
+                            <td width="11%"><img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="openPickup('album',document.myform.txtExistingTome.value,'myform','txtExistingTome',true)"></td>
                         </tr>
                     </table>
                     <div align="center">
@@ -417,7 +403,7 @@ function verifAddExisting(myIdTome,myAction) {
                                         <input name="PropAction" type="hidden" id="PropAction" value="{PROPACTION}" />
                                         <input name="txtFutAlbId" type="text" id="txtFutAlbId" size="5" />
                                         <input name="txtFutAlb" type="text" id="txtFutAlb" size="23" />
-                                        <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="newWindow('album',document.subform.txtFutAlb.value,'subform','txtFutAlb',true)">
+                                        <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="openPickup('album',document.subform.txtFutAlb.value,'subform','txtFutAlb',true)">
                                     </p>
                                     <p>
                                         <input name="txtFutButton" value="Valider" type="submit" />

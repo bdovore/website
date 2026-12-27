@@ -1,22 +1,5 @@
 <SCRIPT LANGUAGE="JavaScript"><!--
-function newWindow(myCategory,myText,myForm,myElement,isMandatory,myEditeur) {
-    if ((isMandatory == true) && (myText.length < 3)) {
-        alert('Veuillez saisir au moins 3 caractères');
-    }
-    else {
-        if (myCategory == "collection") {
-            if (myEditeur == '') {
-                alert("Veuillez saisir l'éditeur en premier");
-            }
-            else {
-            mywindow=open("pickup.php?cat=" + myCategory + "&text=" + myText + "&ReturnDoc=" + myForm + "&ReturnElement=" + myElement + "&IdEditeur=" + myEditeur,'myname','scrollbars=yes,resizable=yes,width=350,height=270');
-            }
-        }
-        else {
-            mywindow=open('pickup.php?cat=' + myCategory + "&text=" + myText + "&ReturnDoc=" + myForm + "&ReturnElement=" + myElement,'myname','scrollbars=yes,resizable=yes,width=350,height=270');
-        }
-    }
-}
+
 //--></SCRIPT>
 <table width="100%" border="1" cellpadding="10" cellspacing="10" bordercolor="#333333">
   <tr>
@@ -33,7 +16,7 @@ function newWindow(myCategory,myText,myForm,myElement,isMandatory,myEditeur) {
                 <input name="txtNewSerieId" type="text" id="txtNewSerieID" value="{SERIEID}" size="5">
             </div></td>
           <td width="246"> <input name="txtNewSerie" type="text" id="txtNewSerie" value="{SERIE}" size="40"></td>
-          <td width="60"><img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="newWindow('serie',document.myform.txtNewSerie.value,'myform','txtNewSerie',true)"></td>
+          <td width="60"><img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="openPickup('serie',document.myform.txtNewSerie.value,'myform','txtNewSerie',true)"></td>
           </tr>
       </table>
 

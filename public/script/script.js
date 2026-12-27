@@ -1,20 +1,20 @@
-//==================================================
-// pop-up loupe
-//==================================================
-function newWindow(myCategory,myText,myForm,myElement,isMandatory,myEditeur) {
+function openPickup(myCategory, myText, myForm, myElement, isMandatory, myEditeur) {
     if ((isMandatory == true) && (myText.length < 2)) {
         alert('Veuillez saisir au moins 2 caractères');
-    }else {
-        if (myCategory == "collection") {
-            if (myEditeur == '') {
-                alert("Veuillez saisir l'éditeur en premier");
-            }else {
-                mywindow=open("../admin/pickup.php?cat=" + myCategory + "&text=" + myText + "&ReturnDoc=" + myForm + "&ReturnElement=" + myElement + "&IdEditeur=" + myEditeur,"myname","scrollbars=yes,resizable=yes,width=350,height=270");
-            }
-        }else {
-            mywindow=open("../admin/pickup.php?cat=" + myCategory + "&text=" + myText + "&ReturnDoc=" + myForm + "&ReturnElement=" + myElement,"myname","scrollbars=yes,resizable=yes,width=350,height=270");
-        }
+        return;
     }
+    if (myCategory == "collection" && myEditeur == '') {
+        alert("Veuillez saisir l'éditeur en premier");
+        return;
+    }
+    var params = "cat=" + encodeURIComponent(myCategory)
+        + "&text=" + encodeURIComponent(myText)
+        + "&ReturnDoc=" + encodeURIComponent(myForm)
+        + "&ReturnElement=" + encodeURIComponent(myElement);
+    if (myCategory == "collection") {
+        params += "&IdEditeur=" + encodeURIComponent(myEditeur);
+    }
+    open("../admin/pickup?" + params, "myname", "scrollbars=yes,resizable=yes,width=350,height=270");
 }
 
 function isValidDate(date) {

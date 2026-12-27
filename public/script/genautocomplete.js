@@ -13,12 +13,14 @@ function addAutocomplete (idInput, idSpan, idHiddenField, url, min){
     minLength: min,
     source: function( request, response ) {
         var term = request.term;
-        if ( term in cache ) {
-        response( cache[ term ] );
+        var requestUrl = typeof url === "function" ? url() : url;
+        var cacheKey = requestUrl + "|" + term;
+        if ( cacheKey in cache ) {
+        response( cache[ cacheKey ] );
         return;
         }
-        $.getJSON( url, request, function( data, status, xhr ) {
-        cache[ term ] = data;
+        $.getJSON( requestUrl, request, function( data, status, xhr ) {
+        cache[ cacheKey ] = data;
         response( data );
         });
     },

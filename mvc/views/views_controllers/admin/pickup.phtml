@@ -1,0 +1,62 @@
+<div class="cadre1">
+    <h1>Rechercher dans le catalogue</h1>
+    <form id="pickup-form">
+        <label for="pickup-text">Recherche</label>
+        <input type="text" id="pickup-text" value="<?php echo echapper($view->PICKUP_TEXT); ?>" autocomplete="off" />
+        <input type="submit" value="Rechercher" />
+    </form>
+    <div id="pickup-results"></div>
+</div>
+<script>
+var pickupJsonUrl = <?php echo json_encode($view->PICKUP_JSON_URL, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+var pickupReturnDoc = <?php echo json_encode($view->RETURN_DOC, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+var pickupReturnElement = <?php echo json_encode($view->RETURN_ELEMENT, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+
+function pickupChangeSource(title, id) {
+    if (!window.opener || window.opener.closed) {
+        return;
+    }
+    var form = window.opener.document.forms[pickupReturnDoc];
+    if (!form || !form.elements[pickupReturnElement]) {
+        return;
+    }
+    form.elements[pickupReturnElement].value = title;
+    if (form.elements[pickupReturnElement + "Id"]) {
+        form.elements[pickupReturnElement + "Id"].value = id;
+    }
+    window.close();
+}
+
+function pickupRenderResults(items) {
+    var results = $("#pickup-results").empty();
+    $.each(items, function(index, item) {
+        $("<a>", {
+            href: "#",
+            text: item.id + " - " + item.label
+        }).on("click", function(event) {
+            event.preventDefault();
+            pickupChangeSource(item.label, item.id);
+        }).appendTo(results);
+        $("<br>").appendTo(results);
+    });
+}
+
+function pickupSearch() {
+    var term = $("#pickup-text").val();
+    if (term.length < 2) {
+        $("#pickup-results").text("Veuillez saisir au moins 2 caractères");
+        return;
+    }
+    $.getJSON(pickupJsonUrl, {term: term}, pickupRenderResults);
+}
+
+$(document).ready(function() {
+    $("#pickup-form").on("submit", function(event) {
+        event.preventDefault();
+        pickupSearch();
+    });
+    if ($("#pickup-text").val().length >= 2) {
+        pickupSearch();
+    }
+});
+</script>

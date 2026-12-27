@@ -1,22 +1,5 @@
 <script type="text/javascript">
-function newWindow(myCategory,myText,myForm,myElement,isMandatory,myEditeur) {
-    if ((isMandatory == true) && (myText.length < 3)) {
-        alert('Veuillez saisir au moins 3 caractères');
-    }
-    else {
-        if (myCategory == "collection") {
-            if (myEditeur == '') {
-                alert("Veuillez saisir l'éditeur en premier");
-            }
-            else {
-            mywindow=open("pickup.php?cat=" + myCategory + "&text=" + myText + "&ReturnDoc=" + myForm + "&ReturnElement=" + myElement + "&IdEditeur=" + myEditeur,'myname','scrollbars=yes,resizable=yes,width=350,height=270');
-            }
-        }
-        else {
-            mywindow=open('pickup.php?cat=' + myCategory + "&text=" + myText + "&ReturnDoc=" + myForm + "&ReturnElement=" + myElement,'myname','scrollbars=yes,resizable=yes,width=350,height=270');
-        }
-    }
-}
+
 
 function valider(){
   // si la valeur du champ prenom est non vide
@@ -56,7 +39,7 @@ function urldest(){
         <input name="txtField1Id" type="text" id="txtField1Id" value="{GENREID1}" size="5">
         <input name="txtField1" type="text" id="txtField1" value="{GENRE1}" size="40">
         <a href="{URLEDITEDIT1}"><img src="{URLSITEIMAGE}edit.gif" width="18" height="13" border="0"></a>
-        <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="newWindow('genre',document.form1.txtField1.value,'form1','txtField1',false)"><br>
+        <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="openPickup('genre',document.form1.txtField1.value,'form1','txtField1',false)"><br>
         <input name="Submit1" type="submit" id="Submit1" value="Rafraichir">
       </form></td>
     <td width="50%"> <p><strong>GENRE A GARDER</strong></p>
@@ -64,7 +47,7 @@ function urldest(){
         <input name="txtField2Id" type="text" id="txtField2Id" value="{GENREID2}" size="5">
         <input name="txtField2" type="text" id="txtField2" value="{GENRE2}" size="40">
         <a href="{URLEDITEDIT2}"><img src="{URLSITEIMAGE}edit.gif" width="18" height="13" border="0"></a>
-        <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="newWindow('genre',document.form2.txtField2.value,'form2','txtField2',false)"><br>
+        <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="openPickup('genre',document.form2.txtField2.value,'form2','txtField2',false)"><br>
         <input name="Submit1" type="submit" id="Submit1" value="Rafraichir">
       </form></td>
   </tr>
