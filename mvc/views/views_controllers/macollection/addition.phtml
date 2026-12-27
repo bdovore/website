@@ -1,4 +1,6 @@
 <link href="<?php echo BDO_URL; ?>style/addition.css" rel="stylesheet" type="text/css">
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<script src="<?php echo BDO_URL; ?>script/bdochart.js"></script>
 <script>
 $(document).ready(function() {
     $(".fancybox2")
@@ -58,8 +60,8 @@ $ficheAlbum = $view->getHelper('ficheAlbum');
 
 
 
-    <!--        <div class="addFreeBlock"> <img src="<?php echo BDO_URL."graphs/rep_cout_annee.php?info=$view->info";?>" class="addImg"> </div>-->
-        <div class="addFreeBlock" style="width:602px;height:300px"> <img src="<?php echo BDO_URL."graphs/rep_cout_annee.php?info=$view->info";?>" class="addImg">
+        <div class="addFreeBlock" style="width:602px;height:300px">
+        <div id="chart-cout-annee"></div>
         <div align="center">
         Sélectionner l'information à afficher
         <input name="annee" type="hidden" value="<?php echo $view->annee;?>">
@@ -116,12 +118,23 @@ $ficheAlbum = $view->getHelper('ficheAlbum');
               <!-- END MonthBlock -->
             </table>
 
-          <div class="addFreeBlock"> <img src="<?php echo BDO_URL."graphs/rep_cout_mois.php?annee=$view->annee&info=$view->info";?>" class="addImg"> </div>
+          <div class="addFreeBlock"><div id="chart-cout-mois"></div></div>
     <hr class="addSep">
     </div>
 
 </form>
-
-
-
-
+<script>
+$(document).ready(function() {
+    const additionInfo = <?php echo intval($view->info); ?>;
+    const additionSeries = additionInfo === 0
+        ? [{key: "cost", label: "Coût", color: "#8F1204"}]
+        : [
+            {key: "purchases", label: "Achats", color: "#8F1204"},
+            {key: "gifts", label: "Cadeaux", color: "#4682B4"}
+        ];
+    const additionAnnees = <?php echo json_encode($view->chartAnnees, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+    const additionMois = <?php echo json_encode($view->chartMois, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+    groupedVbarchart("chart-cout-annee", {top: 60, right: 20, bottom: 70, left: 50}, additionAnnees, d => d.label, additionSeries, "Répartition annuelle");
+    groupedVbarchart("chart-cout-mois", {top: 60, right: 20, bottom: 70, left: 50}, additionMois, d => d.label, additionSeries, "Répartition mensuelle");
+});
+</script>

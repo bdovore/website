@@ -940,15 +940,22 @@ class Macollection extends Bdo_Controller {
         if (User::minAccesslevel(2)) {
 
             $user_id = intval($_SESSION["userConnect"]->user_id);
-            $annee = getVal("annee",'');
-            $mois = getVal("mois",'');
-            $info = getVal("info",'');
+            $anneeValue = getVal("annee", '');
+            $moisValue = getVal("mois", '');
+            $infoValue = getVal("info", '');
+            $annee = is_scalar($anneeValue) && $anneeValue !== '' ? intval($anneeValue) : 0;
+            $mois = is_scalar($moisValue) && $moisValue !== '' ? intval($moisValue) : 0;
+            $info = $infoValue === '' ? 1 : (is_scalar($infoValue) ? intval($infoValue) : 1);
 
-            if ($annee=='') {
-                $annee=date("Y");        
+            if ($annee <= 0) {
+                $annee = intval(date("Y"));
             }
-            if ($mois=='') {$mois=date("n");}
-            if ($info=='') {$info=1;}
+            if ($mois < 1 || $mois > 12) {
+                $mois = intval(date("n"));
+            }
+            if (!in_array($info, array(0, 1), true)) {
+                $info = 1;
+            }
 
 
             // Valeurs d'option
@@ -986,7 +993,13 @@ class Macollection extends Bdo_Controller {
                                 2 => 0 );
             $prixretenu = array();
             $depense = array();
-            $nbalbums = array();     
+            $nbalbums = array();
+            $achats = array();
+            $cadeaux = array();
+            $years = array();
+            $depenseMois = array();
+            $achatsMois = array();
+            $cadeauxMois = array();
             foreach ($dbs_album->a_dataQuery as $album)
             {
                 /*
@@ -1038,29 +1051,78 @@ class Macollection extends Bdo_Controller {
                             $prix_retenu = $defval[2];
                     }
 
-                    // stocke les mini et les maxi
-                    $year =$album->annee_achat;
+                    $year = intval($album->annee_achat);
+                    $month = intval($album->mois_achat);
                     if (isset($depense[$year])) {
                         $depense[$year] += $prix_retenu;
                     } else {
                         $depense[$year] = $prix_retenu;
                     }
-                    
+
                     if (isset($nbalbums[$year])) {
                         $nbalbums[$year]++;
                     } else {
                          $nbalbums[$year] =  1;
                     }
 
-                    // stocke le détail par mois
-                    $month = $album->mois_achat;
+                    if ($year > 0) {
+                        $years[$year] = true;
+                        if (!isset($achats[$year])) {
+                            $achats[$year] = 0;
+                            $cadeaux[$year] = 0;
+                        }
+                        if ($album->FLG_CADEAU === 'O') {
+                            $cadeaux[$year]++;
+                        } else {
+                            $achats[$year]++;
+                        }
 
-                    if (($year == $annee) & ($month == $mois))
+                        if ($year === $annee && $month >= 1 && $month <= 12) {
+                            if (!isset($depenseMois[$month])) {
+                                $depenseMois[$month] = 0;
+                                $achatsMois[$month] = 0;
+                                $cadeauxMois[$month] = 0;
+                            }
+                            $depenseMois[$month] += $prix_retenu;
+                            if ($album->FLG_CADEAU === 'O') {
+                                $cadeauxMois[$month]++;
+                            } else {
+                                $achatsMois[$month]++;
+                            }
+                        }
+                    }
+
+                    if ($year === $annee && $month === $mois)
                     {
                             $a_album [] = $album;
                             $prixretenu[$count] = $prix_retenu;
                             $count++;
                     }
+            }
+
+            $chartAnnees = array();
+            if ($years) {
+                $minYear = min(array_keys($years));
+                $maxYear = max(array_keys($years));
+                for ($year = $minYear; $year <= $maxYear; $year++) {
+                    $chartAnnees[] = array(
+                        'label' => (string) $year,
+                        'cost' => round(floatval($depense[$year] ?? 0), 2),
+                        'purchases' => intval($achats[$year] ?? 0),
+                        'gifts' => intval($cadeaux[$year] ?? 0)
+                    );
+                }
+            }
+            $monthLabels = array('Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc');
+            $chartMois = array();
+            foreach ($monthLabels as $index => $label) {
+                $month = $index + 1;
+                $chartMois[] = array(
+                    'label' => $label,
+                    'cost' => round(floatval($depenseMois[$month] ?? 0), 2),
+                    'purchases' => intval($achatsMois[$month] ?? 0),
+                    'gifts' => intval($cadeauxMois[$month] ?? 0)
+                );
             }
 
             $this->view->set_var(array(
@@ -1071,6 +1133,8 @@ class Macollection extends Bdo_Controller {
                 "annee" => $annee,
                 "mois" => $mois,
                 "prixretenu" => $prixretenu,
+                "chartAnnees" => $chartAnnees,
+                "chartMois" => $chartMois,
                 "PAGETITLE" => "L'addition"
             ));
 
