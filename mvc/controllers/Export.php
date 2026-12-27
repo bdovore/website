@@ -149,7 +149,7 @@ class Export extends Bdo_Controller {
                         foreach ($entete as $key => $element) {
                             $a_line = array();
                             if (in_array($key, $sel_field)) {
-                                $dataTitle[] = utf8_encode($element);
+                                $dataTitle[] = mb_convert_encoding($element, 'UTF-8', 'ISO-8859-1');
                                 //$objPHPExcel->getActiveSheet()->getColumnDimensionByColumn($key)->setWidth($largeur[$key]);
                                 $objPHPExcel->getActiveSheet()->getColumnDimensionByColumn($key)->setAutoSize(true);
                             }
