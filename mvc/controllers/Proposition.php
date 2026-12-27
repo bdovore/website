@@ -42,7 +42,6 @@ class Proposition extends Bdo_Controller {
             if ($action == "append") {
                 $er = $this->addProposition();
                 if (issetNotEmpty($er))  {
-                    var_dump($er);
                     die("Erreur lors de l'insertion, contactez l'équipe !");
                 }
                 else {
@@ -452,7 +451,6 @@ class Proposition extends Bdo_Controller {
             }
         }
 
-        //print_r($data);
         return $data;
     }
 

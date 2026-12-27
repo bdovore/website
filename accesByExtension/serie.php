@@ -1,7 +1,6 @@
 <?php
 $id_serie = legacyPositiveId(getVal("id_serie"));
 header('Status: 301 Moved Permanently', false, 301);
-include_once (BDO_DIR."inc/bdovore.php");
 
 include (BDO_DIR."inc/queryfunction.php");
 // on récupere le titre de la série pour construire la nouvelle URL unique

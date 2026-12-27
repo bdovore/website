@@ -37,43 +37,7 @@ function legacyGraphUserId ()
     return legacyPositiveId($id);
 }
 
-/**
- * Fonction regex sur texte
- *
- * @param type $texte
- *            string
- *
- */
-function regextexte ($texte)
-{
-    $texte = eregi_replace("<([http|news|ftp]+://[^ >\n\t]+)>:([^[:space:]]*)", "<a href=\"\\1\" target=\"_blank\">\\2</a>", $texte);
-    $texte = eregi_replace("<([http|news|ftp]+://[^ >\n\t]+)>", "<a href=\"\\1\" target=\"_blank\">\\1</a>", $texte);
-    $texte = eregi_replace("(([a-z0-9_]|\\-|\\.)+@([^[:space:]]*)([[:alnum:]-])\.([^[:space:]]*)([[:alnum:]-]))", "<a href=\"mailto:\\1\">\\1</a>", $texte);
-    $texte = ereg_replace(10, "<br />", $texte);
-    $texte = ereg_replace("<br /> ", "<br /> ", $texte);
-    $espaces = ereg_replace("  ", "  ", $texte);
-    while ($texte != $espaces) {
-        $texte = $espaces;
-        $espaces = ereg_replace("  ", "  ", $texte);
-    }
-    return $texte;
-}
 
-/**
- * Fonction controle de l'email saisie (REGEX)
- *
- * @param type $email
- *            string
- *
- */
-function Checkmail ($email)
-{
-    $ret = 1;
-    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        $ret = 0;
-      }
-    return ($ret);
-}
 
 /**
  * Fonction controle de password
@@ -88,19 +52,6 @@ function Checkpassword ($password)
     return AccountSecurity::passwordError($password) ?: true;
 }
 
-/**
- * Fonction controle la validité des charactères d'un login
- *
- * @param type $login
- *            string
- *
- */
-function CheckChars ($login)
-{
-    //seul les caractères [A-Z], [a-z], [0-9], '_', '@' et '-' sont authorisés (pas les espaces !!)
-    return preg_match('/^[A-Za-z0-9_@\-]+$/',$login);
-    //return ! ((strrpos($login, ' ') > 0) or (strspn($login, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_@") != strlen($login)));
-}
 
 /**
  * Fonction controle les login protégés*
@@ -114,97 +65,8 @@ function AuthorisedLogin ($login)
     return ! (preg_match("/^((root)|(bin)|(daemon)|(moderator)|(modérateur)|(adm)|(administrator)|(administrateur)|(lp)|(sync)|(shutdown)|(halt)|(mail)|(news)" . "|(uucp)|(operator)|(games)|(mysql)|(httpd)|(nobody)|(dummy)" . "|(www)|(cvs)|(shell)|(ftp)|(irc)|(debian)|(ns)|(download))$/i", $login));
 }
 
-/**
- * Fonction de généreation de password aléatoire
- *
- * @param type $long
- *            integer
- *
- */
-function passgen ($long)
-{
-    mt_srand((float) microtime() * 1000000);
-    /* génération du mot de passe */
-    $chaine = "abBDEFcdefghijkmnPQRSTUVWXYpqrst23456789"; // caractères
-                                                          // possibles
-    $mdp = '';
-    srand((double) microtime() * 1000000);
-    for ($i = 0; $i < $long; $i ++) // mot de passe de $long caractères
-        $mdp .= $chaine[rand() % strlen($chaine)];
-    return $mdp;
-}
 
-/**
- * Fonction d'extraction d'extension
- *
- * @param type $str
- *            string
- *
- */
-function getFileExtension ($str)
-{
-    $i = strrpos($str, ".");
-    if (! $i) {
-        return "";
-    }
-    $l = strlen($str) - $i;
-    $ext = substr($str, $i + 1, $l);
-    return $ext;
-}
 
-/**
- * Fonction de génération de la barre de navigation
- *
- * @param
- *            type          description
- *            $first integer numéro du premier élément à afficher
- *            $nb           integer         nb d'élements par pages
- *            $nbtotal      integer         nb total d'éléments à afficher
- *            $action       string          contient l'URL de retour
- *
- *
- */
-function GetNavigationBar ($first, $nb, $nbtotal, $action)
-{
-    // Détermine si des variables ont déjà été passée dans l'URL de destination
-    if (strpos($action, "?") == false) {
-        $sep = "?";
-    }
-    else {
-        $sep = "&";
-    }
-    // détermine s'il convient d'afficher précédent
-    if ($first != 0) {
-        $navigationbar = '<a href="' . $action . $sep . 'first=' . ($first - $nb) . '&nb=' . $nb . '"><<</a>';
-    }
-    if ($nb > 0) {
-        // Affiche les numéros de page
-        if (intval($nbtotal / $nb) == ($nbtotal / $nb)) {
-            $nb_pages = intval($nbtotal / $nb);
-        }
-        else {
-            $nb_pages = intval($nbtotal / $nb) + 1;
-        }
-        $page_courante = intval($first / $nb) + 1;
-    }
-    else {
-        $nbtotal = 0;
-    }
-    for ($i = 1; $i <= $nb_pages; $i ++) {
-        if ($i != $page_courante) {
-            $navigationbar .= ' <a href="' . $action . $sep . 'first=' . (($i - 1) * $nb) . '&nb=' . $nb . '">' . $i . '</a> ';
-        }
-        else {
-            // met le numéro en gras
-            $navigationbar .= ' <b><a href="' . $action . $sep . 'first=' . (($i - 1) * $nb) . '&nb=' . $nb . '">' . $i . '</a></b> ';
-        }
-    }
-    // détermine s'il convient d'afficher suivant
-    if ($nbtotal > ($first + $nb)) {
-        $navigationbar .= '<a href="' . $action . $sep . 'first=' . ($first + $nb) . '&nb=' . $nb . '">>></a>';
-    }
-    return $navigationbar;
-}
 
 /**
  * Fonction de génération d'éléments option value
@@ -544,36 +406,7 @@ function clean_apostrophes ($text)
     return preg_replace("/l'|d'|n'|\(|\)/i", "", $text);
 }
 
-/**
- * Fonction de tri pour des tableaux à deux dimension
- *
- * @param
- *            type          description
- *            $text                     string chaine à traiter
- *
- *
- */
-function cmp1 ($a, $b)
-{
-    if ($a[1] == $b[1]) return 0;
-    return ($a[1] > $b[1]) ? - 1 : 1;
-}
 
-/**
- * Fonction retournant le temps écoulé depuis le 1 - 1 1970
- *
- * @param
- *            type          description
- *            Aucun
- *
- *
- */
-function temps ()
-{
-    $time = microtime();
-    $tableau = explode(" ", $time);
-    return ($tableau[1] + $tableau[0]);
-}
 
 /**
  * Fonction de conversion mois
@@ -603,35 +436,6 @@ function month_to_text ($month)
     return $months[$month - 1];
 }
 
-/**
- * Fonction permettant de génération de requète insert
- *
- * @param
- *            type          description
- *            $table                    string table dans laquelle les données doivent être
- *            insérées
- *            $insert                   array array contenant la valeur à insérer ainsi que le
- *            champ où l'insérer
- *
- *
- */
-function insert_query ($table, $array)
-{
-    global $DB;
-
-    $query = "INSERT INTO `$table`";
-    $i = 0;
-    $fields = '';
-    $values = '';
-    // détermine les champs dans lequel les valueurs vont être insérées
-    foreach ($array as $key => $value) {
-        $fields .= (($i == 0) ? '' : ', ') . "`$key`";
-        $values .= (($i == 0) ? '' : ', ') . $value;
-        $i ++;
-    }
-    $query .= " (" . $fields . ") VALUES (" . $values . ");";
-    return $query;
-}
 
 /**
  * Fonction de récupération d'image sur le net
@@ -982,46 +786,7 @@ function admin_menu ()
     return $result;
 }
 
-/**
- * Fonction générant un tag <img>
- *
- * @param
- *            type          description
- *            $url_image                string url de l'image à afficher
- *            $alt_image                string texte à afficher en cas de survol
- *            $dest_image               string lien vers lequel l'image doit pointer
- *            " $dest type              integer         si 0, lien normal, si 1, ouverture dans
- *            une autre fenetre , si 2 ouverture dans un popup
- *
- *
- */
-function gen_img_tag ($url_image, $weight, $height, $border, $alt_image)
-{
-    $tag = "";
-    // Création du tag img
-    $tag .= '<img src="' . $url_image . '"';
-    if ($weight != "") $tag .= ' weight = "' . $weight . '"';
-    if ($height != "") $tag .= ' height = "' . $height . '"';
-    if ($border != "") $tag .= ' border = "' . $border . '"';
-    if ($alt_image != "") $tag .= ' alt = "' . $alt_image . '"';
-    $tag .= ">";
-    return $tag;
-}
 
-/**
- * Fonction retournant une liste de lien aves les feuilles de style à inclure
- *
- * @param type $css_sheets
- *            tableau de strings
- *
- */
-function gen_css_links ($css_sheets)
-{
-    foreach ($css_sheets as $css) {
-        $links .= "<link href=\"" . BDO_URL . "style/$css\" rel=\"stylesheet\" type=\"text/css\">\n";
-    }
-    return $links;
-}
 
 /**
  * Fonction retournant les dimensions d'une image
@@ -1050,32 +815,6 @@ function imgdim ($url_image)
     }
 }
 
-function lit_rss ($xml, $objets)
-{
-    $resultat = array();
-    // on lit tout le fichier
-    if (! empty($xml)) {
-
-        // on découpe la chaine obtenue en items
-        $tmp = preg_split("/<\/?" . "item" . ">/", $xml);
-
-        // pour chaque item
-        for ($i = 1; $i < sizeof($tmp) - 1; $i += 2)
-
-            // on lit chaque objet de l'item
-            foreach ($objets as $objet) {
-
-                // on découpe la chaine pour obtenir le contenu de l'objet
-                $tmp2 = preg_split("/<\/?" . $objet . ">/", $tmp[$i]);
-
-                // on ajoute le contenu de l'objet au tableau resultat
-                $resultat[$i - 1][] = @$tmp2[1];
-            }
-    }
-
-    // on retourne le tableau resultat
-    return $resultat;
-}
 
 function dateParution ($date, $flag = 0)
 {
@@ -1101,8 +840,6 @@ function dateParution ($date, $flag = 0)
 // $start = le caractère de départ
 // $length = la longueur de la chaîne (en caractère)
 // $endStr = paramètre optionnel qui termine l'extrait ([…] par défaut)
-function cutString($string, $start, $length, $endStr = '[...]'){
-    // si la taille de la chaine est inférieure ou égale à celle
     // attendue on la retourne telle qu'elle
     if( strlen( $string ) <= $length ) return $string;
     // autrement on continue
@@ -1116,13 +853,6 @@ function cutString($string, $start, $length, $endStr = '[...]'){
     return substr( $str, 0, strrpos( $str,' ') ).$endStr;
 }
 
-function ficheAlbum ($o_album, $class = 'couvBig')
-{
-    if (is_array($o_album)) {
-        $o_album = (object) $o_album;
-    }
-    //TODO
-}
 
 /*
  * urlAlbum
