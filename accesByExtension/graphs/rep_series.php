@@ -5,7 +5,8 @@ require_once (BDO_DIR."vendor/jpgraph/jpgraph/lib/jpgraph/src/jpgraph.php");
 require_once  (BDO_DIR."vendor/jpgraph/jpgraph/lib/jpgraph/src/jpgraph_bar.php");
 
 // Variable d�finissant l'utilisateur
-if ($user != '') {
+$user = intval(getVal('user', 0));
+if ($user != 0) {
     $user_id = decodeUserId($user);
 }
 else{

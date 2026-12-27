@@ -8,21 +8,23 @@ $link_album = "<a href='#' onclick=".'"'."window.open('". BDO_URL."membres/album
 $link_serie = "<a href='serie.php?id_serie=%d'>";
 // variables générales
 $nb = 30;
-$first = $_GET["first"];
-if ($first=='') {$first = 0;}
+$first = max(0, intval(getVal("first", 0)));
 
-$cle = $_GET["cle"];
-if ($cle == "")
-{$cle=1;}
+// colonne de tri : 1 à 3 uniquement, elle part telle quelle dans le ORDER BY
+$cle = intval(getVal("cle", 1));
+if (!in_array($cle, array(1, 2, 3), true)) {
+    $cle = 1;
+}
+$clerep = array();
 
-$sort = $_GET["sort"];
+$sort = getVal("sort");
 if ($sort != "DESC") {
     $sort = " ASC";
 } else {
     $sort=" DESC";
 }
 
-$type = $_GET["type"];
+$type = getVal("type");
 if ($type == "" || ($type != "EDITION" && $type != "CORRECTION") ) {
     $type = "AJOUT";
 }
@@ -174,7 +176,7 @@ foreach($typeautre as $value) {
 // Converti les variable generales
 $t->set_var (array
 ("BARRENAVIGATION" => GetNavigationBar($first,$nb,$nb_alb,BDO_URL."listpropal.php?&type=".$type."&cle=".$cle."&sort=".$sort),
-"DUREE" => $duree,
+"DUREE" => "",
 "ACTION" => $_SERVER['PHP_SELF'],
 "NBTOTAL" => $nb_alb
 ));

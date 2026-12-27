@@ -151,7 +151,7 @@ $page = $view->getHelper('pagination');
             $query = str_replace('&view=grid', '', $query);
             $query = str_replace('view=grid&', '', $query);
             $query = str_replace('view=grid', '', $query);
-            echo $query ? $query . '&view=table' : 'view=table';
+            echo $query ? echapperSaisie($query) . '&view=table' : 'view=table';
         ?>" class="view-mode-btn <?php echo (!isset($view->view_mode) || $view->view_mode == 'table') ? 'active' : ''; ?>" title="Affichage tableau pour l'édition">
             <i class="fas fa-table"></i> <span class="desktop-text">Tableau</span>
         </a>
@@ -160,7 +160,7 @@ $page = $view->getHelper('pagination');
             $query = str_replace('&view=table', '', $query);
             $query = str_replace('view=table&', '', $query);
             $query = str_replace('view=table', '', $query);
-            echo $query ? $query . '&view=grid' : 'view=grid';
+            echo $query ? echapperSaisie($query) . '&view=grid' : 'view=grid';
         ?>" class="view-mode-btn <?php echo (isset($view->view_mode) && $view->view_mode == 'grid') ? 'active' : ''; ?>" title="Affichage grille pour la visualisation">
             <i class="fas fa-th"></i> <span class="desktop-text">Grille</span>
         </a>
@@ -491,7 +491,7 @@ $page = $view->getHelper('pagination');
         <div id="filter" class="dataTables_filter">
             <label>
                 Rechercher:
-                <input class="" type="search" placeholder="" id="l_search" name="l_search" value="<?php echo $view->searchvalue; ?>" />
+                <input class="" type="search" placeholder="" id="l_search" name="l_search" value="<?php echo echapperSaisie($view->searchvalue); ?>" />
             </label>
         </div>
     
@@ -596,9 +596,9 @@ $page = $view->getHelper('pagination');
                         <td  name="col13"><input name="cb_lu" id="cb_lu_<?php echo $album->ID_EDITION; ?>" value="checkbox" type="checkbox" onchange="addChange(<?php echo $album->ID_EDITION; ?>);" <?php if ($album->FLG_LU == 'O') echo "checked"; ?>> </td>
                         <td  name="col14"><input name="cb_tete" id="cb_tete_<?php echo $album->ID_EDITION; ?>" value="checkbox" type="checkbox" onchange="addChange(<?php echo $album->ID_EDITION; ?>);" <?php if ($album->FLG_TETE == 'O') echo "checked"; ?>> </td>
                         <td  name="col15"><input name="cb_dedicace" id="cb_dedicace_<?php echo $album->ID_EDITION; ?>" value="checkbox" type="checkbox" onchange="addChange(<?php echo $album->ID_EDITION; ?>);" <?php if ($album->FLG_DEDICACE == 'O') echo "checked"; ?>> </td>
-                        <td  name="col16"><textarea name="remarque" onchange="addChange(<?php echo $album->ID_EDITION; ?>);" id="remarque_<?php echo $album->ID_EDITION; ?>" class="champ_commentaire"><?php echo $album->comment; ?></textarea> </td>
-                        <td  name="col17"> <input name="nom_pret" onchange="addChange(<?php echo $album->ID_EDITION; ?>);" id="nom_pret_<?php echo $album->ID_EDITION; ?>" value="<?php echo $album->NOM_PRET; ?>" size="15" maxlength="100" type="text" > </td>
-                        <td  name="col18"> <input name="email_pret" onchange="addChange(<?php echo $album->ID_EDITION; ?>);" id="email_pret_<?php echo $album->ID_EDITION; ?>" value="<?php echo $album->EMAIL_PRET; ?>" size="15" maxlength="100" type="text"> </td>
+                        <td  name="col16"><textarea name="remarque" onchange="addChange(<?php echo $album->ID_EDITION; ?>);" id="remarque_<?php echo $album->ID_EDITION; ?>" class="champ_commentaire"><?php echo echapper($album->comment); ?></textarea> </td>
+                        <td  name="col17"> <input name="nom_pret" onchange="addChange(<?php echo $album->ID_EDITION; ?>);" id="nom_pret_<?php echo $album->ID_EDITION; ?>" value="<?php echo echapper($album->NOM_PRET); ?>" size="15" maxlength="100" type="text" > </td>
+                        <td  name="col18"> <input name="email_pret" onchange="addChange(<?php echo $album->ID_EDITION; ?>);" id="email_pret_<?php echo $album->ID_EDITION; ?>" value="<?php echo echapper($album->EMAIL_PRET); ?>" size="15" maxlength="100" type="text"> </td>
                         <td  name="col19"> <input name="cb_num" onchange="addChange(<?php echo $album->ID_EDITION; ?>);" id="cb_num_<?php echo $album->ID_EDITION; ?>" value="checkbox" type="checkbox" <?php if ($album->FLG_NUM == 'O') echo "checked"; ?>> </td>
 
                     </tr>

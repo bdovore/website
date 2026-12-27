@@ -11,6 +11,7 @@ $nb = 20;
 
 $first = isset($_GET["fisrt"]) ? $_GET["fisrt"] : 0 ;
 $info = isset($_GET["info"]) ? $_GET["info"] : 0 ;
+$annee = intval(getVal("annee", 0));
 
 // Tableau label
 $short_month = array("Jan","Fev","Mar","Avr","Mai","Jui","Jui","Aou","Sep","Oct","Nov","Dec");

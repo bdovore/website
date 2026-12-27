@@ -12,7 +12,8 @@ function cv_date_req($date) {
 }
 
 // Variable d�finissant l'utilisateur
-if ($user != '') {
+$user = intval(getVal('user', 0));
+if ($user != 0) {
     $user_id = decodeUserId($user);
 }
 else{

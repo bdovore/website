@@ -4,6 +4,11 @@
 
 minAccessLevel(1);
 
+$act = requestVal("act");
+$serie = requestValInteger("serie") ?: "";
+$alb_id = array_map("intval", (array) postVal("alb_id", array()));
+$num_tome = (array) postVal("num_tome", array());
+
 
 // Mettre à jour les informations
 if ($act=="update"){

@@ -4,6 +4,9 @@
 
 minAccessLevel(1);
 
+$act = requestVal("act");
+$source = requestVal("source");
+
 // LISTE LES PROPOSALS
 if ($act=="")
 {

@@ -422,7 +422,7 @@ if (! isset($page)) {
                     <div id="filter" class="dataTables_filter" style="display: inline-block; padding-right: 100px;">
                         <label>
                             Rechercher:
-                            <input class="" type="search" placeholder="" id="l_search" name="l_search" value="<?php echo $view->searchvalue; ?>" />
+                            <input class="" type="search" placeholder="" id="l_search" name="l_search" value="<?php echo echapperSaisie($view->searchvalue); ?>" />
                         </label>
                     </div>
                     

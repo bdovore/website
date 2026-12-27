@@ -167,7 +167,7 @@ class Guest extends Bdo_Controller
               //  "cadeau" => $cadeau,
                 "eo" => $eo,
                 "dedicace" => $dedicace,
-                "searchvalue" => $searchvalue,
+                "searchvalue" => getVal("l_search", ""),
                 "IDUSER" => $user->user_id,
                 "USERNAME" => $user->username,
                  "opengraph" => array (
@@ -252,7 +252,7 @@ class Guest extends Bdo_Controller
              //   "cadeau" => $cadeau,
              //   "eo" => $eo,
               //  "dedicace" => $dedicace,
-                "searchvalue" => $searchvalue,
+                "searchvalue" => getVal("l_search", ""),
                 "IDUSER" => $user->user_id,
                 "USERNAME" => $user->username,
                 "opengraph" => array (

@@ -147,7 +147,7 @@ $ficheAlbum = $view->getHelper('ficheAlbum');
                         >
                 </div>
                 <div class="petite_police">&copy;<?php echo $view->tome->NOM_EDITEUR;?>/<?php echo $view->tome->scpseudo; ?></div>
-                <div class="petite_police album-edition-comment"><?php echo $view->tome->COMMENT_EDITION ;?></div>
+                <div class="petite_police album-edition-comment"><?php echo echapperTexte($view->tome->COMMENT_EDITION);?></div>
                 <div id="sponsor" align="center"><?php echo $ficheAlbum->getSponsor($view->tome, $img=true, $all=true); ?></div>
             </div>
 
@@ -578,9 +578,9 @@ $ficheAlbum = $view->getHelper('ficheAlbum');
                     <meta itemprop='ratingValue' content='<?php echo round($comment->NOTE/2.0, 1); ?>' />
                     <span id='noteTome<?php echo $id_cmt ;?>'></span><meta itemprop='bestRating' content = '5'/>
                 </div> 
-                Posté par <span itemprop='author'><a href='./guest?user=<?php echo $comment->user_id; ?>' target='parent'><?php echo $comment->username; ?></a></span> le <meta itemprop='datePublished' content='<?php echo $comment->DTE_POST?>'><?php echo $comment->DTE_POST?>  
+                Posté par <span itemprop='author'><a href='./guest?user=<?php echo $comment->user_id; ?>' target='parent'><?php echo echapper($comment->username); ?></a></span> le <meta itemprop='datePublished' content='<?php echo $comment->DTE_POST?>'><?php echo $comment->DTE_POST?>
                 <p>
-                 <span itemprop='description'> <?php echo stripslashes(nl2br($comment->COMMENT)); ?></span></p> 
+                 <span itemprop='description'> <?php echo echapperTexte(stripslashes((string) $comment->COMMENT)); ?></span></p>
                 <?php if ($comment->NOTE > 0) { ?>
                 <script>$('#noteTome<?php echo $id_cmt ;?>').raty({score: <?php echo $comment->NOTE; ?>/2.0 , readOnly: true});</script>
                 <?php } ?>

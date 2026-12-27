@@ -234,6 +234,7 @@ class Serie extends Bdo_Db_Line
     }
 
     public function getListSerie($lettre="A") {
+        $lettre = is_string($lettre) ? Db_Escape_String($lettre) : "A";
         $select = "SELECT
 
                 `bd_serie`.`ID_SERIE`  ,

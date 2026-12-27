@@ -6,6 +6,11 @@ include (BDO_DIR."inc/function.amazon.inc.php");
 
 minAccessLevel(1);
 
+$act = requestVal("act");
+$serie = requestValInteger("serie") ?: "";
+$alb_id = array_map("intval", (array) postVal("alb_id", array()));
+$url_amz = (array) postVal("url_amz", array());
+
 
 // Mettre à jour les informations
 if ($act=="update"){

@@ -65,7 +65,7 @@ $page = $view->getHelper('pagination');
 ?>
 <hr class="expSep"/>
 <div class="cadre1">
-    <div class="middle_title"><h3>Collection de <?php echo $view->USERNAME; ?></h3></div>
+    <div class="middle_title"><h3>Collection de <?php echo echapper($view->USERNAME); ?></h3></div>
 <?php echo $page->menuGuest(encodeUserId($view->IDUSER)); ?>
     <br>
      <div class="addthis_inline_share_toolbox" style="float: right;">
@@ -124,7 +124,7 @@ $page = $view->getHelper('pagination');
 
                         Rechercher:
 
-                        <input class="" type="search" placeholder="" id="l_search" name="l_search" value="<?php echo $view->searchvalue; ?>" />
+                        <input class="" type="search" placeholder="" id="l_search" name="l_search" value="<?php echo echapperSaisie($view->searchvalue); ?>" />
                     </label>
 
                 </div>

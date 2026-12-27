@@ -59,6 +59,18 @@ function stripslashes(str) {
     });
 }
 
+// Affiche une saisie de membre comme du texte, jamais comme du HTML (voir echapper() en PHP).
+function echapper(str) {
+  return (str === null || typeof str === 'undefined' ? '' : str + '')
+    .replace(/&(?!(?:[a-z][a-z0-9]*|#[0-9]+|#x[0-9a-f]+);)/gi, '&amp;')
+    .replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+}
+function echapperTexte(str) {
+  return nl2br(echapper((str === null || typeof str === 'undefined' ? '' : str + '')
+    .replace(/<br\s*\/?>(?:\r\n|\r|\n)?/gi, '\n')));
+}
+
 function getComment(page,id_tome,user_id) {
     var url = "./AlbumComment?";
     if (typeof(page) != "undefined") url = url + "page=" + page;
@@ -73,8 +85,8 @@ function getComment(page,id_tome,user_id) {
         $.each(data,function (i, item) {
             idcmt = item.ID_TOME + "_" + i;
             $("#listcomment").append("<div class='listcomment' itemprop='review' itemscope itemtype='http://schema.org/Review'> <div itemprop='reviewRating' itemscope itemtype='http://schema.org/Rating'><meta itemprop='worstRating' content = '1'/><meta itemprop='ratingValue' content='"+Math.round(item.NOTE/2.0)+ "' /><span id='noteTome"+idcmt + "'></span><meta itemprop='bestRating' content = '5'/></div>  \n\
-            Posté par <span itemprop='author'><a href='./guest?user="+item.user_id + "' target='parent'>"+ item.username + "</a></span> le <meta itemprop='datePublished' content='"+ item.DTE_POST +"'>"+ item.DTE_POST +"  <p>     \n\
-             <span itemprop='description'>" + stripslashes(nl2br(item.COMMENT)) + "</span></p> </div>");
+            Posté par <span itemprop='author'><a href='./guest?user="+item.user_id + "' target='parent'>"+ echapper(item.username) + "</a></span> le <meta itemprop='datePublished' content='"+ item.DTE_POST +"'>"+ item.DTE_POST +"  <p>     \n\
+             <span itemprop='description'>" + echapperTexte(stripslashes(item.COMMENT)) + "</span></p> </div>");
 
             if (item.NOTE > 0) $('#noteTome'+ idcmt ).raty({score: item.NOTE/2.0 , readOnly: true});
             }
@@ -200,8 +212,8 @@ function getCommentToReview (user_id, id_tome) {
                $.each(data,function (i, item) {
                     idcmt = item.ID_TOME + "_" + i;
                     div += "<div class='listcomment'> \n\
-                    <p class='fiche_album'><span itemprop='author'><a href='./guest?user="+item.USER_ID + "' target='parent'>"+ item.USERNAME + "</a></span> " + item.date_comment +"</p>  <p>     \n\
-                     <span>" + stripslashes(nl2br(item.comment)) + "</span></p> </div>";               
+                    <p class='fiche_album'><span itemprop='author'><a href='./guest?user="+item.USER_ID + "' target='parent'>"+ echapper(item.USERNAME) + "</a></span> " + item.date_comment +"</p>  <p>     \n\
+                     <span>" + echapperTexte(stripslashes(item.comment)) + "</span></p> </div>";
                 });
                  $("#lst-cmt-"+user_id+"-"+id_tome).html(div);
                   $("#lst-cmt-"+user_id+"-"+id_tome).toggle();
