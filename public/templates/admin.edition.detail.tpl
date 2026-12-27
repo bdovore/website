@@ -5,7 +5,7 @@
         <td width="58%"><input name="txtEditeur" type="text" value="{EDITEUR}" size="30" /></td>
         <td width="14%">
             <a href="{URLEDITEDIT}"><img src="{URLSITEIMAGE}edit.gif" width="18" height="13" border="0" /></a>
-            <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="newWindow('editeur',document.myform.txtEditeur.value,'myform','txtEditeur',true)" />
+            <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="openPickup('editeur',document.myform.txtEditeur.value,'myform','txtEditeur',true)" />
         </td>
     </tr>
     <tr>
@@ -14,7 +14,7 @@
         <td><input name="txtCollec" type="text" value="{COLLECTION}" size="30" /></td>
         <td>
             <a href="{URLEDITCOLL}"><img src="{URLSITEIMAGE}edit.gif" width="18" height="13" border="0" /></a>
-            <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="newWindow('collection',document.myform.txtCollec.value,'myform','txtCollec',false,document.myform.txtEditeurId.value)" />
+            <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="openPickup('collection',document.myform.txtCollec.value,'myform','txtCollec',false,document.myform.txtEditeurId.value)" />
         </td>
     </tr>
     <tr>

@@ -1,0 +1,77 @@
+<div class="cadre1">
+    <h1>Rechercher dans le catalogue</h1>
+    <form id="pickup-form">
+        <label for="pickup-text">Recherche</label>
+        <input type="text" id="pickup-text" value="<?php echo echapper($view->PICKUP_TEXT); ?>" autocomplete="off" />
+        <input type="submit" value="Rechercher" />
+    </form>
+    <div id="pickup-results"></div>
+</div>
+<script>
+var pickupJsonUrl = <?php echo json_encode($view->PICKUP_JSON_URL, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+var pickupAllowEmpty = <?php echo !empty($view->PICKUP_ALLOW_EMPTY) ? 'true' : 'false'; ?>;
+var pickupReturnDoc = <?php echo json_encode($view->RETURN_DOC, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+var pickupReturnElement = <?php echo json_encode($view->RETURN_ELEMENT, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+
+function pickupChangeSource(title, id) {
+    if (!window.opener || window.opener.closed) {
+        return;
+    }
+    var form = window.opener.document.forms[pickupReturnDoc];
+    if (!form || !form.elements[pickupReturnElement]) {
+        return;
+    }
+    var target = form.elements[pickupReturnElement];
+    if (target.tagName === "SELECT") {
+        target.value = String(id);
+    } else {
+        target.value = title;
+    }
+    if (form.elements[pickupReturnElement + "Id"]) {
+        form.elements[pickupReturnElement + "Id"].value = id;
+    }
+    window.close();
+}
+
+function pickupRenderResults(items) {
+    var results = $("#pickup-results").empty();
+    if (!$.isArray(items) || items.length === 0) {
+        results.text("Aucun résultat.");
+        return;
+    }
+    $.each(items, function(index, item) {
+        $("<a>", {
+            href: "#",
+            text: item.id + " - " + item.label
+        }).on("click", function(event) {
+            event.preventDefault();
+            pickupChangeSource(item.label, item.id);
+        }).appendTo(results);
+        $("<br>").appendTo(results);
+    });
+}
+
+function pickupSearch() {
+    var term = $.trim($("#pickup-text").val());
+    if (!pickupAllowEmpty && term.length < 2 && !/^\d+$/.test(term)) {
+        $("#pickup-results").text("Veuillez saisir au moins 2 caractères ou un identifiant.");
+        return;
+    }
+    $.getJSON(pickupJsonUrl, {term: term})
+        .done(pickupRenderResults)
+        .fail(function() {
+            $("#pickup-results").text("Erreur lors de la recherche.");
+        });
+}
+
+$(document).ready(function() {
+    $("#pickup-form").on("submit", function(event) {
+        event.preventDefault();
+        pickupSearch();
+    });
+    var initial = $.trim($("#pickup-text").val());
+    if (pickupAllowEmpty || initial.length >= 2 || /^\d+$/.test(initial)) {
+        pickupSearch();
+    }
+});
+</script>

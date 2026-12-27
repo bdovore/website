@@ -716,8 +716,11 @@ class Tome extends Bdo_Db_Line
        return $this->load("c",$where.$order." limit 0,".intval($nb));
     }
 
-    public function renameAlbum($id_tome, $nouv_titre) {
+    public function renameAlbum($id_tome, $nouv_titre, $id_serie = null) {
         $query = "UPDATE bd_tome SET titre = '".  Db_Escape_String($nouv_titre)."' WHERE id_tome = ".  intval($id_tome);
+        if ($id_serie !== null) {
+            $query .= " AND id_serie = " . intval($id_serie);
+        }
         return Db_query($query);
     }
 

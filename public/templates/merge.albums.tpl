@@ -1,22 +1,5 @@
 <script type="text/javascript">
-function newWindow(myCategory,myText,myForm,myElement,isMandatory,myEditeur) {
-    if ((isMandatory == true) && (myText.length < 3)) {
-        alert('Veuillez saisir au moins 3 caractères');
-    }
-    else {
-        if (myCategory == "collection") {
-            if (myEditeur == '') {
-                alert("Veuillez saisir l'éditeur en premier");
-            }
-            else {
-            mywindow=open("pickup.php?cat=" + myCategory + "&text=" + myText + "&ReturnDoc=" + myForm + "&ReturnElement=" + myElement + "&IdEditeur=" + myEditeur,'myname','scrollbars=yes,resizable=yes,width=350,height=270');
-            }
-        }
-        else {
-            mywindow=open('pickup.php?cat=' + myCategory + "&text=" + myText + "&ReturnDoc=" + myForm + "&ReturnElement=" + myElement,'myname','scrollbars=yes,resizable=yes,width=350,height=270');
-        }
-    }
-}
+
 
 function valider(){
   // si la valeur du champ prenom est non vide
@@ -55,14 +38,14 @@ function urldest(){
       <form name="form1" method="post" action="" onSubmit="return urlsource()">
         <input name="txtTome1Id" type="text" id="txtTome1Id" value="{TOMEID1}" size="5">
         <input name="txtTome1" type="text" id="txtTome1" value="{TITRE1}" size="40">
-        <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="newWindow('album',document.form1.txtTome1.value,'form1','txtTome1',true)"><br>
+        <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="openPickup('album',document.form1.txtTome1.value,'form1','txtTome1',true)"><br>
         <input name="Submit1" type="submit" id="Submit1" value="Rafraichir">
       </form></td>
     <td width="50%"> <p><strong>ALBUM A GARDER</strong></p>
       <form name="form2" method="post" action="" onSubmit="return urldest()">
         <input name="txtTome2Id" type="text" id="txtTome2Id" value="{TOMEID2}" size="5">
         <input name="txtTome2" type="text" id="txtTome2" value="{TITRE2}" size="40">
-        <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="newWindow('album',document.form2.txtTome2.value,'form2','txtTome2',true)"><br>
+        <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="openPickup('album',document.form2.txtTome2.value,'form2','txtTome2',true)"><br>
         <input name="Submit1" type="submit" id="Submit1" value="Rafraichir">
       </form></td>
   </tr>

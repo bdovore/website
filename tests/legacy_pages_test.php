@@ -82,7 +82,7 @@ try {
     }
 
     $update = array('act' => 'update', 'serie' => '12');
-    foreach (array('mu_detail' => 'id_tome', 'mu_couv' => 'alb_id', 'mu_rename' => 'alb_id') as $form => $key) {
+    foreach (array('mu_detail' => 'id_tome') as $form => $key) {
         $page = "admin/$form.php";
         foreach (array('12x', '0', '-1', '1.5', '1e2', ' 2', PHP_INT_MAX.'0', array('2')) as $bad) {
             checkPage($page, $update, array($key => array('4', $bad)), 400);
@@ -104,7 +104,7 @@ try {
     checkPage('admin/viewUserEdition.php', array('id_edition' => '42x'), array(), 400);
     checkPage('admin/viewUserEdition.php', array('id_edition' => array('42')), array(), 400);
     $foreign = array('_SESSION' => array('userConnect' => 'autre'), 'libre' => 'autre');
-    foreach (array('genres','editeurs','series','auteurs','notes','achats_mois','achats_annee') as $graph) {
+    foreach (array('series','achats_mois','achats_annee') as $graph) {
         $page = "graphs/rep_$graph.php";
         checkPage($page, $foreign, array(), 200, array('/user_id\s*=\s*17\b/i'));
         checkPage($page, array(), $foreign, 200, array('/user_id\s*=\s*17\b/i'));

@@ -872,6 +872,33 @@ class Useralbum extends Bdo_Db_Line
         return ($obj[0]->nb);
     }
     
+    public function getUsersForEdition($edition_id, $limit = 50) {
+        $edition_id = intval($edition_id);
+        $limit = max(1, min(100, intval($limit)));
+        $resultat = Db_query(
+            "SELECT users.username, users.email,
+                    DATE_FORMAT(users_album.date_ajout, '%d/%m/%Y %H:%i') AS date_ajout
+             FROM users
+             INNER JOIN users_album ON users_album.user_id = users.user_id
+             WHERE users_album.id_edition = " . $edition_id . "
+             ORDER BY users.username
+             LIMIT 0, " . $limit
+        );
+        $users = Db_fetch_all_obj($resultat);
+        $count = Db_query(
+            "SELECT COUNT(*) AS total
+             FROM users_album
+             WHERE id_edition = " . $edition_id
+        );
+        $row = Db_fetch_object($count);
+
+        return array(
+            'users' => $users,
+            'total' => $row ? intval($row->total) : 0,
+            'limit' => $limit
+        );
+    }
+
     function getStatByGenre ($user_id) {
         $query = "
             SELECT
@@ -931,7 +958,7 @@ class Useralbum extends Bdo_Db_Line
         $stat = array();
         $obj = Db_fetch_object($resultat);
         for ($i = 1; $i <= 10 ; $i++) {
-          if ($obj->note ?? -1 == $i) {
+          if (($obj->note ?? -1) == $i) {
               $stat[] = $obj;
               $obj = Db_fetch_object($resultat);
           }  else {
@@ -961,7 +988,7 @@ class Useralbum extends Bdo_Db_Line
                     flg_achat = 'N' AND
                     u.user_id = ". intval($user_id)." 
                 GROUP BY id_auteur, s.pseudo
-               UNION 
+               UNION ALL
                 SELECT
                     s.id_auteur,
                     s.pseudo,

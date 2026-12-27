@@ -72,7 +72,7 @@
                         </td>
                         <td>
                             <input name="txtEditeur" type="text" value="{EDITEUR}" size="25" />
-                            <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="newWindow('editeur',document.myform.txtEditeur.value,'myform','txtEditeur',true)" />
+                            <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="openPickup('editeur',document.myform.txtEditeur.value,'myform','txtEditeur',true)" />
                         </td>
                         <td rowspan="2" colspan="2" align="center" valign="middle">
                             <strong>Important</strong>
@@ -88,7 +88,7 @@
                         </td>
                         <td>
                             <input name="txtCollec" type="text" value="{COLLECTION}" size="25" />
-                            <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="newWindow('collection',document.myform.txtCollec.value,'myform','txtCollec',false,document.myform.txtEditeurId.value)" />
+                            <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="openPickup('collection',document.myform.txtCollec.value,'myform','txtCollec',false,document.myform.txtEditeurId.value)" />
                         </td>
                     </tr>
                     <tr>

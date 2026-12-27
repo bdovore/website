@@ -1,4 +1,6 @@
-<link href="<?php echo BDO_URL; ?>style/addition.css" rel="stylesheet" type="text/css">
+<link href="<?php echo BDO_URL; ?>style/addition.css?v=20261227a" rel="stylesheet" type="text/css">
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<script src="<?php echo BDO_URL; ?>script/bdochart.js?v=20261227a"></script>
 <script>
 $(document).ready(function() {
     $(".fancybox2")
@@ -12,116 +14,259 @@ $(document).ready(function() {
 });
 </script>
 <?php
-
 $ficheAlbum = $view->getHelper('ficheAlbum');
- $page = $view->getHelper('pagination');
+$page = $view->getHelper('pagination');
 
+$monthNames = array(
+    1 => 'Janvier', 2 => 'Février', 3 => 'Mars', 4 => 'Avril',
+    5 => 'Mai', 6 => 'Juin', 7 => 'Juillet', 8 => 'Août',
+    9 => 'Septembre', 10 => 'Octobre', 11 => 'Novembre', 12 => 'Décembre'
+);
+$currentAnnee = intval($view->annee);
+$currentMois = intval($view->mois);
+$currentInfo = intval($view->info);
+$currentMonthLabel = $monthNames[$currentMois] ?? '';
 
+$totalDepense = 0.0;
+$totalAlbums = 0;
+if (issetNotEmpty($view->a_depense)) {
+    foreach ($view->a_depense as $yr => $val) {
+        $totalDepense += floatval($val);
+        $totalAlbums += intval($view->a_nbalbum[$yr] ?? 0);
+    }
+}
+$anneeDepense = floatval($view->a_depense[$currentAnnee] ?? 0);
+$anneeAlbums = intval($view->a_nbalbum[$currentAnnee] ?? 0);
+$moisDepense = 0.0;
+foreach ($view->prixretenu as $prix) {
+    $moisDepense += floatval($prix);
+}
+$moisAlbums = count($view->a_album);
+
+$monthCounts = array();
+foreach ($view->chartMois as $idx => $entry) {
+    $monthCounts[$idx + 1] = intval($entry['purchases'] ?? 0) + intval($entry['gifts'] ?? 0);
+}
 ?>
-<form name="addForm" method="get" action="">
-    <div align="center" class="cadre1">
-     <?php echo $page->menuCollection(); ?>
-                                                    <!-- Column 1 start -->
+<div class="cadre1">
+    <?php echo $page->menuCollection(); ?>
 
-    <div class="middle_title">
-      <h3>L'Addition </h3>
-    </div>
+    <form name="addForm" method="get" action="" class="addition-page">
+        <input name="annee" type="hidden" value="<?php echo $currentAnnee; ?>">
+        <input name="mois" type="hidden" value="<?php echo $currentMois; ?>">
 
-     <div class="cadre1">
-    <a href="<?php echo BDO_URL;?>Macollection/detailvalorisation" class="fancybox2 fancybox.iframe {width:415,height:500}">Detail
-    de la valorisation</a>
-    </div>
+        <header class="addition-header">
+            <div>
+                <h1>L’Addition</h1>
+                <p class="addition-subtitle">Suivi des achats, cadeaux et valorisation de votre collection</p>
+            </div>
+            <a href="<?php echo BDO_URL; ?>Macollection/detailvalorisation" class="addition-action-btn fancybox2 fancybox.iframe {width:415,height:500}">
+                <span class="fas fa-sliders-h" aria-hidden="true"></span>
+                Détail de la valorisation
+            </a>
+        </header>
 
+        <section class="addition-kpis" aria-label="Synthèse de la collection">
+            <div class="addition-kpi">
+                <span class="addition-kpi-label">Total collection</span>
+                <span class="addition-kpi-value"><?php echo number_format($totalDepense, 2, ',', ' '); ?> €</span>
+                <span class="addition-kpi-meta"><?php echo number_format($totalAlbums, 0, ',', ' '); ?> album<?php echo $totalAlbums > 1 ? 's' : ''; ?></span>
+            </div>
+            <div class="addition-kpi">
+                <span class="addition-kpi-label">Année <?php echo $currentAnnee; ?></span>
+                <span class="addition-kpi-value"><?php echo number_format($anneeDepense, 2, ',', ' '); ?> €</span>
+                <span class="addition-kpi-meta"><?php echo number_format($anneeAlbums, 0, ',', ' '); ?> album<?php echo $anneeAlbums > 1 ? 's' : ''; ?></span>
+            </div>
+            <div class="addition-kpi">
+                <span class="addition-kpi-label"><?php echo echapper($currentMonthLabel) . ' ' . $currentAnnee; ?></span>
+                <span class="addition-kpi-value"><?php echo number_format($moisDepense, 2, ',', ' '); ?> €</span>
+                <span class="addition-kpi-meta"><?php echo number_format($moisAlbums, 0, ',', ' '); ?> album<?php echo $moisAlbums > 1 ? 's' : ''; ?></span>
+            </div>
+        </section>
 
+        <section class="addition-section" aria-labelledby="addition-annual-title">
+            <div class="addition-section-head">
+                <h2 id="addition-annual-title">Achats depuis le début de votre collection</h2>
+                <div class="addition-toggle" role="radiogroup" aria-label="Information affichée sur les graphiques">
+                    <label class="addition-toggle-option <?php echo $currentInfo === 0 ? 'is-active' : ''; ?>">
+                        <input type="radio" name="info" value="0" <?php echo $currentInfo === 0 ? 'checked' : ''; ?> onchange="this.form.submit();">
+                        Coût (€)
+                    </label>
+                    <label class="addition-toggle-option <?php echo $currentInfo === 1 ? 'is-active' : ''; ?>">
+                        <input type="radio" name="info" value="1" <?php echo $currentInfo === 1 ? 'checked' : ''; ?> onchange="this.form.submit();">
+                        Nombre
+                    </label>
+                </div>
+            </div>
 
-        <div class="middle_title">
-     <h3>Achats depuis le début de votre collection</h3>
-        </div>
-      <hr class="addSep">
-      <div class="addFreeBlock">
-        <table class="addTable">
-          <tr>
-            <td class="addTitle">Annee</td>
-            <td class="addTitleMiddle">Qté</td>
-            <td class="addTitle">Coût</td>
-          </tr>
-         <?php if (issetNotEmpty($view->a_depense)) {
-             foreach($view->a_depense as $key => $value) { ?>
-          <tr>
-            <td class="addData"><a href="?<?php echo "annee=".$key."&info=".$view->info."&mois=1";?>"><?php echo ($key == $view->annee) ? "<b>$key</b>" : $key;?></a></td>
-            <td class="addData"><?php echo $view->a_nbalbum[$key];?></td>
-            <td class="addDataRight"><?php echo number_format($value,2,".",",");?></td>
-          </tr>
-         <?php }} ?>
-        </table>
-      </div>
+            <div class="addition-annual-grid">
+                <div tabindex="0" role="region" aria-label="Tableau récapitulatif par année" class="addition-table-wrap">
+                    <table class="addition-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Année</th>
+                                <th scope="col" class="is-num">Qté</th>
+                                <th scope="col" class="is-num">Coût</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php if (issetNotEmpty($view->a_depense)) {
+                                foreach ($view->a_depense as $key => $value) {
+                                    $yearKey = intval($key);
+                                    $isActiveYear = ($yearKey === $currentAnnee);
+                            ?>
+                            <tr class="<?php echo $isActiveYear ? 'is-active' : ''; ?>">
+                                <td>
+                                    <a href="?annee=<?php echo $yearKey; ?>&amp;info=<?php echo $currentInfo; ?>&amp;mois=1"<?php echo $isActiveYear ? ' aria-current="page"' : ''; ?>>
+                                        <?php echo $yearKey > 0 ? $yearKey : 'Non daté'; ?>
+                                    </a>
+                                </td>
+                                <td class="is-num"><?php echo intval($view->a_nbalbum[$key] ?? 0); ?></td>
+                                <td class="is-num"><?php echo number_format(floatval($value), 2, ',', ' '); ?> €</td>
+                            </tr>
+                            <?php }} else { ?>
+                            <tr>
+                                <td colspan="3">Aucun achat enregistré.</td>
+                            </tr>
+                            <?php } ?>
+                        </tbody>
+                    </table>
+                </div>
 
+                <div class="addition-chart-wrap">
+                    <div id="chart-cout-annee"></div>
+                </div>
+            </div>
+        </section>
 
+        <section class="addition-section" aria-labelledby="addition-monthly-title">
+            <div class="addition-section-head">
+                <h2 id="addition-monthly-title">Détail de l’année <?php echo $currentAnnee; ?></h2>
+            </div>
 
-    <!--        <div class="addFreeBlock"> <img src="<?php echo BDO_URL."graphs/rep_cout_annee.php?info=$view->info";?>" class="addImg"> </div>-->
-        <div class="addFreeBlock" style="width:602px;height:300px"> <img src="<?php echo BDO_URL."graphs/rep_cout_annee.php?info=$view->info";?>" class="addImg">
-        <div align="center">
-        Sélectionner l'information à afficher
-        <input name="annee" type="hidden" value="<?php echo $view->annee;?>">
-          <label><input type="radio" name="info" value="0" <?php echo ($view->info==0) ? 'checked' : '';?> onClick="submit();">Coût</label>
-          <label><input type="radio" name="info" value="1" <?php echo ($view->info==1) ? 'checked' : '';?> onClick="submit();">Nombre</label>
-        </div></div>
+            <div class="addition-chart-wrap">
+                <div id="chart-cout-mois"></div>
+            </div>
 
-    <hr class="addSep">
-     <div class="middle_title">
-     <h3>Achats pour l'année <?php echo $view->annee;?></h3>
-        </div>
+            <nav class="addition-months" aria-label="Choisir un mois">
+                <?php foreach ($monthNames as $monthNum => $monthLabel) {
+                    $isActiveMonth = ($monthNum === $currentMois);
+                    $cnt = $monthCounts[$monthNum] ?? 0;
+                ?>
+                <a href="?annee=<?php echo $currentAnnee; ?>&amp;info=<?php echo $currentInfo; ?>&amp;mois=<?php echo $monthNum; ?>"
+                   class="addition-month-pill <?php echo $isActiveMonth ? 'is-active' : ''; ?>"<?php echo $isActiveMonth ? ' aria-current="page"' : ''; ?>>
+                    <span><?php echo echapper($monthLabel); ?></span>
+                    <?php if ($cnt > 0) { ?>
+                    <span class="addition-month-count"><?php echo $cnt; ?></span>
+                    <?php } ?>
+                </a>
+                <?php } ?>
+            </nav>
 
-        <div class="addFreeBlock">
+            <?php if (!empty($view->a_album)) { ?>
+            <div tabindex="0" role="region" aria-label="Albums achetés en <?php echo echapper($currentMonthLabel) . ' ' . $currentAnnee; ?>" class="addition-table-wrap addition-table-wrap--albums">
+                <table class="addition-table addition-table--albums">
+                    <thead>
+                        <tr>
+                            <th scope="col">Série</th>
+                            <th scope="col">Titre</th>
+                            <th scope="col" class="is-num">Date</th>
+                            <th scope="col" class="is-num">Coût</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php
+                        $i = 0;
+                        foreach ($view->a_album as $album) {
+                        ?>
+                        <tr>
+                            <td data-label="Série">
+                                <a href="<?php echo BDO_URL . 'Seriebd?id_serie=' . intval($album->ID_SERIE); ?>"><?php echo echapper($album->NOM_SERIE ?? ''); ?></a>
+                            </td>
+                            <td data-label="Titre"><?php echo $ficheAlbum->urlalbum($album, 'albTitle'); ?></td>
+                            <td data-label="Date" class="is-num"><?php echo date('d/m/Y', strtotime($album->DATE_ACHAT)); ?></td>
+                            <td data-label="Coût" class="is-num"><?php echo number_format(floatval($view->prixretenu[$i] ?? 0), 2, ',', ' '); ?> €</td>
+                        </tr>
+                        <?php
+                            $i++;
+                        } ?>
+                    </tbody>
+                </table>
+            </div>
+            <?php } else { ?>
+            <p class="addition-empty-month">Aucun album enregistré pour <?php echo echapper(mb_strtolower($currentMonthLabel, 'UTF-8')) . ' ' . $currentAnnee; ?>.</p>
+            <?php } ?>
+        </section>
+    </form>
+</div>
+<script>
+$(document).ready(function() {
+    const additionInfo = <?php echo $currentInfo; ?>;
+    const additionAnnee = <?php echo $currentAnnee; ?>;
+    const additionMoisIndex = <?php echo $currentMois; ?>;
+    const additionSeries = additionInfo === 0
+        ? [{key: "cost", label: "Coût (€)", color: "#8F1204"}]
+        : [
+            {key: "purchases", label: "Achats", color: "#8F1204"},
+            {key: "gifts", label: "Cadeaux", color: "#4682B4"}
+        ];
+    const additionAnnees = <?php echo json_encode($view->chartAnnees, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+    const additionMois = <?php echo json_encode($view->chartMois, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+    const monthShortLabels = additionMois.map(function(d) { return d.label; });
+    const currencyFmt = new Intl.NumberFormat("fr-FR", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    const compactFmt = new Intl.NumberFormat("fr-FR", {maximumFractionDigits: 0});
+    const chartFormatOptions = additionInfo === 0
+        ? {
+            formatValue: function(v) { return compactFmt.format(Math.round(v)) + " €"; },
+            formatTooltipValue: function(v) { return currencyFmt.format(v) + " €"; },
+            formatAxisValue: function(v) { return compactFmt.format(v) + " €"; }
+        }
+        : {
+            formatValue: function(v) { return String(v); },
+            formatTooltipValue: function(v) { return v + (v > 1 ? " albums" : " album"); }
+        };
 
-          <select name="mois" size="12" onchange="submit();" class="addSelect">
-              <option value="1" <?php echo $view->mois == 1 ? "selected=''" : "" ?>>Janvier</option>
-              <option value="2" <?php echo $view->mois == 2 ? "selected=''" : "" ?>>Février</option>
-              <option value="3" <?php echo $view->mois == 3 ? "selected=''" : "" ?>>Mars</option>
-              <option value="4" <?php echo $view->mois == 4 ? "selected=''" : "" ?>>Avril</option>
-              <option value="5" <?php echo $view->mois == 5 ? "selected=''" : "" ?>>Mai</option>
-              <option value="6" <?php echo $view->mois == 6 ? "selected=''" : "" ?>>Juin</option>
-              <option value="7" <?php echo $view->mois == 7 ? "selected=''" : "" ?>>Juillet</option>
-              <option value="8" <?php echo $view->mois == 8 ? "selected=''" : "" ?>>Août</option>
-              <option value="9" <?php echo $view->mois == 9 ? "selected=''" : "" ?>>Septembre</option>
-              <option value="10" <?php echo $view->mois == 10 ? "selected=''" : "" ?>>Octobre</option>
-              <option value="11" <?php echo $view->mois == 11 ? "selected=''" : "" ?>>Novembre</option>
-              <option value="12" <?php echo $view->mois == 12 ? "selected=''" : "" ?>>Décembre</option>
+    function renderAdditionCharts() {
+        groupedVbarchart(
+            "chart-cout-annee",
+            {top: 66, right: 20, bottom: 52, left: 62},
+            additionAnnees,
+            d => d.label,
+            additionSeries,
+            "Répartition annuelle",
+            Object.assign({
+                height: 340,
+                activeLabel: String(additionAnnee),
+                onBarClick: function(d) {
+                    window.location.href = "?annee=" + encodeURIComponent(d.label) + "&info=" + additionInfo + "&mois=1";
+                }
+            }, chartFormatOptions)
+        );
+        groupedVbarchart(
+            "chart-cout-mois",
+            {top: 66, right: 20, bottom: 44, left: 62},
+            additionMois,
+            d => d.label,
+            additionSeries,
+            "Répartition mensuelle — " + additionAnnee,
+            Object.assign({
+                height: 310,
+                activeLabel: monthShortLabels[additionMoisIndex - 1] || null,
+                onBarClick: function(d) {
+                    const idx = monthShortLabels.indexOf(d.label);
+                    if (idx >= 0) {
+                        window.location.href = "?annee=" + additionAnnee + "&info=" + additionInfo + "&mois=" + (idx + 1);
+                    }
+                }
+            }, chartFormatOptions)
+        );
+    }
 
-              </select>
-
-        </div>
-            <table class="addTable">
-              <tr>
-                <td class="addTitle">Serie</td>
-                <td class="addTitleMiddle">Titre</td>
-                <td class="addTitle">Date</td>
-                <td class="addTitle">Coût</td>
-                <td width="10">&nbsp;</td>
-              </tr>
-            <?php
-            $i = 0;
-            foreach($view->a_album as $album) { ?>
-              <tr>
-                <td class="addDataSmall"><a href="<?php echo BDO_URL."Seriebd?id_serie=".$album->ID_SERIE;?>" class="addLiens"><?php echo $album->NOM_SERIE;?></a></td>
-
-                <td class="addDataSmall"><?php echo $ficheAlbum->urlalbum($album,$class="albTitle") ; ?></td>
-                <td class="addDataSmall"><?php echo date("d/m/Y",strtotime($album->DATE_ACHAT));?></td>
-                <td class="addDataSmall"><?php echo number_format($view->prixretenu[$i],2,".",",");?></td>
-                <td width="10">&nbsp;</td>
-              </tr>
-            <?php
-            $i++;
-            } ?>
-              <!-- END MonthBlock -->
-            </table>
-
-          <div class="addFreeBlock"> <img src="<?php echo BDO_URL."graphs/rep_cout_mois.php?annee=$view->annee&info=$view->info";?>" class="addImg"> </div>
-    <hr class="addSep">
-    </div>
-
-</form>
-
-
-
-
+    renderAdditionCharts();
+    let resizeTimer = null;
+    $(window).on("resize", function() {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(renderAdditionCharts, 150);
+    });
+});
+</script>

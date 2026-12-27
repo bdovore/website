@@ -1,0 +1,57 @@
+<script src="<?php echo BDO_URL; ?>script/genautocomplete.js" type="text/javascript"></script>
+<p><a href="<?php echo $view->URLEDITSERIE; ?>">Retour à la fiche série</a></p>
+<form method="get" action="<?php echo $view->URLREFRESH; ?>">
+    <table class="tableaux_admin">
+        <tr>
+            <td class="label"><label for="txtSerieId">Série</label></td>
+            <td><input name="serie" type="text" id="txtSerieId" value="<?php echo $view->IDSERIE; ?>" size="5" /></td>
+            <td><input name="txtSerie" type="text" id="txtSerie" value="<?php echo echapper($view->SERIE); ?>" size="40" autocomplete="off" /></td>
+            <td><input type="submit" value="Rafraîchir" /></td>
+        </tr>
+    </table>
+</form>
+
+<?php if ($view->IDSERIE > 0) { ?>
+<form action="<?php echo $view->URLACTION; ?>" method="post" name="myform" id="myform">
+    <?php echo adminCsrfField(); ?>
+    <table width="100%" class="tableaux_admin">
+        <tr>
+            <th>Tome</th>
+            <th>Titre</th>
+            <th>Type</th>
+            <th>Intégrale</th>
+            <th>ISBN</th>
+            <th>EAN</th>
+            <th>Date de parution</th>
+            <th>Prix</th>
+            <th></th>
+        </tr>
+        <?php foreach ($view->albums as $album) { ?>
+        <tr style="background-color: <?php echo intval($album->NBED) > 1 ? '#CC0033' : '#FFFFCC'; ?>">
+            <td>
+                <input type="hidden" name="id_tome[]" value="<?php echo intval($album->ID_TOME); ?>" />
+                <input name="txtNumTome[<?php echo intval($album->ID_TOME); ?>]" type="text" value="<?php echo echapper($album->NUM_TOME ?? ''); ?>" size="3" />
+            </td>
+            <td><input name="txtTitre[<?php echo intval($album->ID_TOME); ?>]" type="text" value="<?php echo echapper($album->TITRE ?? ''); ?>" size="45" /></td>
+            <td>
+                <select name="lstType[<?php echo intval($album->ID_TOME); ?>]">
+                    <option value="0" <?php echo intval($album->FLG_TYPE) === 0 ? 'selected' : ''; ?>>Album</option>
+                    <option value="1" <?php echo intval($album->FLG_TYPE) === 1 ? 'selected' : ''; ?>>Coffret</option>
+                </select>
+            </td>
+            <td><input type="checkbox" name="chkIntegrale[<?php echo intval($album->ID_TOME); ?>]" value="checkbox" <?php echo $album->FLG_INT === 'O' ? 'checked' : ''; ?> /></td>
+            <td><input name="txtISBN[<?php echo intval($album->ID_TOME); ?>]" type="text" value="<?php echo echapper($album->ISBN ?? ''); ?>" size="10" maxlength="10" /></td>
+            <td><input name="txtEAN[<?php echo intval($album->ID_TOME); ?>]" type="text" value="<?php echo echapper($album->EAN ?? ''); ?>" size="13" maxlength="13" /></td>
+            <td><input name="txtDateParution[<?php echo intval($album->ID_TOME); ?>]" type="text" value="<?php echo echapper($album->DTPAR ?? ''); ?>" size="10" placeholder="jj/mm/aaaa" /></td>
+            <td><input name="txtPrix[<?php echo intval($album->ID_TOME); ?>]" type="text" value="<?php echo echapper($album->PRIX_BDNET ?? ''); ?>" size="6" /></td>
+            <td><a href="<?php echo BDO_URL . 'admin/editalbum?alb_id=' . intval($album->ID_TOME); ?>">Modifier</a></td>
+        </tr>
+        <?php } ?>
+    </table>
+    <p>Les albums ayant plusieurs éditions apparaissent en rouge. La décimale du prix doit être indiquée par un point.</p>
+    <input type="submit" name="Submit" value="<?php echo $view->ACTIONNAME; ?>" />
+</form>
+<?php } ?>
+<script>
+addAutocomplete("txtSerie", "txtSerieId", "txtSerieId", "<?php echo BDO_URL; ?>getjson?data=Serie");
+</script>

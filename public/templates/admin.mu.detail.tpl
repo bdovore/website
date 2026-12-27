@@ -1,23 +1,6 @@
 <SCRIPT LANGAUGE="JavaScript"><!--
 
-function newWindow(myCategory,myText,myForm,myElement,isMandatory,myEditeur) {
-    if ((isMandatory == true) && (myText.length < 3)) {
-        alert('Veuillez saisir au moins 3 caractères');
-    }
-    else {
-        if (myCategory == "collection") {
-            if (myEditeur == '') {
-                alert("Veuillez saisir l'éditeur en premier");
-            }
-            else {
-            mywindow=open("pickup.php?cat=" + myCategory + "&text=" + myText + "&ReturnDoc=" + myForm + "&ReturnElement=" + myElement + "&IdEditeur=" + myEditeur,'myname','scrollbars=yes,resizable=yes,width=350,height=270');
-            }
-        }
-        else {
-            mywindow=open('pickup.php?cat=' + myCategory + "&text=" + myText + "&ReturnDoc=" + myForm + "&ReturnElement=" + myElement,'myname','scrollbars=yes,resizable=yes,width=350,height=270');
-        }
-    }
-}
+
 
 function urlsource(){
     document.forms['form1'].action = "{URLREFRESH}?serie="+document.forms['form1'].elements['txtSerieId'].value;
@@ -89,7 +72,7 @@ function valid_form() {
                 <input name="txtSerieId" type="text" id="txtSerieId" value="{IDSERIE}" size="5" />
               </div></td>
             <td width="27%"> <input name="txtSerie" type="text" id="txtSerie" value="{SERIE}" size="40"></td>
-            <td width="28%"><img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="newWindow('serie',document.form1.txtSerie.value,'form1','txtSerie',true)"></td>
+            <td width="28%"><img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="openPickup('serie',document.form1.txtSerie.value,'form1','txtSerie',true)"></td>
             <td width="51"> <input name="Submit1" type="submit" id="Submit1" value="Rafraichir"></td>
           </tr>
         </table>

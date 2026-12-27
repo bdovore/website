@@ -5,24 +5,7 @@
 <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 </head>
 <script type="text/javascript">
-function newWindow(myCategory,myText,myForm,myElement,isMandatory,myEditeur) {
-    if ((isMandatory == true) && (myText.length < 3)) {
-        alert('Veuillez saisir au moins 3 caractères');
-    }
-    else {
-        if (myCategory == "collection") {
-            if (myEditeur == '') {
-                alert("Veuillez saisir l'éditeur en premier");
-            }
-            else {
-            mywindow=open("pickup.php?cat=" + myCategory + "&text=" + myText + "&ReturnDoc=" + myForm + "&ReturnElement=" + myElement + "&IdEditeur=" + myEditeur,'myname','scrollbars=yes,resizable=yes,width=350,height=270');
-            }
-        }
-        else {
-            mywindow=open('pickup.php?cat=' + myCategory + "&text=" + myText + "&ReturnDoc=" + myForm + "&ReturnElement=" + myElement,'myname','scrollbars=yes,resizable=yes,width=350,height=270');
-        }
-    }
-}
+
 
 function valider(){
   // si la valeur du champ prenom est non vide
@@ -53,7 +36,7 @@ function valider(){
       <td>
         <input name="txtGenreId" type="text" id="txtGenreId" size="2">
         <input name="txtGenre" type="text" id="txtGenre" size="40">
-        <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="newWindow('genre',document.input_form.txtGenre.value,'input_form','txtGenre',false)"></td>
+        <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="openPickup('genre',document.input_form.txtGenre.value,'input_form','txtGenre',false)"></td>
     </tr>
     <tr bordercolor="#FFFFCC">
       <td colspan="2">

@@ -187,7 +187,9 @@ class GetJSON extends Bdo_Controller {
     private function Auteur() {
         $id_auteur = getValInteger("id_auteur", 0);
         $term = getVal("term", "");
-        $mode = getValInteger("mode", 0);        
+        $mode = getValInteger("mode", 0);
+        $pickup = getValInteger("pickup", 0) === 1;
+        $limit = $pickup ? 100 : 10;
         /*
          * Mode : 0 pour autocomplete, 1 pour l'ensemble des données
          */
@@ -205,10 +207,10 @@ class GetJSON extends Bdo_Controller {
                     . ($idSearch ? " OR ID_AUTEUR = " . $idSearch . " " : "")
                     . "ORDER BY " . ($idSearch ? "CASE WHEN ID_AUTEUR = " . $idSearch . " THEN 1 ELSE 0 END DESC, " : "")
                     . "CASE WHEN pseudo = '" . Db_Escape_String($term) . "' THEN 1 ELSE 0 END DESC, "
-                    . "MATCH(search_field) AGAINST( '" . Db_Escape_String($term) . "') DESC, pseudo LIMIT 0, 10";
+                    . "MATCH(search_field) AGAINST( '" . Db_Escape_String($term) . "') DESC, pseudo LIMIT 0, " . $limit;
             $this->Auteur->load("c", $where);
         } else {
-            $this->view->set_var('json',"{}");
+            $this->view->set_var('json', $pickup ? "[]" : "{}");
         }
         if ($mode == 0 AND isset($this->Auteur->dbSelect->a_dataQuery)) {
             $arr = array();
@@ -291,8 +293,10 @@ class GetJSON extends Bdo_Controller {
         $id_serie = getValInteger("id_serie",0);
         $ean = getVal('EAN', '');
         $mode = getValInteger("mode", 0);
+        $pickup = getValInteger("pickup", 0) === 1;
+        $term = getVal("term", "");
         $addfilter = "";
-            if ($_SESSION['userConnect']->user_id == 28039) {
+            if (($_SESSION['userConnect']->user_id ?? 0) == 28039) {
                 $addfilter .= " AND g.ID_GENRE in (" . implode(',', self::LIMITED_GENRES) . ") ";
                 $term = $this->filterTerms($term);
                     
@@ -347,9 +351,16 @@ class GetJSON extends Bdo_Controller {
             } 
             else {
                 $idSearch = $this->idSearchTerm($term);
-                $where = " WHERE (bd_tome.TITRE like '" . Db_Escape_String($term) . "%'".($idSearch ? " OR bd_tome.ID_TOME = " . $idSearch : "").") ". $addfilter
-                        .($idSearch ? " ORDER BY CASE WHEN bd_tome.ID_TOME = " . $idSearch . " THEN 1 ELSE 0 END DESC" : "")
-                        ." limit 0,10";
+                $escapedTerm = Db_Escape_String($term);
+                if ($pickup) {
+                    $where = " WHERE (bd_tome.TITRE like '%" . $escapedTerm . "%'" . ($idSearch ? " OR bd_tome.ID_TOME = " . $idSearch : "") . ") " . $addfilter
+                            . " ORDER BY " . ($idSearch ? "CASE WHEN bd_tome.ID_TOME = " . $idSearch . " THEN 1 ELSE 0 END DESC, " : "")
+                            . "CASE WHEN bd_tome.TITRE like '" . $escapedTerm . "%' THEN 1 ELSE 0 END DESC, bd_tome.TITRE limit 0, 100";
+                } else {
+                    $where = " WHERE (bd_tome.TITRE like '" . $escapedTerm . "%'" . ($idSearch ? " OR bd_tome.ID_TOME = " . $idSearch : "") . ") " . $addfilter
+                            . ($idSearch ? " ORDER BY CASE WHEN bd_tome.ID_TOME = " . $idSearch . " THEN 1 ELSE 0 END DESC" : "")
+                            . " limit 0,10";
+                }
             }
             
             
@@ -358,6 +369,7 @@ class GetJSON extends Bdo_Controller {
             $this->Tome->load("c", $where);
 
             if ($mode == 0) {
+                $arr = array();
                 foreach ($this->Tome->dbSelect->a_dataQuery as $obj) {
 
                     $arr[] = (object) array(
@@ -388,7 +400,10 @@ class GetJSON extends Bdo_Controller {
             $this->Genre->set_dataPaste(array("ID_GENRE" => $id_genre));
             $this->Genre->load();
         } else {
-            $where = " WHERE LIBELLE like '%" . Db_Escape_String($term) . "%' ORDER BY LIBELLE";
+            $idSearch = $this->idSearchTerm($term);
+            $where = " WHERE LIBELLE like '%" . Db_Escape_String($term) . "%'"
+                . ($idSearch ? " OR ID_GENRE = " . $idSearch : "")
+                . " ORDER BY LIBELLE";
             $this->Genre->load("c", $where);
         }
         if ($mode == 0) {
@@ -412,6 +427,7 @@ class GetJSON extends Bdo_Controller {
         $id_editeur = getValInteger("id_editeur", 0);
         $term = getVal("term", "");
         $mode = getValInteger("mode", 0);
+        $pickup = getValInteger("pickup", 0) === 1;
         /*
          * Mode : 0 pour autocomplete, 1 pour l'ensemble des données
          */
@@ -420,22 +436,27 @@ class GetJSON extends Bdo_Controller {
             $this->Editeur->set_dataPaste(array("ID_EDITEUR" => $id_editeur));
             $this->Editeur->load();
         } else if ($term <> "") {
-            //$where = " WHERE NOM like '%" . Db_Escape_String($term) . "%' ORDER BY NOM";
-            $where = " WHERE MATCH (NOM) AGAINST ( '" . Db_Escape_String($term) . "'  IN NATURAL LANGUAGE MODE) OR "
-                    . " NOM like '%" . Db_Escape_String($term) . "%' "
-                    . " ORDER BY MATCH (NOM) AGAINST ( '" . Db_Escape_String($term) . "' ) DESC, NOM";
+            $idSearch = $this->idSearchTerm($term);
+            $escapedTerm = Db_Escape_String($term);
+            $where = " WHERE MATCH (NOM) AGAINST ( '" . $escapedTerm . "'  IN NATURAL LANGUAGE MODE) OR "
+                    . " NOM like '%" . $escapedTerm . "%' "
+                    . ($idSearch ? " OR ID_EDITEUR = " . $idSearch . " " : "")
+                    . " ORDER BY " . ($idSearch ? "CASE WHEN ID_EDITEUR = " . $idSearch . " THEN 1 ELSE 0 END DESC, " : "")
+                    . "MATCH (NOM) AGAINST ( '" . $escapedTerm . "' ) DESC, NOM"
+                    . ($pickup ? " LIMIT 0, 100" : "");
             
             $this->Editeur->load("c", $where);
         }
         if ($mode == 0) {
-            foreach ($this->Editeur->dbSelect->a_dataQuery as $obj) {
+            $arr = array();
+            foreach (($this->Editeur->dbSelect->a_dataQuery ?? array()) as $obj) {
 
                 $arr[] = (object) array(
                             'label' => $obj->NOM,
                             'id' => $obj->ID_EDITEUR
                 );
             }
-            $this->view->set_var('json', json_encode($arr ?? []));
+            $this->view->set_var('json', json_encode($arr));
         } else {
             $this->view->set_var('json', json_encode($this->Editeur->dbSelect->a_dataQuery));
         }
@@ -461,23 +482,31 @@ class GetJSON extends Bdo_Controller {
              * Sélection de la liste des collection disponible pour cet éditeur
              */
             $where = " WHERE bd_collection.ID_EDITEUR =" . $id_editeur . " ";
-            if ($term <> "" AND $term <> "<defaut>")
-                $where .= " AND bd_collection.NOM like '%" . Db_Escape_String($term) . "%' ORDER BY bd_collection.NOM ";
+            if ($term <> "" AND $term <> "<defaut>") {
+                $idSearch = $this->idSearchTerm($term);
+                $where .= " AND (bd_collection.NOM like '%" . Db_Escape_String($term) . "%'"
+                    . ($idSearch ? " OR bd_collection.ID_COLLECTION = " . $idSearch : "") . ") ";
+            }
+            $where .= " ORDER BY bd_collection.NOM ";
 
             $this->Collection->load("c", $where);
         } else if ($term <> "") {
-            $where = " WHERE bd_collection.NOM like '%" . Db_Escape_String($term) . "%'";
+            $idSearch = $this->idSearchTerm($term);
+            $where = " WHERE bd_collection.NOM like '%" . Db_Escape_String($term) . "%'"
+                . ($idSearch ? " OR bd_collection.ID_COLLECTION = " . $idSearch : "")
+                . " ORDER BY bd_collection.NOM LIMIT 0, 100";
             $this->Collection->load("c", $where);
         }
         if ($mode == 0) {
-            foreach ($this->Collection->dbSelect->a_dataQuery as $obj) {
+            $arr = array();
+            foreach (($this->Collection->dbSelect->a_dataQuery ?? array()) as $obj) {
 
                 $arr[] = (object) array(
                             'label' => $obj->NOM,
                             'id' => $obj->ID_COLLECTION
                 );
             }
-            $this->view->set_var('json', json_encode($arr ?? []));
+            $this->view->set_var('json', json_encode($arr));
         } else {
             $this->view->set_var('json', json_encode($this->Collection->dbSelect->a_dataQuery));
         }
@@ -490,6 +519,7 @@ class GetJSON extends Bdo_Controller {
         $id_serie = getValInteger("id_serie", 0);
         $term = getVal("term", "");
         $mode = getValInteger("mode", 0);
+        $pickup = getValInteger("pickup", 0) === 1;
 
         $this->loadModel("Serie");
 
@@ -498,34 +528,43 @@ class GetJSON extends Bdo_Controller {
             $this->Serie->load();
         } else if ($term <> "") {
             $addfilter = "";
-            if ($_SESSION['userConnect']->user_id == 28039) {
+            if (($_SESSION['userConnect']->user_id ?? 0) == 28039) {
                 $addfilter .= " AND bd_genre.ID_GENRE in (" . implode(',', self::LIMITED_GENRES) . ") ";
                  $term = $this->filterTerms($term);
                 
                 
             }
             $idSearch = $this->idSearchTerm($term);
-            if ($mode == 2) {
-                $termc = str_replace("'", " ", $term);
-                $this->Serie->load('c'," WHERE (MATCH (NOM) AGAINST ( '".$termc."' IN NATURAL LANGUAGE MODE) ".($idSearch ? " OR bd_serie.ID_SERIE = " . $idSearch : "").") ".$addfilter ." GROUP BY ID_SERIE ORDER BY ".($idSearch ? "CASE WHEN bd_serie.ID_SERIE = " . $idSearch . " THEN 1 ELSE 0 END DESC, " : "")."(LOG(NBR_USER_ID_SERIE +2) + IF('".$termc."' = NOM, 1000, MATCH (NOM) AGAINST ( '".$termc."' IN NATURAL LANGUAGE MODE))) desc, NOM LIMIT 0,30");
-                 
-            } 
-            if ($mode != 2 || count($this->Serie->dbSelect->a_dataQuery) == 0)
-            {
-                $this->Serie->load("c", " WHERE (bd_serie.nom like '" . Db_Escape_String($term) . "%'".($idSearch ? " OR bd_serie.ID_SERIE = " . $idSearch : "").") ".$addfilter ." group by id_serie".($idSearch ? " ORDER BY CASE WHEN bd_serie.ID_SERIE = " . $idSearch . " THEN 1 ELSE 0 END DESC, bd_serie.NOM" : ""));
+            if ($pickup) {
+                $escapedTerm = Db_Escape_String($term);
+                $this->Serie->load("c", " WHERE (bd_serie.nom like '%" . $escapedTerm . "%'"
+                    . ($idSearch ? " OR bd_serie.ID_SERIE = " . $idSearch : "") . ") " . $addfilter
+                    . " GROUP BY bd_serie.ID_SERIE ORDER BY "
+                    . ($idSearch ? "CASE WHEN bd_serie.ID_SERIE = " . $idSearch . " THEN 1 ELSE 0 END DESC, " : "")
+                    . "CASE WHEN bd_serie.nom like '" . $escapedTerm . "%' THEN 1 ELSE 0 END DESC, bd_serie.NOM LIMIT 0, 100");
+            } else {
+                if ($mode == 2) {
+                    $termc = str_replace("'", " ", $term);
+                    $this->Serie->load('c'," WHERE (MATCH (NOM) AGAINST ( '".$termc."' IN NATURAL LANGUAGE MODE) ".($idSearch ? " OR bd_serie.ID_SERIE = " . $idSearch : "").") ".$addfilter ." GROUP BY ID_SERIE ORDER BY ".($idSearch ? "CASE WHEN bd_serie.ID_SERIE = " . $idSearch . " THEN 1 ELSE 0 END DESC, " : "")."(LOG(NBR_USER_ID_SERIE +2) + IF('".$termc."' = NOM, 1000, MATCH (NOM) AGAINST ( '".$termc."' IN NATURAL LANGUAGE MODE))) desc, NOM LIMIT 0,30");
+                }
+                if ($mode != 2 || count($this->Serie->dbSelect->a_dataQuery) == 0)
+                {
+                    $this->Serie->load("c", " WHERE (bd_serie.nom like '" . Db_Escape_String($term) . "%'".($idSearch ? " OR bd_serie.ID_SERIE = " . $idSearch : "").") ".$addfilter ." group by id_serie".($idSearch ? " ORDER BY CASE WHEN bd_serie.ID_SERIE = " . $idSearch . " THEN 1 ELSE 0 END DESC, bd_serie.NOM" : ""));
 
+                }
             }
         }
 
         if ($mode == 0) {
-            foreach ($this->Serie->dbSelect->a_dataQuery as $obj) {
+            $arr = array();
+            foreach (($this->Serie->dbSelect->a_dataQuery ?? array()) as $obj) {
 
                 $arr[] = (object) array(
                             'label' => $obj->NOM_SERIE,
                             'id' => $obj->ID_SERIE
                 );
             }
-            $this->view->set_var('json', json_encode($arr ?? []));
+            $this->view->set_var('json', json_encode($arr));
         } else {
             $this->view->set_var('json', json_encode($this->Serie->dbSelect->a_dataQuery));
         }

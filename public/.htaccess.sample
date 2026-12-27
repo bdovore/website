@@ -19,4 +19,9 @@ RewriteRule ^ - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 
 # ne pas oublier pour pointer vers la base url en local, par exemple pour http://localhost/beta:
 # RewriteBase /beta/
+RewriteRule ^admin/index\.php$ /admin [R=301,L]
+RewriteRule ^admin/mu_rename\.php$ /admin/murenameserie [R=301,L]
+RewriteRule ^admin/mu_couv\.php$ /admin/mucouvserie [R=301,L]
+RewriteRule ^listpropal\.php$ /proposition/listpropal [R=301,L]
+RewriteRule ^graphs/rep_(genres|editeurs|auteurs|notes)\.php$ /macollection/statistiques [R=301,L]
 RewriteRule !\.(js|ico|gif|jpg|png|css|html|htm|xml|wsdl) index.php [NC,L]

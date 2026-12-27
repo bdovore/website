@@ -41,7 +41,7 @@
         <td width="278"><input name="txtScenar" type="text" value="{SCENARISTE}" size="30" /></td>
         <td width="62">
             <a href="{URLEDITSCEN}"><img src="{URLSITEIMAGE}edit.gif" width="18" height="13" border="0" /></a>
-            <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="newWindow('auteur',document.myform.txtScenar.value,'myform','txtScenar',true)" />
+            <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="openPickup('auteur',document.myform.txtScenar.value,'myform','txtScenar',true)" />
         </td>
     </tr>
     <tr>
@@ -50,7 +50,7 @@
         <td><input name="txtScenarAlt" type="text" value="{SCENARISTEALT}" size="30" /></td>
         <td>
             <a href="{URLEDITSCENALT}"><img src="{URLSITEIMAGE}edit.gif" width="18" height="13" border="0" /></a>
-            <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="newWindow('auteur',document.myform.txtScenarAlt.value,'myform','txtScenarAlt',true)" />
+            <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="openPickup('auteur',document.myform.txtScenarAlt.value,'myform','txtScenarAlt',true)" />
         </td>
     </tr>
     <tr>
@@ -59,7 +59,7 @@
         <td><input name="txtDessi" type="text" value="{DESSINATEUR}" size="30" /></td>
         <td>
             <a href="{URLEDITDESS}"><img src="{URLSITEIMAGE}edit.gif" width="18" height="13" border="0"></a>
-            <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="newWindow('auteur',document.myform.txtDessi.value,'myform','txtDessi',true)" />
+            <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="openPickup('auteur',document.myform.txtDessi.value,'myform','txtDessi',true)" />
         </td>
     </tr>
     <tr>
@@ -68,7 +68,7 @@
         <td><input name="txtDessiAlt" type="text" value="{DESSINATEURALT}" size="30" /></td>
         <td>
             <a href="{URLEDITDESSALT}"><img src="{URLSITEIMAGE}edit.gif" width="18" height="13" border="0"></a>
-            <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="newWindow('auteur',document.myform.txtDessiAlt.value,'myform','txtDessiAlt',true)" />
+            <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="openPickup('auteur',document.myform.txtDessiAlt.value,'myform','txtDessiAlt',true)" />
         </td>
     </tr>
     <tr>
@@ -77,7 +77,7 @@
         <td> <input name="txtColor" type="text" value="{COLORISTE}" size="30" /></td>
         <td>
             <a href="{URLEDITCOLOR}"><img src="{URLSITEIMAGE}edit.gif" width="18" height="13" border="0" /></a>
-            <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="newWindow('auteur',document.myform.txtColor.value,'myform','txtColor',true)" />
+            <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="openPickup('auteur',document.myform.txtColor.value,'myform','txtColor',true)" />
         </td>
     </tr>
     <tr>
@@ -86,7 +86,7 @@
         <td><input name="txtColorAlt" type="text" value="{COLORISTEALT}" size="30" /></td>
         <td>
             <a href="{URLEDITCOLORALT}"><img src="{URLSITEIMAGE}edit.gif" width="18" height="13" border="0" /></a>
-            <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="newWindow('auteur',document.myform.txtColorAlt.value,'myform','txtColorAlt',true)" />
+            <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="openPickup('auteur',document.myform.txtColorAlt.value,'myform','txtColorAlt',true)" />
         </td>
     </tr>
 </table>

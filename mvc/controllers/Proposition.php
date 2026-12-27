@@ -347,6 +347,15 @@ class Proposition extends Bdo_Controller {
         if (!in_array($type, array("AJOUT", "EDITION", "CORRECTION"), true)) {
             $type = "AJOUT";
         }
+        $columns = array(1 => 0, 2 => 3, 3 => 4);
+        $cle = getValInteger('cle', 1);
+        if (!is_int($cle) || !isset($columns[$cle])) {
+            $cle = 1;
+        }
+        $sort = getVal('sort', 'ASC');
+        $direction = is_string($sort) && strtoupper(trim($sort)) === 'DESC' ? 'desc' : 'asc';
+        $firstValue = getVal('first', 0);
+        $first = is_scalar($firstValue) ? max(0, intval($firstValue)) : 0;
         if ($type === "EDITION") {
             $this->loadModel("Edition");
             $dbs_edition = $this->Edition->load("c"," WHERE PROP_STATUS in (0,2,3,4)");
@@ -374,6 +383,11 @@ class Proposition extends Bdo_Controller {
 
         //$this->view->set_var($this->User_album_prop->getAllStat());
         $this->view->set_var("type",$type);
+        $this->view->set_var(array(
+            'orderColumn' => $columns[$cle],
+            'orderDirection' => $direction,
+            'displayStart' => intdiv($first, 30) * 30
+        ));
         $this->view->set_var("PAGETITLE","Liste des propositions : ".$type);
         $this->view->render();
 

@@ -1,23 +1,6 @@
 <SCRIPT LANGUAGE="JavaScript"><!--
 
-function newWindow(myCategory,myText,myForm,myElement,isMandatory,myEditeur) {
-    if ((isMandatory == true) && (myText.length < 3)) {
-        alert('Veuillez saisir au moins 3 caractères');
-    }
-    else {
-        if (myCategory == "collection") {
-            if (myEditeur == '') {
-                alert("Veuillez saisir l'éditeur en premier");
-            }
-            else {
-            mywindow=open("pickup.php?cat=" + myCategory + "&text=" + myText + "&ReturnDoc=" + myForm + "&ReturnElement=" + myElement + "&IdEditeur=" + myEditeur,'myname','scrollbars=yes,resizable=yes,width=350,height=270');
-            }
-        }
-        else {
-            mywindow=open('pickup.php?cat=' + myCategory + "&text=" + myText + "&ReturnDoc=" + myForm + "&ReturnElement=" + myElement,'myname','scrollbars=yes,resizable=yes,width=350,height=270');
-        }
-    }
-}
+
 
 //--></SCRIPT>
 
@@ -108,7 +91,7 @@ function newWindow(myCategory,myText,myForm,myElement,isMandatory,myEditeur) {
                         </td>
                         <td><input name="txtSerie" type="text" id="txtSerie3" value="{SERIE}" size="37" class="{CLSERIE}" /> {LIENEDITNEWSERIE}</td>
                         <td>
-                            <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="newWindow('serie',document.myform.txtSerie.value,'myform','txtSerie',true)" alt="Loupe" />
+                            <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="openPickup('serie',document.myform.txtSerie.value,'myform','txtSerie',true)" alt="Loupe" />
                         </td>
                     </tr>
                     <tr bordercolor="#FFFFCC">
@@ -128,7 +111,7 @@ function newWindow(myCategory,myText,myForm,myElement,isMandatory,myEditeur) {
                             <input name="txtGenre" type="text" value="{GENRE}" size="30"class="{CLGENRE}" />
                         </td>
                         <td width="16%">
-                            <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="newWindow('genre',document.myform.txtGenre.value,'myform','txtGenre',false)" alt="Loupe" />
+                            <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="openPickup('genre',document.myform.txtGenre.value,'myform','txtGenre',false)" alt="Loupe" />
                         </td>
                     </tr>
                     <tr bordercolor="#FFFFCC">
@@ -168,7 +151,7 @@ function newWindow(myCategory,myText,myForm,myElement,isMandatory,myEditeur) {
                             <input name="txtScenar" type="text" value="{SCENARISTE}" size="33"class="{CLSCENARISTE}" />
                         </td>
                         <td width="13%">
-                            <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="newWindow('auteur',document.myform.txtScenar.value,'myform','txtScenar',true)" alt="Loupe" />
+                            <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="openPickup('auteur',document.myform.txtScenar.value,'myform','txtScenar',true)" alt="Loupe" />
                         </td>
                     </tr>
                     <tr bordercolor="#FFFFCC">
@@ -186,7 +169,7 @@ function newWindow(myCategory,myText,myForm,myElement,isMandatory,myEditeur) {
                             <input name="txtScenarAlt" type="text" value="{SCENARISTEALT}" size="33"class="{CLSCENARISTEALT}" />
                         </td>
                         <td>
-                            <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="newWindow('auteur',document.myform.txtScenarAlt.value,'myform','txtScenarAlt',true)" alt="Loupe" />
+                            <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="openPickup('auteur',document.myform.txtScenarAlt.value,'myform','txtScenarAlt',true)" alt="Loupe" />
                         </td>
                     </tr>
                     <tr bordercolor="#FFFFCC">
@@ -204,7 +187,7 @@ function newWindow(myCategory,myText,myForm,myElement,isMandatory,myEditeur) {
                             <input name="txtDessi" type="text" value="{DESSINATEUR}" size="33" class="{CLDESSINATEUR}" />
                         </td>
                         <td>
-                            <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="newWindow('auteur',document.myform.txtDessi.value,'myform','txtDessi',true)" alt="Loupe" />
+                            <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="openPickup('auteur',document.myform.txtDessi.value,'myform','txtDessi',true)" alt="Loupe" />
                         </td>
                     </tr>
                     <tr bordercolor="#FFFFCC">
@@ -222,7 +205,7 @@ function newWindow(myCategory,myText,myForm,myElement,isMandatory,myEditeur) {
                             <input name="txtDessiAlt" type="text" value="{DESSINATEURALT}" size="33" class="{CLDESSINATEURALT}" />
                         </td>
                         <td>
-                            <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="newWindow('auteur',document.myform.txtDessiAlt.value,'myform','txtDessiAlt',true)" alt="Loupe" />
+                            <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="openPickup('auteur',document.myform.txtDessiAlt.value,'myform','txtDessiAlt',true)" alt="Loupe" />
                         </td>
                     </tr>
                     <tr bordercolor="#FFFFCC">
@@ -240,7 +223,7 @@ function newWindow(myCategory,myText,myForm,myElement,isMandatory,myEditeur) {
                             <input name="txtColor" type="text" value="{COLORISTE}" size="33" class="{CLCOLORISTE}" />
                         </td>
                         <td>
-                            <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="newWindow('auteur',document.myform.txtColor.value,'myform','txtColor',true)" alt="Loupe" />
+                            <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="openPickup('auteur',document.myform.txtColor.value,'myform','txtColor',true)" alt="Loupe" />
                         </td>
                     </tr>
                     <tr bordercolor="#FFFFCC">
@@ -281,7 +264,7 @@ function newWindow(myCategory,myText,myForm,myElement,isMandatory,myEditeur) {
                             <input name="txtEditeur" type="text" value="{EDITEUR}" size="33"class="{CLEDITEUR}" />
                         </td>
                         <td width="12%">
-                            <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="newWindow('editeur',document.myform.txtEditeur.value,'myform','txtEditeur',true)" alt="Loupe" />
+                            <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="openPickup('editeur',document.myform.txtEditeur.value,'myform','txtEditeur',true)" alt="Loupe" />
                         </td>
                     </tr>
                     <tr bordercolor="#FFFFCC">
@@ -299,7 +282,7 @@ function newWindow(myCategory,myText,myForm,myElement,isMandatory,myEditeur) {
                             <input name="txtCollec" type="text" value="{COLLECTION}" size="33" class="{CLCOLLECTION}" />
                         </td>
                         <td>
-                            <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="newWindow('collection',document.myform.txtCollec.value,'myform','txtCollec',false,document.myform.txtEditeurId.value)" alt="Loupe" />
+                            <img src="{URLSITEIMAGE}site/loupe.gif" width="24" height="14" onClick="openPickup('collection',document.myform.txtCollec.value,'myform','txtCollec',false,document.myform.txtEditeurId.value)" alt="Loupe" />
                         </td>
                     </tr>
                     <tr bordercolor="#FFFFCC">
