@@ -382,7 +382,6 @@ class Admin extends Bdo_Controller {
                 }
                 $this->Edition->update();
                 if (issetNotEmpty($this->Edition->error)) {
-                    var_dump($this->Edition->error);
                     exit();
                 }
 
@@ -534,7 +533,6 @@ class Admin extends Bdo_Controller {
                 ));
                 $this->Edition->update();
                 if (issetNotEmpty($this->Edition->error)) {
-                    var_dump($this->Edition->error);
                     exit();
                 }
                 // récupère la valeur de la dernière insertion
@@ -758,7 +756,6 @@ class Admin extends Bdo_Controller {
 
                 $this->Tome->update();
                 if (issetNotEmpty($this->Tome->error)) {
-                    var_dump($this->Tome->error);
                     exit();
                 }
                 echo GetMetaTag(2, "Mise &agrave; jour effectu&eacute;e", (BDO_URL . "admin/editalbum?alb_id=" . postValInteger("txtTomeId")));
@@ -995,7 +992,6 @@ class Admin extends Bdo_Controller {
                 ));
                 $this->Tome->update();
                 if (issetNotEmpty($this->Tome->error)) {
-                    var_dump($this->Tome->error);
                     exit();
                 }
                 // récupère la valeur de la dernière insertion
@@ -1026,7 +1022,6 @@ class Admin extends Bdo_Controller {
                 $this->Edition->update();
                 if (issetNotEmpty($this->Edition->error)) {
                     echo "Erreur lors de la création de l'édition !";
-                    var_dump($this->Edition->error);
                     exit();
                 }
 
@@ -1037,7 +1032,6 @@ class Admin extends Bdo_Controller {
                 $this->Tome->set_dataPaste(array("ID_EDITION" => $lid_edition));
                 $this->Tome->update();
                 if (issetNotEmpty($this->Tome->error)) {
-                    var_dump($this->Tome->error);
                     exit();
                 }
 
@@ -2009,7 +2003,6 @@ class Admin extends Bdo_Controller {
                 $auteur_id = postVal("txtIdAuteur");
                 $this->Auteur->set_dataPaste(array("ID_AUTEUR" => $auteur_id));
                 $this->Auteur->load();
-                //var_dump($_FILES['txtFileLoc']);
                 if ($_FILES['txtFileLoc']['size'] > 0) {// un fichier à uploader
                     $img_aut = imgAutFromForm($auteur_id);
                 } else if (preg_match('/^(http:\/\/)?([\w\-\.]+)\:?([0-9]*)\/(.*)$/', postVal('txtFileURL'), $url_ary)) { // un fichier à télécharger
@@ -2040,7 +2033,6 @@ class Admin extends Bdo_Controller {
                 ));
                 $this->Auteur->update();
                 if (issetNotEmpty($this->Auteur->error)) {
-                    var_dump($this->Auteur->error);
                     exit();
                 }
                 echo GetMetaTag(2, "Mise &agrave; jour effectu&eacute;e", (BDO_URL . "admin/editauteur?auteur_id=" . postVal("txtIdAuteur")));
@@ -2273,7 +2265,6 @@ class Admin extends Bdo_Controller {
                 ));
                 $this->Serie->update();
                 if (issetNotEmpty($this->Serie->error)) {
-                    var_dump($this->Serie->error);
                     exit();
                 }
                 $this->Serie->setSansIsbnEan($serie_id, $sansIsbnEan, $applyToEditions);
@@ -2308,7 +2299,6 @@ class Admin extends Bdo_Controller {
                     $this->Serie->set_dataPaste(array("ID_SERIE" => $idserie));
                     $this->Serie->delete();
                     if (issetNotEmpty($this->Serie->error)) {
-                        var_dump($this->Serie->error);
                         exit();
                     }
                     echo 'La serie a &eacute;t&eacute; effac&eacute;e de la base.';
@@ -2473,7 +2463,6 @@ class Admin extends Bdo_Controller {
                     /*
                      * Erreur : on envoit les infos
                      */
-                    var_dump($this->Genre->error);
                     exit;
                 }
 
@@ -2586,7 +2575,6 @@ class Admin extends Bdo_Controller {
                 ));
                 $this->Editeur->update();
                 if (notIssetOrEmpty($this->Editeur->error)) {
-                    var_dump($this->Editeur->error);
                     exit;
                 }
                 $this->view->addAlertPage("Mise &agrave; jour effectu&eacute;e");

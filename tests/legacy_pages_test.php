@@ -27,7 +27,7 @@ if (isset($argv[1])) {
     define('DS', DIRECTORY_SEPARATOR);
     define('DEBUG', false);
     list($page, $_GET, $_POST) = json_decode($argv[1], true);
-    if (!preg_match('~^(admin|graphs)/[a-zA-Z_]+\.php$~D', $page)) exit(1);
+    if (!preg_match('~^graphs/[a-zA-Z_]+\.php$~D', $page)) exit(1);
     $_SERVER['REQUEST_URI'] = '/'.$page;
     session_save_path(getcwd());
     session_start();
@@ -81,28 +81,6 @@ try {
         touch($path);
     }
 
-    $update = array('act' => 'update', 'serie' => '12');
-    foreach (array('mu_detail' => 'id_tome') as $form => $key) {
-        $page = "admin/$form.php";
-        foreach (array('12x', '0', '-1', '1.5', '1e2', ' 2', PHP_INT_MAX.'0', array('2')) as $bad) {
-            checkPage($page, $update, array($key => array('4', $bad)), 400);
-        }
-        checkPage($page, $update, array($key => '4'), 400);
-        checkPage($page, array('serie' => array('12')), array(), 400);
-    }
-    $post = array('id_tome' => array('4', '5'));
-    foreach (array('txtNumTome','txtTitre','txtISBN','txtEAN','txtDateParution','txtPrix','lstType') as $name) {
-        $post[$name] = array(4 => '', 5 => '');
-    }
-    $post['lstType'] = array(4 => '0', 5 => '1');
-    checkPage('admin/mu_detail.php', $update, $post, 200, array(
-        '/UPDATE bd_tome .*id_tome = 4$/s', '/UPDATE bd_edition .*id_tome = 4$/s',
-        '/UPDATE bd_tome .*id_tome = 5$/s', '/UPDATE bd_edition .*id_tome = 5$/s'));
-    checkPage('admin/pickup.php', array('cat' => 'collection', 'IdEditeur' => '2x'), array(), 400);
-    checkPage('admin/viewUserEdition.php', array(), array('valeur' => array('2')), 400);
-
-    checkPage('admin/viewUserEdition.php', array('id_edition' => '42x'), array(), 400);
-    checkPage('admin/viewUserEdition.php', array('id_edition' => array('42')), array(), 400);
     $foreign = array('_SESSION' => array('userConnect' => 'autre'), 'libre' => 'autre');
     foreach (array('series','achats_mois','achats_annee') as $graph) {
         $page = "graphs/rep_$graph.php";

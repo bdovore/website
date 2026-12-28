@@ -11,20 +11,6 @@ function AffDecalageOption($decalage)
     return $decaltext;
 }
 
-function makeUrl($url,$title=false)
-{
-    if ($title)
-    {
-        $a = htmlPrepaTexte($title);
-    }
-    else
-    {
-        $a = "\\0";
-    }
-    $url = ereg_replace("[[:alpha:]]+://[^<>[:space:]]+[[:alnum:]/]","<a target=_new href=\"\\0\">".$a."</a>",$url);
-    return '<img src="'.CFG_URL_ROOT.'image/fleche_lien.gif" border=0>'.$url;
-}
-
 function mailtoUser($mail)
 {
     if (is_array($mail))

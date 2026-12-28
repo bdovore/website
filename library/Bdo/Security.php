@@ -30,18 +30,6 @@ class Bdo_Security {
 
     public function stripSlUtf8($data)
     {
-        if (get_magic_quotes_gpc())     {
-            if (is_array($data)) {
-                foreach($data as $key=>$val) {
-                    $data[$key] = security::stripSlUtf8($val);
-                }
-            }
-            else {
-                $data = stripslashes($data);
-                //if (is_utf8($data)) $data = utf8_decode($data);
-            }
-        }
-
         return $data;
     }
 

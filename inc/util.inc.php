@@ -334,19 +334,6 @@ function legacyNormalizeInput ($a_input, $a_numericKeys)
 
 function stripSlUtf8 ($data)
 {
-    /*
-    if (get_magic_quotes_gpc()) {
-        if (is_array($data)) {
-            foreach ($data as $key => $val) {
-                $data[$key] = stripSlUtf8($val);
-            }
-        }
-        else {
-            $data = stripslashes($data);
-            if (is_utf8($data)) $data = utf8_decode($data);
-        }
-    }*/
-
     return $data;
 }
 
@@ -416,18 +403,6 @@ function getVal ($nomvar, $default = '')
 {
     $val = isset($_GET[$nomvar]) ? $_GET[$nomvar] : $default;
 
-    // Si les Magic Quotes sont activées, retirer les "\" en trop avant de passer à la moulinette
-    // NB: les Magic Quotes n'existent plus pour PHP >= 5.4.0
-    /*if (get_magic_quotes_gpc() ) {
-        if (is_array($val))
-            return array_map('stripslashes',$val);//NB: non-recursif --> suppose que $_GET['nom'] est un array simple
-        else
-            return stripslashes($val);
-    } else {
-        return $val;
-    }
-     * 
-     */
     return $val;
 }
 
@@ -460,17 +435,6 @@ function postVal ($nomvar, $default = '')
 {
     $val = isset($_POST[$nomvar]) ? $_POST[$nomvar] : $default;
 
-    // Si les Magic Quotes sont activées, retirer les "\" en trop avant de passer à la moulinette
-    // NB: les Magic Quotes n'existent plus pour PHP >= 5.4.0
-    // PHP 8 : on supprime toute les référence à magic_quote
-    /*if (get_magic_quotes_gpc()) {
-        if (is_array($val))
-            return array_map('stripslashes',$val);//NB: non-recursif --> suppose que $_POST['nom'] est un array simple
-        else
-            return stripslashes($val);
-    } else {
-        return $val;
-    }*/
     return $val;
 }
 
@@ -794,14 +758,6 @@ function Verif_Date ($Date)
     }
 }
 
-function VerifierAdresseMail ($adresse)
-{
-    $Syntaxe = '#^[\w.-]+@[\w.-]+\.[a-zA-Z]{2,5}$#';
-    if (preg_match($Syntaxe, $adresse)) return true;
-    else
-        return false;
-}
-
 function Verif_DateHeure ($val)
 {
     if (stristr($val, ' '))     // cas date heure
@@ -940,34 +896,6 @@ function validateDate($date)
 {
     $d = DateTime::createFromFormat('Y-m-d', $date);
     return $d && $d->format('Y-m-d') === $date;
-}
-function detectUTF8 ($str)
-{
-    $c = 0;
-    $b = 0;
-    $bits = 0;
-    $len = strlen($str);
-    for ($i = 0; $i < $len; $i ++) {
-        $c = ord($str[$i]);
-        if ($c > 128) {
-            if (($c >= 254)) return false;
-            elseif ($c >= 252) $bits = 6;
-            elseif ($c >= 248) $bits = 5;
-            elseif ($c >= 240) $bits = 4;
-            elseif ($c >= 224) $bits = 3;
-            elseif ($c >= 192) $bits = 2;
-            else
-                return false;
-            if (($i + $bits) > $len) return false;
-            while ($bits > 1) {
-                $i ++;
-                $b = ord($str[$i]);
-                if ($b < 128 || $b > 191) return false;
-                $bits --;
-            }
-        }
-    }
-    return true;
 }
 
 function is_utf8 ($string)

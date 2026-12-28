@@ -4,6 +4,7 @@ library/Zend/*
 #public/jquery/
 public/script/fckeditor
 vendors/*
+!vendors/.gitkeep
 .vscode/*
 images/
 .vibe/*
