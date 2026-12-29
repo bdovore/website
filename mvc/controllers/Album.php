@@ -15,12 +15,12 @@ class Album extends Bdo_Controller {
 
     public function Index() {
 
-        $ID_TOME = getValInteger('id_tome', 1);
-        $id_edition = getValInteger('id_edition', 0);
-        $ean = getVal("ean","");
-        $isbn = getVal("isbn","");
-        $frame = getVal("frame","iframe");
-        $mobile = getVal("mobile",""); // check if mobile device detected
+        $ID_TOME = Bdo_Input::getInteger('id_tome', 1);
+        $id_edition = Bdo_Input::getInteger('id_edition', 0);
+        $ean = Bdo_Input::get("ean","");
+        $isbn = Bdo_Input::get("isbn","");
+        $frame = Bdo_Input::get("frame","iframe");
+        $mobile = Bdo_Input::get("mobile",""); // check if mobile device detected
         if ($id_edition > 0 || $ean || $isbn) {
             // ajout du filtre edition
             $this->loadModel('Edition');
@@ -138,7 +138,7 @@ class Album extends Bdo_Controller {
     }
 
     public function Fiche() {
-        $ID_TOME = getValInteger('id_tome', 1);
+        $ID_TOME = Bdo_Input::getInteger('id_tome', 1);
         $this->loadModel('Tome');
         $this->Tome->set_dataPaste(array(
             "ID_TOME" => $ID_TOME
@@ -152,10 +152,10 @@ class Album extends Bdo_Controller {
     }
 
     public function getJSON() {
-        $ID_TOME = getValInteger('id_tome', 0);
-        $id_edition = getValInteger('id_edition', 0);
-        $isbn = Db_Escape_String(getVal('ISBN', ''));
-        $ean = Db_Escape_String(getVal('EAN', ''));
+        $ID_TOME = Bdo_Input::getInteger('id_tome', 0);
+        $id_edition = Bdo_Input::getInteger('id_edition', 0);
+        $isbn = Db_Escape_String(Bdo_Input::get('ISBN', ''));
+        $ean = Db_Escape_String(Bdo_Input::get('EAN', ''));
 
         if ($ID_TOME == 0) {
             //selection par isbn ou ean

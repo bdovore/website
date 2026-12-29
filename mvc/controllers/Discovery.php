@@ -7,7 +7,7 @@ class Discovery extends Bdo_Controller
      */
     public function Index ()
     {
-         $ID_TOME = getValInteger('ID_TOME', 1);
+         $ID_TOME = Bdo_Input::getInteger('ID_TOME', 1);
 
         $this->loadModel("Tome");
         $this->Tome->set_dataPaste(array(

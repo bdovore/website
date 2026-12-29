@@ -11,7 +11,7 @@ class Import extends Bdo_Controller {
     public function Index() {
 
         if (User::minAccesslevel(2)) {
-            $act = postVal("act", "");
+            $act = Bdo_Input::post("act", "");
             $this->loadModel("Edition");
             $this->loadModel("Useralbum");
             if ($act == "import") {

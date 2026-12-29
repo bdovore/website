@@ -12,7 +12,7 @@ class Simil extends Bdo_Controller
      */
     public function Index ()
     {
-        $ID_TOME = getValInteger('ID_TOME', 1);
+        $ID_TOME = Bdo_Input::getInteger('ID_TOME', 1);
 
         $this->loadModel("Tome");
         $this->Tome->set_dataPaste(array(
@@ -53,7 +53,7 @@ class Simil extends Bdo_Controller
     }
 
     public function getTopSimil() {
-        $ID_TOME = getValInteger('ID_TOME', 1);
+        $ID_TOME = Bdo_Input::getInteger('ID_TOME', 1);
         $this->loadModel("Tome");
          $this->loadModel("Tome_simil");
         $this->Tome->set_dataPaste(array(

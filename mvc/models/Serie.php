@@ -191,7 +191,7 @@ class Serie extends Bdo_Db_Line
             $a_dessin[] = $obj->id;
 
         }
-        $where = " WHERE id_serie <> " .getValInteger($p_serie); 
+        $where = " WHERE id_serie <> " .Bdo_Input::getInteger($p_serie); 
         $and_or = " AND (";
         $close = "";
         $same = false;

@@ -24,7 +24,7 @@ class Macollection extends Bdo_Controller {
             $this->loadModel('Useralbum');
             $user = $this->getUserInfo();
 
-            $open_collec = postVal("open_collec","");
+            $open_collec = Bdo_Input::post("open_collec","");
 
             if ($open_collec <> "") {
                 if ($open_collec <> 'Y')
@@ -51,11 +51,11 @@ class Macollection extends Bdo_Controller {
             $parabd_charter_error = '';
             if ($parabd_available) {
                 $this->loadModel('ParabdService');
-                if ($_SERVER['REQUEST_METHOD'] === 'POST' && postVal('parabd_charter_form', '') === '1') {
-                    if (!parabdValidateCsrf('parabd-profile', postVal('csrf_token', ''))) {
+                if ($_SERVER['REQUEST_METHOD'] === 'POST' && Bdo_Input::post('parabd_charter_form', '') === '1') {
+                    if (!parabdValidateCsrf('parabd-profile', Bdo_Input::post('csrf_token', ''))) {
                         $parabd_charter_error = 'Le formulaire a expiré. Rechargez la page puis réessayez.';
                     } else {
-                        $accepted = postValInteger('parabd_charter_accepted', 0) === 1;
+                        $accepted = Bdo_Input::postInteger('parabd_charter_accepted', 0) === 1;
                         $this->ParabdService->setCharterAcceptance($user_id, $accepted);
                         $parabd_charter_message = $accepted ? 'Acceptation de la charte Para-BD enregistrée.' : 'Acceptation de la charte Para-BD retirée.';
                     }
@@ -118,8 +118,8 @@ class Macollection extends Bdo_Controller {
         // Paramètres lus dans le corps du POST, sinon dans l'URL : l'app mobile
         // envoie en POST le commentaire et l'emprunteur (nom, e-mail), pour
         // qu'ils n'apparaissent pas dans les logs d'accès
-        $id_tome = requestValInteger('id_edition',0);
-        $apiversion = requestVal("api_version",1);
+        $id_tome = Bdo_Input::requestInteger('id_edition',0);
+        $apiversion = Bdo_Input::request("api_version",1);
         /* Fonction pour ajouter / mettre à jour un album dans la collection
          *
          * seul le user connecté peut mettre à jour
@@ -128,21 +128,21 @@ class Macollection extends Bdo_Controller {
          */
         if (! empty($_SESSION['userConnect']->user_id)) {
             $user_id = intval($_SESSION['userConnect']->user_id);
-            $id_edition = requestValInteger("id_edition",0);
-            $flg_achat = requestVal('flg_achat','N');
-            $flg_num = requestVal('flg_num','N');
+            $id_edition = Bdo_Input::requestInteger("id_edition",0);
+            $flg_achat = Bdo_Input::request('flg_achat','N');
+            $flg_num = Bdo_Input::request('flg_num','N');
 
-            $flg_pret = requestVal('flg_pret','N');
-            $email_pret = requestVal('email_pret','');
-            $flg_dedicace = requestVal("flg_dedicace",'N');
-            $flg_tete = requestVal("flg_tete",'N');
-            $flg_lu = requestVal("flg_lu",'N');
+            $flg_pret = Bdo_Input::request('flg_pret','N');
+            $email_pret = Bdo_Input::request('email_pret','');
+            $flg_dedicace = Bdo_Input::request("flg_dedicace",'N');
+            $flg_tete = Bdo_Input::request("flg_tete",'N');
+            $flg_lu = Bdo_Input::request("flg_lu",'N');
 
-            $flg_cadeau = requestVal("flg_cadeau",'N');
-            $cote = requestVal("cote",'');
-            $nom_pret = requestVal("nom_pret","");
-            $date_achat = requestVal("date_achat","");
-            $comment = requestVal('comment','');
+            $flg_cadeau = Bdo_Input::request("flg_cadeau",'N');
+            $cote = Bdo_Input::request("cote",'');
+            $nom_pret = Bdo_Input::request("nom_pret","");
+            $date_achat = Bdo_Input::request("date_achat","");
+            $comment = Bdo_Input::request('comment','');
 
             //echo $comment;
 
@@ -213,11 +213,11 @@ class Macollection extends Bdo_Controller {
          * On met l'édition par défaut pour tous les albums de la série
          * Possible de passer toute ue série en futur achat via flg_achat
          */
-         $apiversion = getVal("api_version",1);
+         $apiversion = Bdo_Input::get("api_version",1);
          if (! empty($_SESSION['userConnect']->user_id)) {
             $user_id = intval($_SESSION['userConnect']->user_id);
-            $id_serie = getValInteger("id_serie",0);
-            $flg_achat = getVal('flg_achat','N');
+            $id_serie = Bdo_Input::getInteger("id_serie",0);
+            $flg_achat = Bdo_Input::get('flg_achat','N');
             
             $this->loadModel('Useralbum');
             if ($id_serie <> 0) {
@@ -250,10 +250,10 @@ class Macollection extends Bdo_Controller {
          * api_version=2 -> {error, timestamp, items}, items au même format
          * que l'endpoint Album (Getjson)
          */
-         $apiversion = getVal("api_version",1);
+         $apiversion = Bdo_Input::get("api_version",1);
          if (! empty($_SESSION['userConnect']->user_id)) {
             $user_id = intval($_SESSION['userConnect']->user_id);
-            $id_serie = getValInteger("id_serie",0);
+            $id_serie = Bdo_Input::getInteger("id_serie",0);
 
             $this->loadModel('Useralbum');
             if ($id_serie <> 0) {
@@ -306,10 +306,10 @@ class Macollection extends Bdo_Controller {
           $user_id = intval($_SESSION["userConnect"]->user_id);
           $this->loadModel('Useralbum');
 
-          $page = getValInteger("page",1);
-          $length = getValInteger("length",0);
-          $sel_type = getVal("sel_type","Tous");
-          $view_mode = getVal("view","table"); // tableau par défaut, ou "grid" pour la grille
+          $page = Bdo_Input::getInteger("page",1);
+          $length = Bdo_Input::getInteger("length",0);
+          $sel_type = Bdo_Input::get("sel_type","Tous");
+          $view_mode = Bdo_Input::get("view","table"); // tableau par défaut, ou "grid" pour la grille
           
           // Gestion du mode de vue dans les cookies
           if ($_COOKIE["view_mode"] && !isset($_GET['view'])) {
@@ -335,17 +335,17 @@ class Macollection extends Bdo_Controller {
           }
           setcookie("l_etageres",$length,time()+2592000);
 
-          $l_search = getVal("l_search","" );
+          $l_search = Bdo_Input::get("l_search","" );
 
 
           // variable $sort donne la colonne pour le tri
           // on s'assure que la variable est dans le bon intervale de valeur
-          $sort = getValInteger("sort",9);
+          $sort = Bdo_Input::getInteger("sort",9);
           $sort = max(min($sort,17),1);
           //if ($sort <= 0) $sort = 1;//inutile grace a max(min()) juste au-dessus
 
           //TODO getValInArray("order",array("ASC","DESC")); ou quelque chose du genre
-          $order = getVal("order","DESC");
+          $order = Bdo_Input::get("order","DESC");
 
           //évite les injections SQL (inutile quand on aura écrit getValInArray())
           if ( strcmp($order,"ASC") !== 0 )
@@ -372,18 +372,18 @@ class Macollection extends Bdo_Controller {
           $a_order[17]= "EMAIL_PRET";
           $a_order[18]= "FLG_NUM";
 
-          $pret = getVal("cb_pret","N");
+          $pret = Bdo_Input::get("cb_pret","N");
 
-          $cadeau = getVal("cb_cadeau","N");
-          $eo = getVal("cb_tete","N");
-          $dedicace = getVal("cb_dedicace","N");
-          $non_lu = getVal("cb_lu","N");
-          $num = getVal("cb_num","N");
-          $coffret = getVal("cb_coffret","N");
+          $cadeau = Bdo_Input::get("cb_cadeau","N");
+          $eo = Bdo_Input::get("cb_tete","N");
+          $dedicace = Bdo_Input::get("cb_dedicace","N");
+          $non_lu = Bdo_Input::get("cb_lu","N");
+          $num = Bdo_Input::get("cb_num","N");
+          $coffret = Bdo_Input::get("cb_coffret","N");
 
           // Pour la vue grille, on utilise des options de tri simplifiées
           if ($view_mode == "grid") {
-              $grid_sort = getVal("grid_sort", "date_desc"); // date_desc, date_asc, serie_asc, serie_desc, titre_asc, titre_desc
+              $grid_sort = Bdo_Input::get("grid_sort", "date_desc"); // date_desc, date_asc, serie_asc, serie_desc, titre_asc, titre_desc
               
               switch ($grid_sort) {
                   case 'date_asc':
@@ -482,9 +482,9 @@ class Macollection extends Bdo_Controller {
           $user_id = intval($_SESSION["userConnect"]->user_id);
           $this->loadModel('Useralbum');
 
-          $page = getValInteger("page",1);
+          $page = Bdo_Input::getInteger("page",1);
 
-          $length = getValInteger("length",0);
+          $length = Bdo_Input::getInteger("length",0);
           if (!$length) {
               if ($_COOKIE["l_etageres_auteur"] ) {
                   // récupére la valeur dans un coockie
@@ -497,7 +497,7 @@ class Macollection extends Bdo_Controller {
 
           // Filtres
           // origin contient le type de livres voulu : BD, Comics et/ou Mangas
-          $origin = getVal("origin","");
+          $origin = Bdo_Input::get("origin","");
           if (!$origin)
             if ($_COOKIE["o_etageres_auteur"])
               $origin = explode(',',$_COOKIE["o_etageres_auteur"]);
@@ -506,7 +506,7 @@ class Macollection extends Bdo_Controller {
           setcookie("o_etageres_auteur",implode(',',$origin),time()+2592000);
                   
           // travail contient le type d'auteur voulu : Scénariste, Dessinateurs et/ou Coloristes
-          $travail = getVal("travail","");
+          $travail = Bdo_Input::get("travail","");
           if (!$travail)
             if ($_COOKIE["t_etageres_auteur"])
               $travail = explode(',',$_COOKIE["t_etageres_auteur"]);
@@ -516,7 +516,7 @@ class Macollection extends Bdo_Controller {
 
           //TODO mettre une longueur max. pour la recherche ?
 
-          $l_search = getVal("l_search","" );
+          $l_search = Bdo_Input::get("l_search","" );
           if($l_search <> "") {
             $searchvalue = Db_Escape_String($l_search);
           } else {
@@ -554,29 +554,29 @@ class Macollection extends Bdo_Controller {
           $this->loadModel("Users_exclusions");
 
           // variable d'action pour l'annulation de la suppression de série à compléter
-          $action = getVal("action","none"); 
+          $action = Bdo_Input::get("action","none"); 
           if ($action == "raz") {
-              $idSerieExclu = getValInteger("idSerieExclu",0);
+              $idSerieExclu = Bdo_Input::getInteger("idSerieExclu",0);
               $this->Users_exclusions->delSerieExclude($user_id,$idSerieExclu);
           }
 
           // Filtres
-          $flg_incomplete = getValInteger("flg_incomplete",0); // On filtre sur les séries incomplètes ?
-          $flg_achat = getValInteger("flg_achat",0);           // On considère les futurs achats comme achetés (pour considérer une série comme complète) ? 
-          $sel_status = getVal("sel_status","Tous");        // Filtre par statut d'avancement
-          $auteur = getVal("auteur","");
+          $flg_incomplete = Bdo_Input::getInteger("flg_incomplete",0); // On filtre sur les séries incomplètes ?
+          $flg_achat = Bdo_Input::getInteger("flg_achat",0);           // On considère les futurs achats comme achetés (pour considérer une série comme complète) ? 
+          $sel_status = Bdo_Input::get("sel_status","Tous");        // Filtre par statut d'avancement
+          $auteur = Bdo_Input::get("auteur","");
           if ($auteur <> "") {
             $this->loadModel("Auteur");
             
           }
-          $pseudo = getVal("pseudo", "");
+          $pseudo = Bdo_Input::get("pseudo", "");
 
           // Tri des séries (liste blanche). Défaut : titre_asc, l'ordre alphabétique
           // nettoyé (clé TRI + nom sans article initial). Persisté par cookie comme
           // les autres options de la page (l_etageres_serie) : le paramètre GET prime,
           // sinon on relit le cookie.
           if (isset($_GET["tri"])) {
-              $tri = getVal("tri", "");
+              $tri = Bdo_Input::get("tri", "");
           } elseif (isset($_COOKIE["tri_etageres_serie"])) {
               $tri = $_COOKIE["tri_etageres_serie"];
           } else {
@@ -597,9 +597,9 @@ class Macollection extends Bdo_Controller {
           // Résupération des séries avec des exclusions
           $listExclu = $this->Users_exclusions->getListSerieExcluSource($user_id);
 
-          $page = getValInteger("page",1);
-          $length = getValInteger("length",0);
-          $sel_type = getVal("sel_type","Tous");
+          $page = Bdo_Input::getInteger("page",1);
+          $length = Bdo_Input::getInteger("length",0);
+          $sel_type = Bdo_Input::get("sel_type","Tous");
 
           //TODO mettre une longueur max. pour la recherche ?
           if (!$length) {
@@ -612,7 +612,7 @@ class Macollection extends Bdo_Controller {
           }
           setcookie("l_etageres_serie",$length,time()+2592000);
 
-          $l_search = getVal("l_search","" );
+          $l_search = Bdo_Input::get("l_search","" );
 
           if ($sel_type <> "Tous") {
             $origin = Db_Escape_String($sel_type);
@@ -662,9 +662,9 @@ class Macollection extends Bdo_Controller {
           $user_id = intval($_SESSION["userConnect"]->user_id);
           $this->loadModel('Useralbum');
 
-          $page = getValInteger("page",1);
-          $length = getValInteger("length",0);
-          $l_search = getVal("l_search","" );
+          $page = Bdo_Input::getInteger("page",1);
+          $length = Bdo_Input::getInteger("length",0);
+          $l_search = Bdo_Input::get("l_search","" );
           
            //TODO mettre une longueur max. pour la recherche ?
           if (!$length) {
@@ -678,7 +678,7 @@ class Macollection extends Bdo_Controller {
           setcookie("l_etageres_achat",$length,time()+2592000);
 
           //TODO remplacer les 3 lignes suivantes par getValInArray
-          $order = getVal("order","DESC");
+          $order = Bdo_Input::get("order","DESC");
 
           if ( strcmp($order,"ASC") !== 0 )
               $order = "DESC";
@@ -696,7 +696,7 @@ class Macollection extends Bdo_Controller {
 
           // variable $sort donne la colonne pour le tri
           // on s'assure que la variable est dans le bon intervale de valeur
-          $sort = getValInteger("sort",9);
+          $sort = Bdo_Input::getInteger("sort",9);
           $sort = max(min($sort,9),1);
           //if ($sort <= 0) $sort = 1;//inutile grace a max(min()) juste au-dessus
 
@@ -740,9 +740,9 @@ class Macollection extends Bdo_Controller {
          *
          */
         $user_id = intval($_SESSION["userConnect"]->user_id);
-         $apiversion = getVal("api_version",1);
+         $apiversion = Bdo_Input::get("api_version",1);
         if (User::minAccesslevel(2)) {
-            $id_edition = getValInteger("id_edition",0);
+            $id_edition = Bdo_Input::getInteger("id_edition",0);
             $this->loadModel("Useralbum");
 
             $this->Useralbum->set_dataPaste(array(
@@ -768,9 +768,9 @@ class Macollection extends Bdo_Controller {
          */
         if (User::minAccesslevel(2)) {
             $this->loadModel("Tome");
-            $nb_mois = getValInteger("nb_mois",1);
-            $page = getValInteger("page",1);
-            $mode = getValInteger("mode",1);
+            $nb_mois = Bdo_Input::getInteger("nb_mois",1);
+            $page = Bdo_Input::getInteger("page",1);
+            $mode = Bdo_Input::getInteger("mode",1);
             // creation du filtre par défaut sur les série
             $dbs_tome = $this->Tome->getUserActualite($mode, $nb_mois,$page);
 
@@ -791,7 +791,7 @@ class Macollection extends Bdo_Controller {
     public function excludeSerie() {
       if (! empty($_SESSION['userConnect']->user_id)) {
         $user_id = intval($_SESSION['userConnect']->user_id);
-        $id_serie = getValInteger("id_serie",0);
+        $id_serie = Bdo_Input::getInteger("id_serie",0);
         
         $this->loadModel("Users_exclusions");
 
@@ -809,7 +809,7 @@ class Macollection extends Bdo_Controller {
     public function includeSerie() {
       if (! empty($_SESSION['userConnect']->user_id)) {
         $user_id = intval($_SESSION['userConnect']->user_id);
-        $id_serie = getValInteger("id_serie",0);
+        $id_serie = Bdo_Input::getInteger("id_serie",0);
         
         $this->loadModel("Users_exclusions");
 
@@ -828,8 +828,8 @@ class Macollection extends Bdo_Controller {
     public function excludeAlbum() {
       if (! empty($_SESSION['userConnect']->user_id)) {
         $user_id = intval($_SESSION['userConnect']->user_id);
-        $id_serie = getValInteger("id_serie",0);
-        $id_tome = getValInteger("id_tome",0);
+        $id_serie = Bdo_Input::getInteger("id_serie",0);
+        $id_tome = Bdo_Input::getInteger("id_tome",0);
         
         $this->loadModel("Users_exclusions");
 
@@ -847,8 +847,8 @@ class Macollection extends Bdo_Controller {
     public function includeAlbum() {
       if (! empty($_SESSION['userConnect']->user_id)) {
         $user_id = intval($_SESSION['userConnect']->user_id);
-        $id_serie = getValInteger("id_serie",0);
-        $id_tome = getValInteger("id_tome",0);
+        $id_serie = Bdo_Input::getInteger("id_serie",0);
+        $id_tome = Bdo_Input::getInteger("id_tome",0);
         
         $this->loadModel("Users_exclusions");
 
@@ -870,9 +870,9 @@ class Macollection extends Bdo_Controller {
          */
         if (User::minAccesslevel(2)) {
              $user_id = intval($_SESSION["userConnect"]->user_id);
-             $id_serie = getValInteger("lstSerie",0);
-             $action = getVal("action","none"); // variable d'action pour l'ajout ou suppression de série à compléter
-             $flg_achat = getValInteger("flg_achat",0); // filtre ou non sur les futurs achats
+             $id_serie = Bdo_Input::getInteger("lstSerie",0);
+             $action = Bdo_Input::get("action","none"); // variable d'action pour l'ajout ou suppression de série à compléter
+             $flg_achat = Bdo_Input::getInteger("flg_achat",0); // filtre ou non sur les futurs achats
              
              $this->loadModel("Tome");
              $this->loadModel("Users_exclusions");
@@ -882,12 +882,12 @@ class Macollection extends Bdo_Controller {
                  $id_serie = 0;
              }
              if ($action == "raz") {
-                 $idSerieExclu = getValInteger("idSerieExclu",0);
+                 $idSerieExclu = Bdo_Input::getInteger("idSerieExclu",0);
                  $this->Users_exclusions->delSerieExclude($user_id,$idSerieExclu);
              }
 
              if($action== "exclude_tome") {
-                 $listAlbum = getVal("sel_tome",array());
+                 $listAlbum = Bdo_Input::get("sel_tome",array());
 
                  foreach ($listAlbum as $id_tome) {
                       $this->Users_exclusions->addAlbumExclude($user_id,$id_serie,intval($id_tome));
@@ -940,9 +940,9 @@ class Macollection extends Bdo_Controller {
         if (User::minAccesslevel(2)) {
 
             $user_id = intval($_SESSION["userConnect"]->user_id);
-            $anneeValue = getVal("annee", '');
-            $moisValue = getVal("mois", '');
-            $infoValue = getVal("info", '');
+            $anneeValue = Bdo_Input::get("annee", '');
+            $moisValue = Bdo_Input::get("mois", '');
+            $infoValue = Bdo_Input::get("info", '');
             $annee = is_scalar($anneeValue) && $anneeValue !== '' ? intval($anneeValue) : 0;
             $mois = is_scalar($moisValue) && $moisValue !== '' ? intval($moisValue) : 0;
             $info = $infoValue === '' ? 1 : (is_scalar($infoValue) ? intval($infoValue) : 1);
@@ -1160,11 +1160,11 @@ class Macollection extends Bdo_Controller {
             $user_id = intval($_SESSION["userConnect"]->user_id);
             $user = new User($user_id);
             $user->load();
-            if (getVal("action","") == "Recalculer") {
-                $txtPrixAlbum = getVal("txtPrixAlbum","12");
-                $txtPrixIntegrale = getVal("txtPrixIntegrale","30");
-                $txtPrixCoffret = getVal("txtPrixCoffret","5.0");
-                $lstCoffret = getVal("lstCoffret",0);
+            if (Bdo_Input::get("action","") == "Recalculer") {
+                $txtPrixAlbum = Bdo_Input::get("txtPrixAlbum","12");
+                $txtPrixIntegrale = Bdo_Input::get("txtPrixIntegrale","30");
+                $txtPrixCoffret = Bdo_Input::get("txtPrixCoffret","5.0");
+                $lstCoffret = Bdo_Input::get("lstCoffret",0);
 
 
                 // on met à jour le user
@@ -1232,11 +1232,11 @@ class Macollection extends Bdo_Controller {
             $opt_filtre[4][0] = 98;
             $opt_filtre[4][1] = 'Effac&eacute; par l\'utilisateur';
 
-            $act = getVal("act","");
-            $propid = getValInteger("propid",0);
+            $act = Bdo_Input::get("act","");
+            $propid = Bdo_Input::getInteger("propid",0);
 
-            $lstSource = getVal("lstSource",0);
-            $lstFiltre= getVal("lstFiltre",0);
+            $lstSource = Bdo_Input::get("lstSource",0);
+            $lstFiltre= Bdo_Input::get("lstFiltre",0);
 
             if ($lstSource == 2){
                 $criteria = "CORRECTION";
@@ -1360,12 +1360,12 @@ class Macollection extends Bdo_Controller {
             die('Vous devez vous authentifier pour accéder à cette page.');
         }
         $this->loadModel('ParabdService');
-        $state = strtoupper(getVal('list', 'OWNED')) === 'WISHLIST' ? 'WISHLIST' : 'OWNED';
-        $typeId = getValInteger('type_id', 0);
-        $typeLabel = getVal('type_label', '');
-        $search = trim(getVal('q', ''));
+        $state = strtoupper(Bdo_Input::get('list', 'OWNED')) === 'WISHLIST' ? 'WISHLIST' : 'OWNED';
+        $typeId = Bdo_Input::getInteger('type_id', 0);
+        $typeLabel = Bdo_Input::get('type_label', '');
+        $search = trim(Bdo_Input::get('q', ''));
         $perPage = 20;
-        $page = getValInteger('page', 1);
+        $page = Bdo_Input::getInteger('page', 1);
         $userId = intval($_SESSION['userConnect']->user_id);
 
         $preserved = array('list' => strtolower($state));
@@ -1400,7 +1400,7 @@ class Macollection extends Bdo_Controller {
             'tabs' => $tabs,
             'search' => $search,
             'preserved_params' => $preserved,
-            'created_item_id' => getValInteger('created', 0),
+            'created_item_id' => Bdo_Input::getInteger('created', 0),
             'csrf_token' => parabdCsrfToken('parabd-write'),
             'explicit_allowed' => (bool) Bdo_Cfg::getVar('explicit'),
             'can_admin' => User::minAccesslevel(1),

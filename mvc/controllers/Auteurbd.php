@@ -11,10 +11,10 @@ class AuteurBD extends Bdo_Controller {
     public function Index() {
         $this->view->addCssFile('style/album-lists.css?v=20261120b');
 
-        $ID_AUTEUR = getValInteger('id_auteur',1);
-        $activite = getValInteger('activite',0);
-        $page = getValInteger('page',1);
-        $tri = getValInteger('tri',1); // 1=date décroissante (défaut), 2=date croissante, 3=par série
+        $ID_AUTEUR = Bdo_Input::getInteger('id_auteur',1);
+        $activite = Bdo_Input::getInteger('activite',0);
+        $page = Bdo_Input::getInteger('page',1);
+        $tri = Bdo_Input::getInteger('tri',1); // 1=date décroissante (défaut), 2=date croissante, 3=par série
         
         $this->loadModel('Auteur');
         $this->loadModel("Tome");

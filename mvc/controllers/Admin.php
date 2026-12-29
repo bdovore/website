@@ -38,7 +38,7 @@ class Admin extends Bdo_Controller {
      * A appeler au debut de toute branche de mutation, avant la moindre ecriture.
      */
     private function guardAdminMutation() {
-        $status = adminMutationHttpStatus($_SERVER['REQUEST_METHOD'], postVal('csrf_token', ''));
+        $status = adminMutationHttpStatus($_SERVER['REQUEST_METHOD'], Bdo_Input::post('csrf_token', ''));
         if ($status !== null) {
             http_response_code($status);
             if ($status == 405) {
@@ -96,7 +96,7 @@ class Admin extends Bdo_Controller {
 
     public function Ajout() {
         if (User::minAccesslevel(1)) {
-            $list = getVal("list", "");
+            $list = Bdo_Input::get("list", "");
             if ($list == "genre") {
                 /*
                  * On charge la liste des genres pour permettre leur édition
@@ -138,23 +138,23 @@ class Admin extends Bdo_Controller {
 
         $service = $this->adminUserService();
         $actor = $_SESSION['userConnect'];
-        $rawQuery = getVal('q', getVal('username', ''));
+        $rawQuery = Bdo_Input::get('q', Bdo_Input::get('username', ''));
         $searchQuery = is_string($rawQuery) ? trim($rawQuery) : '';
-        $statusFilter = getVal('status', 'all');
+        $statusFilter = Bdo_Input::get('status', 'all');
         if (!in_array($statusFilter, array('all', 'pending', 'disabled', 'staff'), true)) {
             $statusFilter = 'all';
         }
 
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
-            $csrfStatus = adminMutationHttpStatus($_SERVER['REQUEST_METHOD'], postVal('csrf_token', ''), 'admin-users');
+            $csrfStatus = adminMutationHttpStatus($_SERVER['REQUEST_METHOD'], Bdo_Input::post('csrf_token', ''), 'admin-users');
             if ($csrfStatus !== null) {
                 http_response_code($csrfStatus);
                 die('Jeton de s&eacute;curit&eacute; invalide. Rechargez la page puis r&eacute;essayez.');
             }
-            $act = postVal('act', '');
-            $targetId = intval(postVal('user_id', 0));
-            $returnQuery = is_string(postVal('return_q', '')) ? trim(postVal('return_q', '')) : '';
-            $returnStatus = postVal('return_status', 'all');
+            $act = Bdo_Input::post('act', '');
+            $targetId = intval(Bdo_Input::post('user_id', 0));
+            $returnQuery = is_string(Bdo_Input::post('return_q', '')) ? trim(Bdo_Input::post('return_q', '')) : '';
+            $returnStatus = Bdo_Input::post('return_status', 'all');
             if (!in_array($returnStatus, array('all', 'pending', 'disabled', 'staff'), true)) {
                 $returnStatus = 'all';
             }
@@ -177,22 +177,22 @@ class Admin extends Bdo_Controller {
                     $updated = $service->reactivateAccount($actor, $targetId);
                     $_SESSION['admin_user_flash'] = array('type' => 'success', 'message' => 'Le compte « ' . $updated->username . ' » a été réactivé (Membre).');
                 } elseif ($act === 'set_role') {
-                    $updated = $service->setRole($actor, $targetId, postVal('new_level', ''));
+                    $updated = $service->setRole($actor, $targetId, Bdo_Input::post('new_level', ''));
                     $_SESSION['admin_user_flash'] = array('type' => 'success', 'message' => 'Le rôle de « ' . $updated->username . ' » est maintenant : ' . AdminUserService::levelLabel($updated->level) . '.');
                 } elseif ($act === 'update_prefs') {
                     $service->updatePreferences($actor, $targetId, array(
-                        'location' => is_string(postVal('txtlocation', '')) ? postVal('txtlocation', '') : '',
-                        'birthday' => is_string(postVal('txtanniv', '')) ? postVal('txtanniv', '') : '',
-                        'open_collection' => postVal('lstOpenCollec') === 'Y',
-                        'explicit_content' => postVal('lstAdultContent') === '1',
-                        'square_type' => intval(postVal('lstCarre', 0)),
+                        'location' => is_string(Bdo_Input::post('txtlocation', '')) ? Bdo_Input::post('txtlocation', '') : '',
+                        'birthday' => is_string(Bdo_Input::post('txtanniv', '')) ? Bdo_Input::post('txtanniv', '') : '',
+                        'open_collection' => Bdo_Input::post('lstOpenCollec') === 'Y',
+                        'explicit_content' => Bdo_Input::post('lstAdultContent') === '1',
+                        'square_type' => intval(Bdo_Input::post('lstCarre', 0)),
                     ));
                     $_SESSION['admin_user_flash'] = array('type' => 'success', 'message' => 'Les préférences du compte ont été mises à jour.');
                 } elseif ($act === 'set_forum') {
                     $service->createForumAccount($actor, $targetId);
                     $_SESSION['admin_user_flash'] = array('type' => 'success', 'message' => 'Le compte forum a été créé.');
                 } elseif ($act === 'delete') {
-                    $deleted = $service->deleteAccount($actor, $targetId, is_string(postVal('admin_password', '')) ? postVal('admin_password', '') : '');
+                    $deleted = $service->deleteAccount($actor, $targetId, is_string(Bdo_Input::post('admin_password', '')) ? Bdo_Input::post('admin_password', '') : '');
                     $_SESSION['admin_user_flash'] = array('type' => 'success', 'message' => 'Le compte « ' . $deleted['username'] . ' » (#' . $deleted['user_id'] . ') a été supprimé définitivement.');
                     unset($redirectParams['id']);
                 } else {
@@ -209,7 +209,7 @@ class Admin extends Bdo_Controller {
         $flash = $_SESSION['admin_user_flash'] ?? null;
         unset($_SESSION['admin_user_flash']);
 
-        $selectedId = intval(getVal('id', 0));
+        $selectedId = intval(Bdo_Input::get('id', 0));
         $selectedUser = null;
         $canManage = false;
         $canChangeRole = false;
@@ -256,15 +256,15 @@ class Admin extends Bdo_Controller {
          */
         $this->view->set_var(array("PAGETITLE" => "Ajout rapide : serie"));
         if (User::minAccesslevel(1)) {
-            $act = postVal("act", getVal("act"));
+            $act = Bdo_Input::post("act", Bdo_Input::get("act"));
             // Mettre à jour les informations
             if ($act == "insert") {
                 $this->guardAdminMutation();
-                $tri = substr(trim(clean_article(postVal('txtNomSerie'))), 0, 3);
+                $tri = substr(trim(clean_article(Bdo_Input::post('txtNomSerie'))), 0, 3);
                 $this->loadModel("Serie");
                 $this->Serie->set_dataPaste(array(
-                    "NOM" => postVal('txtNomSerie'),
-                    "ID_GENRE" => postValInteger("txtGenreId"),
+                    "NOM" => Bdo_Input::post('txtNomSerie'),
+                    "ID_GENRE" => Bdo_Input::postInteger("txtGenreId"),
                     "NOTE" => "0",
                     "FLG_FINI" => "1",
                     "TRI" => $tri
@@ -292,20 +292,20 @@ class Admin extends Bdo_Controller {
     public function addAuteur() {
         $this->view->set_var(array("PAGETITLE" => "Ajout rapide : auteur"));
         if (User::minAccesslevel(1)) {
-            $act = postVal("act", getVal("act", ""));
+            $act = Bdo_Input::post("act", Bdo_Input::get("act", ""));
             if ($act == "insert") {
                 $this->guardAdminMutation();
-                if (postVal('txtPrenom') != '')
-                    $long_name = postVal('txtNom') . ", " . postVal('txtPrenom');
+                if (Bdo_Input::post('txtPrenom') != '')
+                    $long_name = Bdo_Input::post('txtNom') . ", " . Bdo_Input::post('txtPrenom');
                 else
-                    $long_name = postVal('txtNom');
-                $pseudo = postVal('txtPseudo');
+                    $long_name = Bdo_Input::post('txtNom');
+                $pseudo = Bdo_Input::post('txtPseudo');
                 $pseudo = notIssetOrEmpty($pseudo) ? $long_name : $pseudo;
                 $this->loadModel("Auteur");
                 $this->Auteur->set_dataPaste(array(
                     "PSEUDO" => $pseudo,
-                    "NOM" => postVal('txtNom'),
-                    "PRENOM" => postVal('txtPrenom')
+                    "NOM" => Bdo_Input::post('txtNom'),
+                    "PRENOM" => Bdo_Input::post('txtPrenom')
                 ));
                 $this->Auteur->update();
                 $this->view->set_var(array
@@ -332,44 +332,44 @@ class Admin extends Bdo_Controller {
          */
         $this->view->set_var(array("PAGETITLE" => "Admin : Edition"));
         if (User::minAccesslevel(1)) {
-            $act = postVal("act", getVal("act"));
-            $edition_id = getValInteger("edition_id");
-            $conf = postVal("conf", getVal("conf", ""));
+            $act = Bdo_Input::post("act", Bdo_Input::get("act"));
+            $edition_id = Bdo_Input::getInteger("edition_id");
+            $conf = Bdo_Input::post("conf", Bdo_Input::get("conf", ""));
             $this->loadModel("Edition");
             $this->loadModel("Tome");
             $this->view->set_var(array("PAGETITLE" => "Administration des Editions"));
-            $explicit = postVal("chkExplicite") == "checked" ? 1 : 0 ;
+            $explicit = Bdo_Input::post("chkExplicite") == "checked" ? 1 : 0 ;
             // Mettre à jour les informations
             if ($act == "update") {
                 $this->guardAdminMutation();
-                $tome_id = postValInteger("txtTomeId");
-                $edition_id = postValInteger("txtEditionId");
+                $tome_id = Bdo_Input::postInteger("txtTomeId");
+                $edition_id = Bdo_Input::postInteger("txtEditionId");
                 $isbnEanFormData = $this->getIsbnEanFormData();
                 if (is_file($_FILES["txtFileLoc"]["tmp_name"])) {// un fichier à uploader
                     $img_couv = imgCouvFromForm($tome_id, $edition_id);
-                } else if (preg_match('/^(https?:\/\/)?([\w\-\.]+)\:?([0-9]*)\/(.*)$/', postVal('txtFileURL'), $url_ary)) { // un fichier à télécharger
+                } else if (preg_match('/^(https?:\/\/)?([\w\-\.]+)\:?([0-9]*)\/(.*)$/', Bdo_Input::post('txtFileURL'), $url_ary)) { // un fichier à télécharger
                     $img_couv = imgCouvFromUrl2($url_ary[0], $tome_id, $edition_id);
                 } else {
                     $img_couv = '';
                 }
                 // vérifie si l'image et temporaire et que la proposition est validée => on copie l'image
-                if (postVal('FLAG_DTE_PARUTION') != "1")
-                    $txtDateParution = completeDate(postVal('txtDateParution'));
+                if (Bdo_Input::post('FLAG_DTE_PARUTION') != "1")
+                    $txtDateParution = completeDate(Bdo_Input::post('txtDateParution'));
                 else
                     $txtDateParution = '';
                
                 $this->Edition->set_dataPaste(array(
                     "ID_EDITION" => $edition_id,
                     'DTE_PARUTION' => $txtDateParution,
-                    'FLAG_DTE_PARUTION' => ((postVal('FLAG_DTE_PARUTION') == "1") ? "1" : ""),
+                    'FLAG_DTE_PARUTION' => ((Bdo_Input::post('FLAG_DTE_PARUTION') == "1") ? "1" : ""),
                     'FLAG_SANS_ISBN_EAN' => $isbnEanFormData['FLAG_SANS_ISBN_EAN'],
                     'FLAG_EAN_ISBN_IDENTIQUE' => $isbnEanFormData['FLAG_EAN_ISBN_IDENTIQUE'],
-                    'ID_EDITEUR' => postValInteger('txtEditeurId'),
-                    'ID_COLLECTION' => postValInteger('txtCollecId'),
+                    'ID_EDITEUR' => Bdo_Input::postInteger('txtEditeurId'),
+                    'ID_COLLECTION' => Bdo_Input::postInteger('txtCollecId'),
                     'EAN' => $isbnEanFormData['EAN'],
                     'ISBN' => $isbnEanFormData['ISBN'],
-                    'COMMENT' => postVal("txtComment"),
-                    "FLG_TT" => ((postVal('chkTT') == "checkbox") ? "O" : "N"),
+                    'COMMENT' => Bdo_Input::post("txtComment"),
+                    "FLG_TT" => ((Bdo_Input::post('chkTT') == "checkbox") ? "O" : "N"),
                     "VALIDATOR" => $_SESSION["userConnect"]->user_id,
                     "VALID_DTE" => date('d/m/Y H:i:s'),
                     "FLG_EXPLICIT" => $explicit
@@ -389,19 +389,19 @@ class Admin extends Bdo_Controller {
 
 
                 // On rajoute un redimensionnement si le correcteur l'a voulu
-                if (postVal("chkResize") == "checked") {
-                    $id_edition = intval(postVal("txtEditionId"));
+                if (Bdo_Input::post("chkResize") == "checked") {
+                    $id_edition = intval(Bdo_Input::post("txtEditionId"));
                     $img_couv = $this->resize_edition_image($id_edition, BDO_DIR_COUV);
                     
                 }
 
-                $redirection = BDO_URL . "admin/editalbum?alb_id=" . postVal("txtTomeId");
+                $redirection = BDO_URL . "admin/editalbum?alb_id=" . Bdo_Input::post("txtTomeId");
                 echo GetMetaTag(1, "L'&eacute;dition a &eacute;t&eacute; mise &agrave; jour", $redirection);
                 exit();
             } elseif ($act == "delete") {// EFFACEMENT D'UNE EDITION
                 if ($conf == "ok") {
                     $this->guardAdminMutation();
-                    $edition_id = postValInteger("edition_id", 0);
+                    $edition_id = Bdo_Input::postInteger("edition_id", 0);
                     if ($edition_id <= 0) {
                         $this->refuseAdminMutation('Identifiant d\'&eacute;dition invalide.');
                     }
@@ -440,7 +440,7 @@ class Admin extends Bdo_Controller {
                 }
             } elseif ($act == "autorize") {// ACTIVATION D'UNE EDITION
                 $this->guardAdminMutation();
-                $edition_id = postValInteger("edition_id", 0);
+                $edition_id = Bdo_Input::postInteger("edition_id", 0);
                 if ($edition_id <= 0) {
                     $this->refuseAdminMutation('Identifiant d\'&eacute;dition invalide.');
                 }
@@ -474,8 +474,8 @@ class Admin extends Bdo_Controller {
             elseif ($act == "new") {
                 // determine si une référence d'album a été passée
                  
-                if (getVal("alb_id", "") <> "") {
-                    $alb_id = getValInteger("alb_id");
+                if (Bdo_Input::get("alb_id", "") <> "") {
+                    $alb_id = Bdo_Input::getInteger("alb_id");
                     $this->Tome->set_dataPaste(array("ID_TOME" => $alb_id));
                     $this->Tome->load();
                     $alb_titre = $this->Tome->TITRE_TOME;
@@ -506,27 +506,27 @@ class Admin extends Bdo_Controller {
 // INSERE UNE NOUVELLE EDITION DANS LA BASE
             elseif ($act == "append") {
                 $this->guardAdminMutation();
-                $id_tome = postValInteger('txtTomeId');
+                $id_tome = Bdo_Input::postInteger('txtTomeId');
                 $isbnEanFormData = $this->getIsbnEanFormData();
 
-                $txtDateParution = completeDate(postVal('txtDateParution'));
-                if (postVal('txtDateParution') == "")
+                $txtDateParution = completeDate(Bdo_Input::post('txtDateParution'));
+                if (Bdo_Input::post('txtDateParution') == "")
                     $flag_dte_par = 1;
                 else
-                    $flag_dte_par = ((postVal('FLAG_DTE_PARUTION') == "1") ? "1" : "");
+                    $flag_dte_par = ((Bdo_Input::post('FLAG_DTE_PARUTION') == "1") ? "1" : "");
 
                 $this->Edition->set_dataPaste(array(
                     "ID_TOME" => $id_tome,
-                    "ID_EDITEUR" => postValInteger('txtEditeurId'),
-                    "ID_COLLECTION" => postValInteger('txtCollecId'),
+                    "ID_EDITEUR" => Bdo_Input::postInteger('txtEditeurId'),
+                    "ID_COLLECTION" => Bdo_Input::postInteger('txtCollecId'),
                     "DTE_PARUTION" => $txtDateParution,
                     "FLAG_DTE_PARUTION" => $flag_dte_par,
                     "FLAG_SANS_ISBN_EAN" => $isbnEanFormData['FLAG_SANS_ISBN_EAN'],
                     "FLAG_EAN_ISBN_IDENTIQUE" => $isbnEanFormData['FLAG_EAN_ISBN_IDENTIQUE'],
                     "EAN" => $isbnEanFormData['EAN'],
                     'ISBN' => $isbnEanFormData['ISBN'],
-                    'COMMENT' => postVal("txtComment"),
-                    "FLG_TT" => ((postVal('chkTT') == "checkbox") ? "O" : "N"),
+                    'COMMENT' => Bdo_Input::post("txtComment"),
+                    "FLG_TT" => ((Bdo_Input::post('chkTT') == "checkbox") ? "O" : "N"),
                     "VALIDATOR" => $_SESSION["userConnect"]->user_id,
                     "VALID_DTE" => date('d/m/Y H:i:s'),
                     "FLG_EXPLICIT" => $explicit
@@ -541,7 +541,7 @@ class Admin extends Bdo_Controller {
                 // Verifie la présence d'une image à télécharger
                 if (is_file($_FILES["txtFileLoc"]["tmp_name"])) { // un fichier à uploader
                     $img_couv = imgCouvFromForm($id_tome, $lid);
-                } else if (preg_match('/^(https?:\/\/)?([\w\-\.]+)\:?([0-9]*)\/(.*)$/', postVal('txtFileURL'), $url_ary)) { // un fichier à télécharger
+                } else if (preg_match('/^(https?:\/\/)?([\w\-\.]+)\:?([0-9]*)\/(.*)$/', Bdo_Input::post('txtFileURL'), $url_ary)) { // un fichier à télécharger
                     $img_couv = imgCouvFromUrl2($url_ary[0], $id_tome, $lid);
                 } else {
                     $img_couv = '';
@@ -554,7 +554,7 @@ class Admin extends Bdo_Controller {
                 }
 
                 // On rajoute un redimensionnement si le correcteur l'a voulu
-                if (postVal("chkResize") == "checked") {
+                if (Bdo_Input::post("chkResize") == "checked") {
                     $img_couv = $this->resize_edition_image($lid, BDO_DIR_COUV);
                     
                 }
@@ -726,39 +726,39 @@ class Admin extends Bdo_Controller {
             $opt_type[1][1] = 'Coffret';
 
 
-            $act = postVal("act", getVal("act"));
-            $conf = postVal("conf", getVal("conf"));
-            $idtome = getValInteger("idtome");
+            $act = Bdo_Input::post("act", Bdo_Input::get("act"));
+            $conf = Bdo_Input::post("conf", Bdo_Input::get("conf"));
+            $idtome = Bdo_Input::getInteger("idtome");
 // Mettre à jour les informations
             if ($act == "update") {
                 $this->guardAdminMutation();
-                $this->Serie->set_dataPaste(array("ID_SERIE" => postValInteger("txtSerieId")));
+                $this->Serie->set_dataPaste(array("ID_SERIE" => Bdo_Input::postInteger("txtSerieId")));
                 $this->Serie->load(); // chargement de la série pour récupérer le genre de l'album
 
                 $this->Tome->set_dataPaste(array(
-                    "ID_TOME" => postValInteger("txtTomeId"),
-                    "TITRE" => postVal("txtTitre"),
-                    "NUM_TOME" => postVal("txtNumTome", ""),
-                    "ID_SERIE" => postValInteger("txtSerieId"),
-                    "PRIX_BDNET" => floatval(postVal("txtPrixVente")),
-                    "ID_SCENAR" => postValInteger("txtScenarId"),
-                    "ID_DESSIN" => postValInteger("txtDessiId"),
-                    "ID_DESSIN_ALT" => postValInteger('txtDessiAltId') ? postValInteger('txtDessiAltId') : '0',
-                    "ID_SCENAR_ALT" => postValInteger('txtScenarAltId') ? postValInteger('txtScenarAltId') : '0',
-                    "ID_COLOR" => postValInteger("txtColorId", "0"),
-                    "ID_COLOR_ALT" => postValInteger("txtColorAltId") ? postValInteger("txtColorAltId") : "0",
-                    "FLG_INT" => (postVal("chkIntegrale") == "checkbox") ? "O" : "N",
-                    "FLG_TYPE" => postVal("lstType"),
-                    "HISTOIRE" => postVal("txtHistoire"),
+                    "ID_TOME" => Bdo_Input::postInteger("txtTomeId"),
+                    "TITRE" => Bdo_Input::post("txtTitre"),
+                    "NUM_TOME" => Bdo_Input::post("txtNumTome", ""),
+                    "ID_SERIE" => Bdo_Input::postInteger("txtSerieId"),
+                    "PRIX_BDNET" => floatval(Bdo_Input::post("txtPrixVente")),
+                    "ID_SCENAR" => Bdo_Input::postInteger("txtScenarId"),
+                    "ID_DESSIN" => Bdo_Input::postInteger("txtDessiId"),
+                    "ID_DESSIN_ALT" => Bdo_Input::postInteger('txtDessiAltId') ? Bdo_Input::postInteger('txtDessiAltId') : '0',
+                    "ID_SCENAR_ALT" => Bdo_Input::postInteger('txtScenarAltId') ? Bdo_Input::postInteger('txtScenarAltId') : '0',
+                    "ID_COLOR" => Bdo_Input::postInteger("txtColorId", "0"),
+                    "ID_COLOR_ALT" => Bdo_Input::postInteger("txtColorAltId") ? Bdo_Input::postInteger("txtColorAltId") : "0",
+                    "FLG_INT" => (Bdo_Input::post("chkIntegrale") == "checkbox") ? "O" : "N",
+                    "FLG_TYPE" => Bdo_Input::post("lstType"),
+                    "HISTOIRE" => Bdo_Input::post("txtHistoire"),
                     "ID_GENRE" => $this->Serie->ID_GENRE,
-                    "ID_EDITION" => postVal("btnDefEdit")
+                    "ID_EDITION" => Bdo_Input::post("btnDefEdit")
                 ));
 
                 $this->Tome->update();
                 if (issetNotEmpty($this->Tome->error)) {
                     exit();
                 }
-                echo GetMetaTag(2, "Mise &agrave; jour effectu&eacute;e", (BDO_URL . "admin/editalbum?alb_id=" . postValInteger("txtTomeId")));
+                echo GetMetaTag(2, "Mise &agrave; jour effectu&eacute;e", (BDO_URL . "admin/editalbum?alb_id=" . Bdo_Input::postInteger("txtTomeId")));
             }
 
 
@@ -766,7 +766,7 @@ class Admin extends Bdo_Controller {
             elseif ($act == "delete") {
                 if ($conf == "ok") {
                     $this->guardAdminMutation();
-                    $idtome = postValInteger("idtome", 0);
+                    $idtome = Bdo_Input::postInteger("idtome", 0);
                     if ($idtome <= 0) {
                         $this->refuseAdminMutation('Identifiant d\'album invalide.');
                     }
@@ -891,7 +891,7 @@ class Admin extends Bdo_Controller {
                 // Creation d'un nouveau Template
 
 
-                $id_serie = getValInteger("id_serie");
+                $id_serie = Bdo_Input::getInteger("id_serie");
                 $this->loadModel('Serie');
                 $this->Tome->load("c", " WHERE bd_tome.id_serie =" . $id_serie . " ORDER BY bd_tome.num_tome DESC LIMIT 1");
                 
@@ -960,10 +960,10 @@ class Admin extends Bdo_Controller {
                 $this->guardAdminMutation();
                 // on vérifie d'abord la date
                 $isbnEanFormData = $this->getIsbnEanFormData();
-                $txtDateParution = completeDate(postVal('txtDateParution'));
-                $flgDteParution = postVal('FLAG_DTE_PARUTION');
-                $explicit = postVal("chkExplicite") == "checked" ? 1 : 0 ;
-                if (!postVal("txtTitre")) {
+                $txtDateParution = completeDate(Bdo_Input::post('txtDateParution'));
+                $flgDteParution = Bdo_Input::post('FLAG_DTE_PARUTION');
+                $explicit = Bdo_Input::post("chkExplicite") == "checked" ? 1 : 0 ;
+                if (!Bdo_Input::post("txtTitre")) {
                     echo "Erreur : il semble que vous ayez oublié le titre :D";
                     exit();
                 }
@@ -971,23 +971,23 @@ class Admin extends Bdo_Controller {
                     echo "Erreur : la date fournie est invalide et risque de générer un album fantôme :D";
                     exit();
                 }
-                $this->Serie->set_dataPaste(array("ID_SERIE" => postValInteger("txtSerieId")));
+                $this->Serie->set_dataPaste(array("ID_SERIE" => Bdo_Input::postInteger("txtSerieId")));
                 $this->Serie->load(); // chargement de la série pour récupérer le genre de l'album
 
                 $this->Tome->set_dataPaste(array(
-                    "TITRE" => postVal("txtTitre"),
-                    "NUM_TOME" => postVal("txtNumTome", ""),
-                    "ID_SERIE" => postValInteger("txtSerieId"),
-                    "PRIX_BDNET" => floatval(postVal("txtPrixVente")),
-                    "ID_SCENAR" => postValInteger("txtScenarId"),
-                    "ID_DESSIN" => postValInteger("txtDessiId"),
-                    "ID_DESSIN_ALT" => postValInteger('txtDessiAltId') ? postValInteger('txtDessiAltId') : '0',
-                    "ID_SCENAR_ALT" => postValInteger('txtScenarAltId') ? postValInteger('txtScenarAltId') : '0',
-                    "ID_COLOR" => postValInteger("txtColorId", "0"),
-                    "ID_COLOR_ALT" => postValInteger("txtColorAltId") ? postValInteger("txtColorAltId") : "0",
-                    "FLG_INT" => (postVal("chkIntegrale") == "checkbox") ? "O" : "N",
-                    "FLG_TYPE" => postVal("lstType"),
-                    "HISTOIRE" => postVal("txtHistoire"),
+                    "TITRE" => Bdo_Input::post("txtTitre"),
+                    "NUM_TOME" => Bdo_Input::post("txtNumTome", ""),
+                    "ID_SERIE" => Bdo_Input::postInteger("txtSerieId"),
+                    "PRIX_BDNET" => floatval(Bdo_Input::post("txtPrixVente")),
+                    "ID_SCENAR" => Bdo_Input::postInteger("txtScenarId"),
+                    "ID_DESSIN" => Bdo_Input::postInteger("txtDessiId"),
+                    "ID_DESSIN_ALT" => Bdo_Input::postInteger('txtDessiAltId') ? Bdo_Input::postInteger('txtDessiAltId') : '0',
+                    "ID_SCENAR_ALT" => Bdo_Input::postInteger('txtScenarAltId') ? Bdo_Input::postInteger('txtScenarAltId') : '0',
+                    "ID_COLOR" => Bdo_Input::postInteger("txtColorId", "0"),
+                    "ID_COLOR_ALT" => Bdo_Input::postInteger("txtColorAltId") ? Bdo_Input::postInteger("txtColorAltId") : "0",
+                    "FLG_INT" => (Bdo_Input::post("chkIntegrale") == "checkbox") ? "O" : "N",
+                    "FLG_TYPE" => Bdo_Input::post("lstType"),
+                    "HISTOIRE" => Bdo_Input::post("txtHistoire"),
                     "ID_GENRE" => $this->Serie->ID_GENRE
                 ));
                 $this->Tome->update();
@@ -1004,15 +1004,15 @@ class Admin extends Bdo_Controller {
 
                 $this->Edition->set_dataPaste(array(
                     'DTE_PARUTION' => $txtDateParution,
-                    'FLAG_DTE_PARUTION' => ((postVal('FLAG_DTE_PARUTION') == "1") ? "1" : ""),
+                    'FLAG_DTE_PARUTION' => ((Bdo_Input::post('FLAG_DTE_PARUTION') == "1") ? "1" : ""),
                     'FLAG_SANS_ISBN_EAN' => $isbnEanFormData['FLAG_SANS_ISBN_EAN'],
                     'FLAG_EAN_ISBN_IDENTIQUE' => $isbnEanFormData['FLAG_EAN_ISBN_IDENTIQUE'],
-                    'ID_EDITEUR' => postValInteger('txtEditeurId'),
-                    'ID_COLLECTION' => postValInteger('txtCollecId'),
+                    'ID_EDITEUR' => Bdo_Input::postInteger('txtEditeurId'),
+                    'ID_COLLECTION' => Bdo_Input::postInteger('txtCollecId'),
                     'EAN' => $isbnEanFormData['EAN'],
                     'ISBN' => $isbnEanFormData['ISBN'],
-                    'COMMENT' => postVal("txtComment"),
-                    "FLG_TT" => ((postVal('chkTT') == "checkbox") ? "O" : "N"),
+                    'COMMENT' => Bdo_Input::post("txtComment"),
+                    "FLG_TT" => ((Bdo_Input::post('chkTT') == "checkbox") ? "O" : "N"),
                     "VALIDATOR" => $_SESSION["userConnect"]->user_id,
                     "ID_TOME" => $lid_tome,
                     "VALID_DTE" => date('d/m/Y H:i:s'),
@@ -1057,7 +1057,7 @@ class Admin extends Bdo_Controller {
                     $this->Edition->set_dataPaste(array("IMG_COUV" => $img_couv));
                     $this->Edition->update();
                     
-                    if (postVal("chkResize") == "checked" && $img_couv != '') {
+                    if (Bdo_Input::post("chkResize") == "checked" && $img_couv != '') {
                        $img_couv = $this->resize_edition_image($lid_edition, BDO_DIR_COUV);
                        
                     }
@@ -1069,7 +1069,7 @@ class Admin extends Bdo_Controller {
 
 // AFFICHER UN ALBUM
             elseif ($act == "") {
-                $alb_id = getValInteger("alb_id");
+                $alb_id = Bdo_Input::getInteger("alb_id");
                 $this->Tome->set_dataPaste(array("ID_TOME" => $alb_id));
                 $this->Tome->load();
                 // récupère le nombre d'utilisateurs
@@ -1177,12 +1177,12 @@ class Admin extends Bdo_Controller {
             adminDenyAccess();
         }
 
-        $act = postVal("act", getVal("act", ""));
+        $act = Bdo_Input::post("act", Bdo_Input::get("act", ""));
         if ($act == "update") {
             $this->guardAdminMutation();
-            $old_idtome = postValInteger("txtTomeId");
-            $new_idtome = postValInteger("txtTome2Id");
-            if (postValInteger("txtTome2Id") == "") {
+            $old_idtome = Bdo_Input::postInteger("txtTomeId");
+            $new_idtome = Bdo_Input::postInteger("txtTome2Id");
+            if (Bdo_Input::postInteger("txtTome2Id") == "") {
                 echo GetMetaTag(2, "L'ID de l'album &agrave; conserver n'a pas &eacute;t&eacute; pr&eacute;cis&eacute;.", (BDO_URL . "admin/editalbum?alb_id=" . $old_idtome));
                 exit();
             }
@@ -1194,8 +1194,8 @@ class Admin extends Bdo_Controller {
             $new_idedition = $this->Tome->ID_EDITION;
             $this->loadModel("Edition");
 
-            $chkEdition = postVal("chkEdition");
-            $txtCouv = postVal("txtCouv");
+            $chkEdition = Bdo_Input::post("chkEdition");
+            $txtCouv = Bdo_Input::post("txtCouv");
             foreach ($chkEdition as $idedition) {
                 // Modifie les couvertures
                 $old_filename = $txtCouv[$idedition];
@@ -1278,8 +1278,8 @@ class Admin extends Bdo_Controller {
         elseif ($act == "") {
 
             // récupère les données principales
-            $alb_id = getValInteger("alb_id");
-            $report_id = getValInteger("report_id");
+            $alb_id = Bdo_Input::getInteger("alb_id");
+            $report_id = Bdo_Input::getInteger("report_id");
             $this->loadModel("Tome");
             $this->Tome->add_dataPaste("ID_TOME", $alb_id);
             $this->Tome->load();
@@ -1359,17 +1359,17 @@ class Admin extends Bdo_Controller {
         $error_msg[0] = "Album &agrave; supprimer non d&eacute;fini";
         $error_msg[1] = "Album &agrave; garder non d&eacute;fini";
         $error_msg[2] = "Album &agrave; garder et album &agrave; supprimer identiques";
-        $act = postVal("act", getVal("act"));
-        $conf = postVal("conf", getVal("conf"));
-        $dest_id = getValInteger("dest_id", 0);
-        $source_id = getValInteger("source_id", 0);
+        $act = Bdo_Input::post("act", Bdo_Input::get("act"));
+        $conf = Bdo_Input::post("conf", Bdo_Input::get("conf"));
+        $dest_id = Bdo_Input::getInteger("dest_id", 0);
+        $source_id = Bdo_Input::getInteger("source_id", 0);
 // Fusionne les albums
         if ($act == "merge" && $conf == "ok") {
             // EXECUTION : verrou applicatif, preflight rejoue, etapes journalisees,
             // puis redirection vers la page de l'operation (POST-Redirect-GET)
             $this->guardAdminMutation();
-            $source_id = postValInteger("source_id", 0);
-            $dest_id = postValInteger("dest_id", 0);
+            $source_id = Bdo_Input::postInteger("source_id", 0);
+            $dest_id = Bdo_Input::postInteger("dest_id", 0);
             $this->runMergeAlbums($source_id, $dest_id);
         }
         elseif ($act == "merge") {
@@ -1415,7 +1415,7 @@ class Admin extends Bdo_Controller {
             $this->guardAdminMutation();
             $this->loadModel('AdminMergeAlbumsService');
             $service = $this->AdminMergeAlbumsService;
-            $op_id = postValInteger("op_id", 0);
+            $op_id = Bdo_Input::postInteger("op_id", 0);
             if (!$service->acquireLock()) {
                 http_response_code(409);
                 die('Une autre op&eacute;ration administrative est en cours.');
@@ -1577,7 +1577,7 @@ class Admin extends Bdo_Controller {
                     "NBCOMMENT2" => $this->Tome->NB_NOTE_TOME
                 ));
             }
-            $error = getVal("error", "");
+            $error = Bdo_Input::get("error", "");
             // Message d'erreur
             if (isset($error_msg[$error])) {
                 $this->view->set_var("ERRORMESSAGE", $error_msg[$error]);
@@ -1678,7 +1678,7 @@ class Admin extends Bdo_Controller {
         if (!User::minAccesslevel(1)) {
             adminDenyAccess();
         }
-        $op_id = getValInteger("op_id", 0);
+        $op_id = Bdo_Input::getInteger("op_id", 0);
         if ($op_id <= 0) {
             http_response_code(404);
             die('Op&eacute;ration introuvable.');
@@ -1746,17 +1746,17 @@ class Admin extends Bdo_Controller {
         $error_msg[0] = "Edition &agrave; supprimer non d&eacute;finie";
         $error_msg[1] = "Edition &agrave; garder non d&eacute;finie";
         $error_msg[2] = "Edition &agrave; garder et &agrave; supprimer identiques";
-        $act = postVal("act", getVal("act", ""));
-        $dest_id = getValInteger("dest_id");
-        $source_id = getValInteger("source_id");
-        $conf = postVal("conf", getVal("conf"));
+        $act = Bdo_Input::post("act", Bdo_Input::get("act", ""));
+        $dest_id = Bdo_Input::getInteger("dest_id");
+        $source_id = Bdo_Input::getInteger("source_id");
+        $conf = Bdo_Input::post("conf", Bdo_Input::get("conf"));
         $this->loadModel("Edition");
 // Fusionne les editions
         if ($act == "merge") {
             if ($conf == "ok") {
                 $this->guardAdminMutation();
-                $source_id = postValInteger("source_id", 0);
-                $dest_id = postValInteger("dest_id", 0);
+                $source_id = Bdo_Input::postInteger("source_id", 0);
+                $dest_id = Bdo_Input::postInteger("dest_id", 0);
                 if (($dest_id <= 0) or ($source_id <= 0)) {
                     $this->refuseAdminMutation('Edition &agrave; supprimer ou edition &agrave; garder non d&eacute;finie.');
                 }
@@ -1968,7 +1968,7 @@ class Admin extends Bdo_Controller {
                     "NBUSERS2" => $nb_users2,
                 ));
             }
-            $error = getVal("error", "");
+            $error = Bdo_Input::get("error", "");
             // Message d'erreur
             if (isset($error_msg[$error])) {
                 $this->view->set_var("ERRORMESSAGE", $error_msg[$error]);
@@ -1988,24 +1988,24 @@ class Admin extends Bdo_Controller {
 
     public function editAuteur() {
         if (User::minAccesslevel(1)) {
-            $act = postVal("act", getVal("act"));
-            $conf = postVal("conf", getVal("conf"));
-            $auteur_id = getVal("auteur_id");
+            $act = Bdo_Input::post("act", Bdo_Input::get("act"));
+            $conf = Bdo_Input::post("conf", Bdo_Input::get("conf"));
+            $auteur_id = Bdo_Input::get("auteur_id");
             $this->view->layout = "iframe";
             $this->loadModel("Auteur");
             // Mettre à jour les informations
             if ($act == "update") {
                 $this->guardAdminMutation();
-                $nom = postVal('txtNomAuteur');
-                $prenom = postVal('txtPrenomAuteur');
-                $pseudo = (postVal('txtPseudoAuteur') == '' ? postVal('txtNomAuteur') . ", " .
-                                postVal('txtPrenomAuteur') : postVal('txtPseudoAuteur') );
-                $auteur_id = postVal("txtIdAuteur");
+                $nom = Bdo_Input::post('txtNomAuteur');
+                $prenom = Bdo_Input::post('txtPrenomAuteur');
+                $pseudo = (Bdo_Input::post('txtPseudoAuteur') == '' ? Bdo_Input::post('txtNomAuteur') . ", " .
+                                Bdo_Input::post('txtPrenomAuteur') : Bdo_Input::post('txtPseudoAuteur') );
+                $auteur_id = Bdo_Input::post("txtIdAuteur");
                 $this->Auteur->set_dataPaste(array("ID_AUTEUR" => $auteur_id));
                 $this->Auteur->load();
                 if ($_FILES['txtFileLoc']['size'] > 0) {// un fichier à uploader
                     $img_aut = imgAutFromForm($auteur_id);
-                } else if (preg_match('/^(http:\/\/)?([\w\-\.]+)\:?([0-9]*)\/(.*)$/', postVal('txtFileURL'), $url_ary)) { // un fichier à télécharger
+                } else if (preg_match('/^(http:\/\/)?([\w\-\.]+)\:?([0-9]*)\/(.*)$/', Bdo_Input::post('txtFileURL'), $url_ary)) { // un fichier à télécharger
                     $img_aut = imgAutFromUrl($url_ary, $auteur_id);
                 } else {
                     $img_aut = '';
@@ -2013,20 +2013,20 @@ class Admin extends Bdo_Controller {
                 if (issetNotEmpty($this->Auteur->IMG_AUT) and $img_aut == "")
                     $img_aut = $this->Auteur->IMG_AUT;
                 $this->Auteur->set_dataPaste(array(
-                    "ID_AUTEUR" => postVal("txtIdAuteur"),
+                    "ID_AUTEUR" => Bdo_Input::post("txtIdAuteur"),
                     "PRENOM" => $prenom,
                     "NOM" => $nom,
                     "PSEUDO" => $pseudo,
-                    "FLG_SCENAR" => postVal('chkScen') == 'checked' ? 1 : 0,
-                    "FLG_DESSIN" => postVal('chkDess') == 'checked' ? 1 : 0,
-                    "FLG_COLOR" => (postVal('chkColor') == 'checked' ? 1 : 0),
-                    "FLG_SCULPT" => postVal('chkSculpt') == 'checked' ? 1 : 0,
-                    "FLG_DESIGN" => postVal('chkDesign') == 'checked' ? 1 : 0,
-                    "FLG_PEINT" => postVal('chkPeint') == 'checked' ? 1 : 0,
-                    "COMMENT" => postVal('txtCommentaire'),
-                    "DTE_NAIS" => postVal('txtDateNaiss'),
-                    "DTE_DECES" => postVal('txtDateDeces'),
-                    "NATIONALITE" => postVal('txtNation'),
+                    "FLG_SCENAR" => Bdo_Input::post('chkScen') == 'checked' ? 1 : 0,
+                    "FLG_DESSIN" => Bdo_Input::post('chkDess') == 'checked' ? 1 : 0,
+                    "FLG_COLOR" => (Bdo_Input::post('chkColor') == 'checked' ? 1 : 0),
+                    "FLG_SCULPT" => Bdo_Input::post('chkSculpt') == 'checked' ? 1 : 0,
+                    "FLG_DESIGN" => Bdo_Input::post('chkDesign') == 'checked' ? 1 : 0,
+                    "FLG_PEINT" => Bdo_Input::post('chkPeint') == 'checked' ? 1 : 0,
+                    "COMMENT" => Bdo_Input::post('txtCommentaire'),
+                    "DTE_NAIS" => Bdo_Input::post('txtDateNaiss'),
+                    "DTE_DECES" => Bdo_Input::post('txtDateDeces'),
+                    "NATIONALITE" => Bdo_Input::post('txtNation'),
                     "VALIDATOR" => $_SESSION["userConnect"]->user_id,
                     "VALID_DTE" => date('d/m/Y H:i:s'),
                     "IMG_AUT" => $img_aut
@@ -2035,14 +2035,14 @@ class Admin extends Bdo_Controller {
                 if (issetNotEmpty($this->Auteur->error)) {
                     exit();
                 }
-                echo GetMetaTag(2, "Mise &agrave; jour effectu&eacute;e", (BDO_URL . "admin/editauteur?auteur_id=" . postVal("txtIdAuteur")));
+                echo GetMetaTag(2, "Mise &agrave; jour effectu&eacute;e", (BDO_URL . "admin/editauteur?auteur_id=" . Bdo_Input::post("txtIdAuteur")));
             }
 
 // effacement d'un auteur
             elseif ($act == "delete") {
                 if ($conf == "ok") {
                     $this->guardAdminMutation();
-                    $auteur_id = postValInteger("auteur_id", 0);
+                    $auteur_id = Bdo_Input::postInteger("auteur_id", 0);
                     if ($auteur_id <= 0) {
                         $this->refuseAdminMutation('Identifiant d\'auteur invalide.');
                     }
@@ -2082,24 +2082,24 @@ class Admin extends Bdo_Controller {
 // INSERE UN NOUVEL ALBUM DANS LA BASE
             elseif ($act == "append") {
                 $this->guardAdminMutation();
-                $nom = postVal('txtNomAuteur');
-                $prenom = postVal('txtPrenomAuteur');
-                $pseudo = (postVal('txtPseudoAuteur') == '' ? postVal('txtNomAuteur') . ", " .
-                                postVal('txtPrenomAuteur') . "'" : "'" . postVal('txtPseudoAuteur') );
+                $nom = Bdo_Input::post('txtNomAuteur');
+                $prenom = Bdo_Input::post('txtPrenomAuteur');
+                $pseudo = (Bdo_Input::post('txtPseudoAuteur') == '' ? Bdo_Input::post('txtNomAuteur') . ", " .
+                                Bdo_Input::post('txtPrenomAuteur') . "'" : "'" . Bdo_Input::post('txtPseudoAuteur') );
 
                 $this->Auteur->set_dataPaste(array(
                     "PRENOM" => $prenom,
                     "NOM" => $nom,
-                    "FLG_SCENAR" => postVal('chkScen') == 'checked' ? 1 : 0,
-                    "FLG_DESSIN" => postVal('chkDess') == 'checked' ? 1 : 0,
-                    "FLG_COLOR" => (postVal('chkColor') == 'checked' ? 1 : 0),
-                    "FLG_SCULPT" => postVal('chkSculpt') == 'checked' ? 1 : 0,
-                    "FLG_DESIGN" => postVal('chkDesign') == 'checked' ? 1 : 0,
-                    "FLG_PEINT" => postVal('chkPeint') == 'checked' ? 1 : 0,
-                    "COMMENT" => postVal('txtCommentaire'),
-                    "DTE_NAIS" => postVal('txtDateNaiss'),
-                    "DTE_DECES" => postVal('txtDateDeces'),
-                    "NATIONALITE" => postVal('txtNation'),
+                    "FLG_SCENAR" => Bdo_Input::post('chkScen') == 'checked' ? 1 : 0,
+                    "FLG_DESSIN" => Bdo_Input::post('chkDess') == 'checked' ? 1 : 0,
+                    "FLG_COLOR" => (Bdo_Input::post('chkColor') == 'checked' ? 1 : 0),
+                    "FLG_SCULPT" => Bdo_Input::post('chkSculpt') == 'checked' ? 1 : 0,
+                    "FLG_DESIGN" => Bdo_Input::post('chkDesign') == 'checked' ? 1 : 0,
+                    "FLG_PEINT" => Bdo_Input::post('chkPeint') == 'checked' ? 1 : 0,
+                    "COMMENT" => Bdo_Input::post('txtCommentaire'),
+                    "DTE_NAIS" => Bdo_Input::post('txtDateNaiss'),
+                    "DTE_DECES" => Bdo_Input::post('txtDateDeces'),
+                    "NATIONALITE" => Bdo_Input::post('txtNation'),
                     "VALIDATOR" => $_SESSION["userConnect"]->user_id,
                     "VALID_DTE" => date('d/m/Y H:i:s')
                 ));
@@ -2196,14 +2196,14 @@ class Admin extends Bdo_Controller {
     }
 
     private function confirmSerieSansIsbnEan($act, $serie_id, $impact = null) {
-        if (postVal('confirm_sans_isbn_ean') === 'ok') return;
+        if (Bdo_Input::post('confirm_sans_isbn_ean') === 'ok') return;
         $fields = array('confirm_sans_isbn_ean' => 'ok', 'FLAG_SANS_ISBN_EAN' => '1');
         foreach (array('txtSerieId', 'txtSerie', 'txtGenreId', 'chkFini', 'txtNbTome', 'txtTri', 'txtSerieHist') as $name) {
-            $value = postVal($name);
+            $value = Bdo_Input::post($name);
             if (!is_scalar($value)) $this->refuseAdminMutation('Données de série invalides.');
             $fields[$name] = $value;
         }
-        $linkedSeries = postVal('idSerie', array());
+        $linkedSeries = Bdo_Input::post('idSerie', array());
         if (!is_array($linkedSeries)) $this->refuseAdminMutation('Liens de série invalides.');
         foreach (array_values($linkedSeries) as $index => $id) {
             if (!is_scalar($id)) $this->refuseAdminMutation('Lien de série invalide.');
@@ -2239,53 +2239,53 @@ class Admin extends Bdo_Controller {
             $opt_status[3][0] = 3;
             $opt_status[3][1] = 'Interrompue/Abandonn&eacute;e';
 
-            $act = postVal("act", getVal("act"));
-            $conf = postVal("conf", getVal("conf"));
-            $idserie = getVal("idserie");
+            $act = Bdo_Input::post("act", Bdo_Input::get("act"));
+            $conf = Bdo_Input::post("conf", Bdo_Input::get("conf"));
+            $idserie = Bdo_Input::get("idserie");
             $this->loadModel("Serie");
             $this->loadModel("Tome");
 // Mettre à jour les informations
             if ($act == "update") {
                 $this->guardAdminMutation();
-                $serie_id = postValInteger('txtSerieId');
+                $serie_id = Bdo_Input::postInteger('txtSerieId');
                 if ($serie_id <= 0 || !($impact = $this->Serie->getSansIsbnEanImpact($serie_id))) {
                     $this->refuseAdminMutation('Identifiant de série invalide.');
                 }
-                $sansIsbnEan = postVal('FLAG_SANS_ISBN_EAN') === '1';
+                $sansIsbnEan = Bdo_Input::post('FLAG_SANS_ISBN_EAN') === '1';
                 $applyToEditions = $sansIsbnEan && intval($impact->FLAG_SANS_ISBN_EAN) !== 1;
                 if ($applyToEditions) $this->confirmSerieSansIsbnEan('update', $serie_id, $impact);
                 $this->Serie->set_dataPaste(array(
-                    "ID_SERIE" => postVal("txtSerieId"),
-                    "NOM" => postVal("txtSerie"),
-                    "ID_GENRE" => postVal('txtGenreId'),
-                    "FLG_FINI" => postVal('chkFini'),
-                    "NB_TOME" => postVal('txtNbTome'),
-                    "TRI" => postVal('txtTri'),
-                    "HISTOIRE" => postVal("txtSerieHist")
+                    "ID_SERIE" => Bdo_Input::post("txtSerieId"),
+                    "NOM" => Bdo_Input::post("txtSerie"),
+                    "ID_GENRE" => Bdo_Input::post('txtGenreId'),
+                    "FLG_FINI" => Bdo_Input::post('chkFini'),
+                    "NB_TOME" => Bdo_Input::post('txtNbTome'),
+                    "TRI" => Bdo_Input::post('txtTri'),
+                    "HISTOIRE" => Bdo_Input::post("txtSerieHist")
                 ));
                 $this->Serie->update();
                 if (issetNotEmpty($this->Serie->error)) {
                     exit();
                 }
                 $this->Serie->setSansIsbnEan($serie_id, $sansIsbnEan, $applyToEditions);
-                $this->Tome->updateGenreForSerie(postValInteger("txtSerieId"), postValInteger('txtGenreId'));
+                $this->Tome->updateGenreForSerie(Bdo_Input::postInteger("txtSerieId"), Bdo_Input::postInteger('txtGenreId'));
                 
                 // mise à jour des liens entre séries
                 $this->loadModel("Groupeserie");
-                $this->Groupeserie->deleteLiens(postVal("txtSerieId"));
-                $listSerieLiee = postVal("idSerie",[]);
+                $this->Groupeserie->deleteLiens(Bdo_Input::post("txtSerieId"));
+                $listSerieLiee = Bdo_Input::post("idSerie",[]);
                 if (count($listSerieLiee) > 0 ) {
-                    $this->Groupeserie->addLiens(postVal("txtSerieId"),$listSerieLiee);
+                    $this->Groupeserie->addLiens(Bdo_Input::post("txtSerieId"),$listSerieLiee);
                 }
 
-                echo '<META http-equiv="refresh" content="1; URL=editserie?serie_id=' . postVal("txtSerieId") . '">' . "Mise &agrave; jour effectu&eacute;e";
+                echo '<META http-equiv="refresh" content="1; URL=editserie?serie_id=' . Bdo_Input::post("txtSerieId") . '">' . "Mise &agrave; jour effectu&eacute;e";
             }
 
 // EFFACEMENT D'UN ALBUM
             elseif ($act == "delete") {
                 if ($conf == "ok") {
                     $this->guardAdminMutation();
-                    $idserie = postValInteger("idserie", 0);
+                    $idserie = Bdo_Input::postInteger("idserie", 0);
                     if ($idserie <= 0) {
                         $this->refuseAdminMutation('Identifiant de s&eacute;rie invalide.');
                     }
@@ -2361,20 +2361,20 @@ class Admin extends Bdo_Controller {
 // INSERE UNE NOUVELLE SERIE DANS LA BASE
             elseif ($act == "append") {
                 $this->guardAdminMutation();
-                $sansIsbnEan = postVal('FLAG_SANS_ISBN_EAN') === '1';
+                $sansIsbnEan = Bdo_Input::post('FLAG_SANS_ISBN_EAN') === '1';
                 if ($sansIsbnEan) $this->confirmSerieSansIsbnEan('append', 0);
-                if (postVal('txtTri') == '') {
-                    $tri = substr(trim(clean_article(stripslashes(postVal('txtSerie')))), 0, 3);
+                if (Bdo_Input::post('txtTri') == '') {
+                    $tri = substr(trim(clean_article(stripslashes(Bdo_Input::post('txtSerie')))), 0, 3);
                 } else {
-                    $tri = postVal('txtTri');
+                    $tri = Bdo_Input::post('txtTri');
                 }
                 $this->Serie->set_dataPaste(array(
-                    "NOM" => postVal("txtSerie"),
-                    "ID_GENRE" => postVal('txtGenreId'),
-                    "FLG_FINI" => postVal('chkFini'),
-                    "NB_TOME" => postVal('txtNbTome'),
+                    "NOM" => Bdo_Input::post("txtSerie"),
+                    "ID_GENRE" => Bdo_Input::post('txtGenreId'),
+                    "FLG_FINI" => Bdo_Input::post('chkFini'),
+                    "NB_TOME" => Bdo_Input::post('txtNbTome'),
                     "TRI" => $tri,
-                    "HISTOIRE" => postVal("txtSerieHist")
+                    "HISTOIRE" => Bdo_Input::post("txtSerieHist")
                 ));
                 $this->Serie->update();
                 $lid = $this->Serie->ID_SERIE;
@@ -2385,7 +2385,7 @@ class Admin extends Bdo_Controller {
 // AFFICHER UNE SERIE
             elseif ($act == "") {
                 $champ_form_style = 'champ_form_desactive';
-                $serie_id = getVal("serie_id");
+                $serie_id = Bdo_Input::get("serie_id");
                 // Selectionne les albums présents dans la série
                 $dbs_tome = $this->Tome->load("c", " WHERE bd_tome.ID_SERIE=" . $serie_id);
 
@@ -2451,13 +2451,13 @@ class Admin extends Bdo_Controller {
     public function editGenre() {
         if (User::minAccesslevel(1)) {
             $this->loadModel("Genre");
-            $act = postVal("act", getVal("act", ""));
-            $genre_id = getValInteger("genre_id");
+            $act = Bdo_Input::post("act", Bdo_Input::get("act", ""));
+            $genre_id = Bdo_Input::getInteger("genre_id");
             if ($act == "update") {
                 $this->guardAdminMutation();
-                $this->Genre->set_dataPaste(array("ID_GENRE" => postValInteger("txtIdGenre")));
+                $this->Genre->set_dataPaste(array("ID_GENRE" => Bdo_Input::postInteger("txtIdGenre")));
                 $this->Genre->load();
-                $this->Genre->set_dataPaste(array("LIBELLE" => postVal('txtGenre'), "ORIGINE" => postVal('origine')));
+                $this->Genre->set_dataPaste(array("LIBELLE" => Bdo_Input::post('txtGenre'), "ORIGINE" => Bdo_Input::post('origine')));
                 $this->Genre->update();
                 if (issetNotEmpty($this->Genre->error)) {
                     /*
@@ -2474,10 +2474,10 @@ class Admin extends Bdo_Controller {
             }
             // EFFACEMENT D'UN GENRE
             elseif ($act == "delete") {
-                $conf = postVal("conf", getVal("conf"));
+                $conf = Bdo_Input::post("conf", Bdo_Input::get("conf"));
                 if ($conf == "ok") {
                     $this->guardAdminMutation();
-                    $genre_id = postValInteger("genre_id", 0);
+                    $genre_id = Bdo_Input::postInteger("genre_id", 0);
                     if ($genre_id <= 0) {
                         $this->refuseAdminMutation('Identifiant de genre invalide.');
                     }
@@ -2526,7 +2526,7 @@ class Admin extends Bdo_Controller {
 // INSERE UN NOUVEAU GENRE DANS LA BASE
             elseif ($act == "append") {
                 $this->guardAdminMutation();
-                $this->Genre->set_dataPaste(array("LIBELLE" => postVal('txtGenre'), "ORIGINE" => postVal('origine')));
+                $this->Genre->set_dataPaste(array("LIBELLE" => Bdo_Input::post('txtGenre'), "ORIGINE" => Bdo_Input::post('origine')));
                 $this->Genre->update();
                 $lid = $this->Genre->ID_GENRE;
                 echo GetMetaTag(2, "Le nouveau genre a &eacute;t&eacute; ajout&eacute;", (BDO_URL . "admin/editgenre?genre_id=" . $lid));
@@ -2536,7 +2536,7 @@ class Admin extends Bdo_Controller {
             elseif ($act == "") {
 
                 // Compte les albums pour lesquels les auteurs ont travaillé
-                $genre_id = getValInteger("genre_id");
+                $genre_id = Bdo_Input::getInteger("genre_id");
                 $nb_serie = $this->Genre->getNbSerieForGenre($genre_id);
 
                 //récupère les données utilisateur dans la base de données
@@ -2563,15 +2563,15 @@ class Admin extends Bdo_Controller {
     public function editEditeur() {
         if (User::minAccesslevel(1)) {
             $this->loadModel("Editeur");
-            $act = postVal("act", getVal("act", ""));
-            $editeur_id = getValInteger("editeur_id");
+            $act = Bdo_Input::post("act", Bdo_Input::get("act", ""));
+            $editeur_id = Bdo_Input::getInteger("editeur_id");
             // Mettre à jour les informations
             if ($act == "update") {
                 $this->guardAdminMutation();
                 $this->Editeur->set_dataPaste(array(
-                    "ID_EDITEUR" => postValInteger("txtIdEditeur"),
-                    "NOM" => postVal('txtNomEditeur'),
-                    "URL_SITE" => postVal('txtUrlSite')
+                    "ID_EDITEUR" => Bdo_Input::postInteger("txtIdEditeur"),
+                    "NOM" => Bdo_Input::post('txtNomEditeur'),
+                    "URL_SITE" => Bdo_Input::post('txtUrlSite')
                 ));
                 $this->Editeur->update();
                 if (notIssetOrEmpty($this->Editeur->error)) {
@@ -2586,10 +2586,10 @@ class Admin extends Bdo_Controller {
 
 // EFFACEMENT D'UN ALBUM
             elseif ($act == "delete") {
-                $conf = postVal("conf", getVal("conf", ""));
+                $conf = Bdo_Input::post("conf", Bdo_Input::get("conf", ""));
                 if ($conf == "ok") {
                     $this->guardAdminMutation();
-                    $editeur_id = postValInteger("editeur_id", 0);
+                    $editeur_id = Bdo_Input::postInteger("editeur_id", 0);
                     if ($editeur_id <= 0) {
                         $this->refuseAdminMutation('Identifiant d\'&eacute;diteur invalide.');
                     }
@@ -2636,8 +2636,8 @@ class Admin extends Bdo_Controller {
             elseif ($act == "append") {
                 $this->guardAdminMutation();
                 $this->Editeur->set_dataPaste(array(
-                    "NOM" => postVal("txtNomEditeur"),
-                    "URL_SITE" => postVal("txtUrlSite")
+                    "NOM" => Bdo_Input::post("txtNomEditeur"),
+                    "URL_SITE" => Bdo_Input::post("txtUrlSite")
                 ));
                 $this->Editeur->update();
                 $lid = $this->Editeur->ID_EDITEUR;
@@ -2693,16 +2693,16 @@ class Admin extends Bdo_Controller {
         $error_msg[0] = "Editeur à supprimer non défini";
         $error_msg[1] = "Editeur à garder non défini";
         $error_msg[2] = "Editeur à garder et album à supprimer identiques";
-        $act = postVal("act", getVal("act"));
-        $conf = postVal("conf", getVal("conf"));
-        $dest_id = getValInteger("dest_id", 0);
-        $source_id = getValInteger("source_id", 0);
+        $act = Bdo_Input::post("act", Bdo_Input::get("act"));
+        $conf = Bdo_Input::post("conf", Bdo_Input::get("conf"));
+        $dest_id = Bdo_Input::getInteger("dest_id", 0);
+        $source_id = Bdo_Input::getInteger("source_id", 0);
         $this->loadModel("Editeur");
         if ($act == "merge") {
             if ($conf == "ok") {
                 $this->guardAdminMutation();
-                $source_id = postValInteger("source_id", 0);
-                $dest_id = postValInteger("dest_id", 0);
+                $source_id = Bdo_Input::postInteger("source_id", 0);
+                $dest_id = Bdo_Input::postInteger("dest_id", 0);
                 if (($dest_id <= 0) or ($source_id <= 0)) {
                     $this->refuseAdminMutation('Editeur &agrave; supprimer ou editeur &agrave; garder non d&eacute;fini.');
                 }
@@ -2822,7 +2822,7 @@ class Admin extends Bdo_Controller {
                     "NBUSERS2" => $nb_users2
                 ));
             }
-            $error = getVal("error", "");
+            $error = Bdo_Input::get("error", "");
             // Message d'erreur
             if (isset($error_msg[$error])) {
                 $this->view->set_var("ERRORMESSAGE", $error_msg[$error]);
@@ -2847,17 +2847,17 @@ class Admin extends Bdo_Controller {
         if (!User::minAccesslevel(1))
             adminDenyAccess();
 
-        $source_id = getValInteger("source_id");
-        $dest_id = getValInteger("dest_id");
-        $act = postVal("act", getVal("act",""));
-        $conf = postVal("conf", getVal("conf"));
+        $source_id = Bdo_Input::getInteger("source_id");
+        $dest_id = Bdo_Input::getInteger("dest_id");
+        $act = Bdo_Input::post("act", Bdo_Input::get("act",""));
+        $conf = Bdo_Input::post("conf", Bdo_Input::get("conf"));
         $this->loadModel("Auteur");
 
         if ($act == "merge") {
             if ($conf == "ok") {
                 $this->guardAdminMutation();
-                $source_id = postValInteger("source_id", 0);
-                $dest_id = postValInteger("dest_id", 0);
+                $source_id = Bdo_Input::postInteger("source_id", 0);
+                $dest_id = Bdo_Input::postInteger("dest_id", 0);
                 if (($dest_id <= 0) or ($source_id <= 0)) {
                     $this->refuseAdminMutation('Auteur &agrave; supprimer ou auteur &agrave; garder non d&eacute;fini.');
                 }
@@ -2968,7 +2968,7 @@ class Admin extends Bdo_Controller {
                     "URLEDIT2" => BDO_URL."admin/editauteur?auteur_id=".$dest_id
                 ));
             }
-            $error = getVal("error", "");
+            $error = Bdo_Input::get("error", "");
             // Message d'erreur
             if (isset($error_msg[$error])) {
                 $this->view->set_var("ERRORMESSAGE", $error_msg[$error]);
@@ -2993,17 +2993,17 @@ class Admin extends Bdo_Controller {
          * Methode d'ajout / suppression / modification d'une collection
          */
         if (User::minAccesslevel(1)) {
-            $act = postVal("act", getVal("act", ""));
-            $conf = postVal("conf", getVal("conf", ""));
-            $collec_id = getValInteger("collec_id");
+            $act = Bdo_Input::post("act", Bdo_Input::get("act", ""));
+            $conf = Bdo_Input::post("conf", Bdo_Input::get("conf", ""));
+            $collec_id = Bdo_Input::getInteger("collec_id");
             $this->loadModel("Collection");
             // Mettre à jour les informations
             if ($act == "update") {
                 $this->guardAdminMutation();
                 $this->Collection->set_dataPaste(array(
-                    "NOM" => postVal('txtNomColl'),
-                    "ID_EDITEUR" => postVal('txtEditeurId'),
-                    "ID_COLLECTION" => postValInteger("txtIdColl")
+                    "NOM" => Bdo_Input::post('txtNomColl'),
+                    "ID_EDITEUR" => Bdo_Input::post('txtEditeurId'),
+                    "ID_COLLECTION" => Bdo_Input::postInteger("txtIdColl")
                 ));
                 $this->Collection->update();
                 echo '<META http-equiv="refresh" content="2; URL=javascript:history.go(-1)">' . "Mise &agrave; jour effectu&eacute;e";
@@ -3013,7 +3013,7 @@ class Admin extends Bdo_Controller {
             elseif ($act == "delete") {
                 if ($conf == "ok") {
                     $this->guardAdminMutation();
-                    $collec_id = postValInteger("collec_id", 0);
+                    $collec_id = Bdo_Input::postInteger("collec_id", 0);
                     if ($collec_id <= 0) {
                         $this->refuseAdminMutation('Identifiant de collection invalide.');
                     }
@@ -3041,7 +3041,7 @@ class Admin extends Bdo_Controller {
             }
 // AFFICHE UN FORMULAIRE VIDE
             elseif ($act == "new") {
-                $editeur_id = getValInteger("editeur_id", 0);
+                $editeur_id = Bdo_Input::getInteger("editeur_id", 0);
                 if ($editeur_id) {// Un éditeur a été passé dans l'URL
                     $this->loadModel("Editeur");
                     $this->Editeur->set_dataPaste(array("ID_EDITEUR" => $editeur_id));
@@ -3070,8 +3070,8 @@ class Admin extends Bdo_Controller {
             elseif ($act == "append") {
                 $this->guardAdminMutation();
                 $this->Collection->set_dataPaste(array(
-                    'NOM' => postVal('txtNomColl'),
-                    'ID_EDITEUR' => postValInteger("txtEditeurId")
+                    'NOM' => Bdo_Input::post('txtNomColl'),
+                    'ID_EDITEUR' => Bdo_Input::postInteger("txtEditeurId")
                 ));
                 $this->Collection->update();
                 $lid = $this->Collection->ID_COLLECTION;
@@ -3109,9 +3109,9 @@ class Admin extends Bdo_Controller {
     }
 
     private function getIsbnEanFormData() {
-        $ean = trim(postVal('txtEAN'));
-        $isbn = trim(postVal('txtISBN'));
-        $sansIsbnEan = postVal('FLAG_SANS_ISBN_EAN') == "1";
+        $ean = trim(Bdo_Input::post('txtEAN'));
+        $isbn = trim(Bdo_Input::post('txtISBN'));
+        $sansIsbnEan = Bdo_Input::post('FLAG_SANS_ISBN_EAN') == "1";
 
         if ($sansIsbnEan && ($ean !== '' || $isbn !== '')) {
             echo "Erreur : la case « Sans ISBN ou EAN » ne peut être cochée que si les champs ISBN et EAN sont vides.";
@@ -3120,7 +3120,7 @@ class Admin extends Bdo_Controller {
 
         return array(
             'FLAG_SANS_ISBN_EAN' => $sansIsbnEan ? "1" : "",
-            'FLAG_EAN_ISBN_IDENTIQUE' => (postVal('FLAG_EAN_ISBN_IDENTIQUE') == "1") ? "1" : "",
+            'FLAG_EAN_ISBN_IDENTIQUE' => (Bdo_Input::post('FLAG_EAN_ISBN_IDENTIQUE') == "1") ? "1" : "",
             'EAN' => $ean,
             'ISBN' => $isbn
         );
@@ -3242,10 +3242,10 @@ class Admin extends Bdo_Controller {
             'album' => 'Album',
             'allcollec' => 'Collection'
         );
-        $cat = getVal('cat', '');
-        $text = getVal('text', '');
-        $returnDoc = getVal('ReturnDoc', '');
-        $returnElement = getVal('ReturnElement', '');
+        $cat = Bdo_Input::get('cat', '');
+        $text = Bdo_Input::get('text', '');
+        $returnDoc = Bdo_Input::get('ReturnDoc', '');
+        $returnElement = Bdo_Input::get('ReturnElement', '');
         if (!is_string($cat) || !isset($categories[$cat]) || !is_string($text)) {
             http_response_code(400);
             die('Paramètre invalide.');
@@ -3258,7 +3258,7 @@ class Admin extends Bdo_Controller {
         }
         $idEditeur = 0;
         if ($cat === 'collection') {
-            $idEditeur = legacyPositiveId(getVal('IdEditeur', ''));
+            $idEditeur = legacyPositiveId(Bdo_Input::get('IdEditeur', ''));
         }
         $jsonUrl = BDO_URL . 'getjson?data=' . $categories[$cat] . '&pickup=1';
         if ($cat === 'collection' && $idEditeur > 0) {
@@ -3298,7 +3298,7 @@ class Admin extends Bdo_Controller {
     }
 
     private function massDetailUpdates($albums) {
-        $ids = legacyIdList(postVal('id_tome', array()));
+        $ids = legacyIdList(Bdo_Input::post('id_tome', array()));
         if (!$ids) {
             $this->refuseAdminMutation('Aucun album à traiter.');
         }
@@ -3314,12 +3314,12 @@ class Admin extends Bdo_Controller {
         $fields = array('txtNumTome', 'txtTitre', 'lstType', 'txtISBN', 'txtEAN', 'txtDateParution', 'txtPrix');
         $input = array();
         foreach ($fields as $field) {
-            $input[$field] = postVal($field, null);
+            $input[$field] = Bdo_Input::post($field, null);
             if (!is_array($input[$field])) {
                 $this->refuseAdminMutation('Le formulaire massif est incomplet.');
             }
         }
-        $integrale = postVal('chkIntegrale', array());
+        $integrale = Bdo_Input::post('chkIntegrale', array());
         if (!is_array($integrale)) {
             $this->refuseAdminMutation('Le formulaire massif est incomplet.');
         }
@@ -3396,8 +3396,8 @@ class Admin extends Bdo_Controller {
             return;
         }
         $this->loadModel('AdminMassUpdate');
-        $act = postVal('act', getVal('act', ''));
-        $serieValue = requestVal('serie', '');
+        $act = Bdo_Input::post('act', Bdo_Input::get('act', ''));
+        $serieValue = Bdo_Input::request('serie', '');
         $serie = $serieValue === '' ? 0 : legacyPositiveId($serieValue);
 
         if ($act === 'update') {
@@ -3452,8 +3452,8 @@ class Admin extends Bdo_Controller {
             return;
         }
         $this->loadModel('AdminMassUpdate');
-        $act = postVal('act', getVal('act', ''));
-        $serieValue = requestVal('serie', '');
+        $act = Bdo_Input::post('act', Bdo_Input::get('act', ''));
+        $serieValue = Bdo_Input::request('serie', '');
         $serie = $serieValue === '' ? 0 : legacyPositiveId($serieValue);
 
         if ($serie > 0) {
@@ -3483,7 +3483,7 @@ class Admin extends Bdo_Controller {
             );
             $changes = array('tome' => array(), 'edition' => array());
             foreach ($fields as $field => $definition) {
-                $value = postVal($field, '');
+                $value = Bdo_Input::post($field, '');
                 if (!is_string($value)) {
                     $this->refuseAdminMutation('Un identifiant est invalide.');
                 }
@@ -3538,7 +3538,7 @@ class Admin extends Bdo_Controller {
             return;
         }
         $this->loadModel('Useralbum');
-        $editionValue = requestVal('id_edition', requestVal('valeur', ''));
+        $editionValue = Bdo_Input::request('id_edition', Bdo_Input::request('valeur', ''));
         $editionId = $editionValue === '' ? 0 : legacyPositiveId($editionValue);
         $result = $editionId > 0
             ? $this->Useralbum->getUsersForEdition($editionId)
@@ -3562,8 +3562,8 @@ class Admin extends Bdo_Controller {
         }
         $this->loadModel('Serie');
         $this->loadModel('Tome');
-        $act = postVal('act', getVal('act', ''));
-        $serieValue = requestVal('serie', '');
+        $act = Bdo_Input::post('act', Bdo_Input::get('act', ''));
+        $serieValue = Bdo_Input::request('serie', '');
         $serie = $serieValue === '' ? 0 : legacyPositiveId($serieValue);
 
         if ($serie > 0) {
@@ -3580,12 +3580,12 @@ class Admin extends Bdo_Controller {
             if ($serie <= 0) {
                 $this->refuseAdminMutation('Identifiant de série invalide.');
             }
-            $ids = legacyIdList(postVal('alb_id', array()));
+            $ids = legacyIdList(Bdo_Input::post('alb_id', array()));
             if (!$ids || count(array_unique($ids)) !== count($ids)) {
                 $this->refuseAdminMutation('La liste des albums est invalide.');
             }
-            $numTome = postVal('num_tome', null);
-            $newTitle = postVal('txtNouvTitre', '');
+            $numTome = Bdo_Input::post('num_tome', null);
+            $newTitle = Bdo_Input::post('txtNouvTitre', '');
             if (!is_array($numTome) || !is_string($newTitle)) {
                 $this->refuseAdminMutation('Le formulaire de renommage est invalide.');
             }
@@ -3654,8 +3654,8 @@ class Admin extends Bdo_Controller {
         $this->loadModel('Serie');
         $this->loadModel('Tome');
         $this->loadModel('Edition');
-        $act = postVal('act', getVal('act', ''));
-        $serieValue = requestVal('serie', '');
+        $act = Bdo_Input::post('act', Bdo_Input::get('act', ''));
+        $serieValue = Bdo_Input::request('serie', '');
         $serie = $serieValue === '' ? 0 : legacyPositiveId($serieValue);
 
         if ($serie > 0) {
@@ -3672,8 +3672,8 @@ class Admin extends Bdo_Controller {
             if ($serie <= 0) {
                 $this->refuseAdminMutation('Identifiant de série invalide.');
             }
-            $ids = legacyIdList(postVal('alb_id', array()));
-            $urlAmz = postVal('url_amz', null);
+            $ids = legacyIdList(Bdo_Input::post('alb_id', array()));
+            $urlAmz = Bdo_Input::post('url_amz', null);
             if (!$ids || count(array_unique($ids)) !== count($ids) || !is_array($urlAmz)) {
                 $this->refuseAdminMutation('Le formulaire des couvertures est invalide.');
             }
@@ -3764,17 +3764,17 @@ class Admin extends Bdo_Controller {
         if (!User::minAccesslevel(1)) {
             adminDenyAccess();
         }
-        $act = postVal("act", getVal("act"));
-        $alb_id= getValInteger("alb_id");
+        $act = Bdo_Input::post("act", Bdo_Input::get("act"));
+        $alb_id= Bdo_Input::getInteger("alb_id");
         // Split les éditions dans un nouvel album
         if($act=="update")
         {
                 $this->guardAdminMutation();
                 // vérifie si une série a été passé
-                $new_serie_id = postValInteger("txtNewSerieId");
-                $old_tome_id = postValInteger("txtTomeId");
-                $chkEdition = postVal("chkEdition");
-                $txtCouv = postVal("txtCouv");
+                $new_serie_id = Bdo_Input::postInteger("txtNewSerieId");
+                $old_tome_id = Bdo_Input::postInteger("txtTomeId");
+                $chkEdition = Bdo_Input::post("chkEdition");
+                $txtCouv = Bdo_Input::post("txtCouv");
                 // teste si des editions ont été cochée
                 if (count($chkEdition) == 0) {
                         echo GetMetaTag(2,"Aucune édition à transférer.",(BDO_URL."admin/splitedition?alb_id=".$old_tome_id));

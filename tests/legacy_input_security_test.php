@@ -2,6 +2,8 @@
 /** Paramètres des anciennes pages .php et liste des séries : aucune injection, sans base. */
 error_reporting(E_ALL & ~E_DEPRECATED);
 $root = dirname(__DIR__);
+define('BDO_DIR', $root . '/');
+define('DS', DIRECTORY_SEPARATOR);
 require_once $root . '/inc/util.inc.php';
 $checks = 0; $failures = 0;
 function legacyInputAssert($condition, $message) {

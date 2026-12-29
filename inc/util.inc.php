@@ -348,53 +348,45 @@ function notIssetOrEmpty ($var)
     return false;
 }
 
+/** @deprecated alias de transition vers Bdo_Input::get() (issue #57). */
 function getVal ($nomvar, $default = '')
 {
-    $val = isset($_GET[$nomvar]) ? $_GET[$nomvar] : $default;
-
-    return $val;
+    return Bdo_Input::get($nomvar, $default);
 }
 
+/** @deprecated alias de transition vers Bdo_Input::getInteger() (issue #57). */
 function getValInteger ($nomvar, $default = 0)
 {
-    $val = isset($_GET[$nomvar]) ? $_GET[$nomvar] : $default;
-
-    if (is_array($val))
-        return array_map('intval',$val); //NB: non recursif --> suppose que $_GET['nom'] est un array simple
-    else
-        return intval($val);
+    return Bdo_Input::getInteger($nomvar, $default);
 }
 
 /**
  * Valeur d'un paramètre envoyé dans le corps d'un POST (formulaire), sinon
  * dans l'URL. Pour les données personnelles (commentaire, emprunteur) : dans
  * le corps du POST, elles n'apparaissent pas dans les logs d'accès du serveur.
+ * @deprecated alias de transition vers Bdo_Input::request() (issue #57).
  */
 function requestVal ($nomvar, $default = '')
 {
-    return isset($_POST[$nomvar]) ? $_POST[$nomvar] : getVal($nomvar, $default);
+    return Bdo_Input::request($nomvar, $default);
 }
 
+/** @deprecated alias de transition vers Bdo_Input::requestInteger() (issue #57). */
 function requestValInteger ($nomvar, $default = 0)
 {
-    return isset($_POST[$nomvar]) ? postValInteger($nomvar, $default) : getValInteger($nomvar, $default);
+    return Bdo_Input::requestInteger($nomvar, $default);
 }
 
+/** @deprecated alias de transition vers Bdo_Input::post() (issue #57). */
 function postVal ($nomvar, $default = '')
 {
-    $val = isset($_POST[$nomvar]) ? $_POST[$nomvar] : $default;
-
-    return $val;
+    return Bdo_Input::post($nomvar, $default);
 }
 
+/** @deprecated alias de transition vers Bdo_Input::postInteger() (issue #57). */
 function postValInteger ($nomvar, $default = 0)
 {
-    $val = isset($_POST[$nomvar]) ? $_POST[$nomvar] : $default;
-
-    if (is_array($val))
-        return array_map('intval',$val); //NB: non recursif --> suppose que $_POST['nom'] est un array simple
-    else
-        return intval($val);
+    return Bdo_Input::postInteger($nomvar, $default);
 }
 
 /** Session-scoped CSRF token dedicated to a Para-BD mutation scope. */

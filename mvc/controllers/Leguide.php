@@ -16,7 +16,7 @@ class Leguide extends Bdo_Controller
 
     public function Index()
     {
-        $mode = getValInteger('rb_mode', 3);
+        $mode = Bdo_Input::getInteger('rb_mode', 3);
         $action = is_int($mode) ? (self::RUBRIQUES[$mode][0] ?? 'avis') : 'avis';
         $parametres = array_intersect_key($_GET, array_flip(['origine', 'a_idGenre', 'page']));
         $requete = http_build_query($parametres);
@@ -60,7 +60,7 @@ class Leguide extends Bdo_Controller
 
     private function renderGuide(int $mode)
     {
-        $origine = getValInteger('origine', 1);
+        $origine = Bdo_Input::getInteger('origine', 1);
         if (!is_int($origine) || !isset(self::RAYONS[$origine])) {
             $origine = 1;
         }
@@ -72,13 +72,13 @@ class Leguide extends Bdo_Controller
             default => $this->Genre->bd(),
         };
         $genresRetenus = array_values(array_unique(array_intersect(
-            (array) getValInteger('a_idGenre', []),
+            (array) Bdo_Input::getInteger('a_idGenre', []),
             array_column($genres->a_dataQuery, 'ID_GENRE')
         )));
         $colonneGenre = $mode === 2 ? 'bd_genre.ID_GENRE' : 'g.ID_GENRE';
         $filtreGenre = $genresRetenus ? ' AND ' . $colonneGenre . ' IN (' . implode(',', $genresRetenus) . ')' : '';
 
-        $page = getValInteger('page', 1);
+        $page = Bdo_Input::getInteger('page', 1);
         if (!is_int($page) || $page < 1 || $page > intdiv(PHP_INT_MAX, 20)) {
             $page = 1;
         }

@@ -9,7 +9,7 @@
 class Images extends Bdo_Controller {
     
     public function Couv () {
-        $img = getVal("source", "default.png");
+        $img = Bdo_Input::get("source", "default.png");
         
         $file = BDO_DIR_COUV.$img;
         if (file_exists($file)) {
@@ -29,7 +29,7 @@ class Images extends Bdo_Controller {
     }
 
     public function Parabd () {
-        $source = str_replace('\\', '/', getVal('source', ''));
+        $source = str_replace('\\', '/', Bdo_Input::get('source', ''));
         if (!preg_match('#^\d{3}/\d+/PBD-\d{6}-\d{2}\.(?:jpg|png|webp)$#i', $source)) {
             http_response_code(404);
             return;

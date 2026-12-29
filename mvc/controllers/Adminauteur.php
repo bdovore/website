@@ -15,8 +15,8 @@ class Adminauteur extends Bdo_Controller {
            
         $this->loadModel("Auteur");
         
-        $filter = getVal("filter","0");
-        $search_filter = getVal("l_search","");
+        $filter = Bdo_Input::get("filter","0");
+        $search_filter = Bdo_Input::get("l_search","");
         $query = " WHERE 1 "; 
          if ($search_filter)  {
             $query .= " AND pseudo like '%".Db_Escape_String($search_filter)."%' ";

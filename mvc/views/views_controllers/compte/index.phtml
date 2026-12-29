@@ -4,7 +4,7 @@
         $("#txtanniv").datepicker({dateFormat: "yy-mm-dd"});
     });
 </script>
-<?php $profileSiteQuery = getVal('mobile', '') === 'T' ? '&amp;mobile=T' : ''; ?>
+<?php $profileSiteQuery = Bdo_Input::get('mobile', '') === 'T' ? '&amp;mobile=T' : ''; ?>
 <div class="account-profile">
 <div class="cadre1" style="margin-top: 5px;">
     <form name="form1" method="post" action="<?php echo BDO_URL; ?>compte?act=update<?php echo $profileSiteQuery; ?>">
