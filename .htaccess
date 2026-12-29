@@ -5,10 +5,10 @@ Options +FollowSymlinks
 
 #page erreur personnalisee
 Options -Indexes
-#ErrorDocument 403 /homez.95/bdovore/www/public/erreur.php?error=403
-#ErrorDocument 404 /homez.95/bdovore/www/public/erreur.php?error=404
-ErrorDocument 403 /erreur.php?error=403
-ErrorDocument 404 /erreur.php?error=404
+
+# Pages d'erreur statiques (l'ancienne page d'erreur PHP dépendait du routeur legacy supprimé, issue #51)
+ErrorDocument 403 /erreur403.html
+ErrorDocument 404 /erreur404.html
 
 # Activation du mod rewrite d'Apache
 RewriteEngine On
@@ -16,4 +16,23 @@ RewriteCond %{SERVER_PORT} 80
 RewriteRule ^(.*)$ https://beta.bdovore.com/$1 [R,L]
 RewriteCond %{HTTP_HOST} ^bdovore\.com$
 RewriteRule (.*) https://beta.bdovore.com/$1 [R=301,L]
+RewriteRule ^admin/index\.php$ /admin [R=301,L]
+RewriteRule ^admin/mu_rename\.php$ /admin/murenameserie [R=301,L]
+RewriteRule ^admin/mu_couv\.php$ /admin/mucouvserie [R=301,L]
+RewriteRule ^listpropal\.php$ /proposition/listpropal [R=301,L]
+RewriteRule ^graphs/rep_(genres|editeurs|auteurs|notes)\.php$ /macollection/statistiques [R=301,L]
+# Graphiques de l'addition portés en D3 dans /macollection/addition (issue #51)
+RewriteRule ^graphs/rep_cout_(annee|mois)\.php$ /macollection/addition [R=301,L]
+
+# Anciennes URLs legacy redirigees en 301 (lot D de l'issue #51).
+# La query string d'origine est conservee automatiquement, sauf quand la
+# substitution contient un '?' (listop.php la remplaçait, listlast.php la jetait :
+# le '?' final de listlast la supprime).
+RewriteRule ^browser\.php$ /browser [R=301,L]
+RewriteRule ^guest\.php$ /guest [R=301,L]
+RewriteRule ^listlast\.php$ /leguide? [R=301,L]
+RewriteRule ^listop\.php$ /leguide?origine=1&rb_mode=1&rb_list=album [R=301,L]
+RewriteRule ^phone/index\.php$ https://phone.bdovore.com/index.php [R=301,L]
+RewriteRule ^forum/index\.php$ https://forum.bdovore.com/index.php [R=301,L]
+RewriteRule ^forum/viewtopic\.php$ https://forum.bdovore.com/viewtopic.php [R=301,L]
 RewriteRule !\.(js|ico|gif|jpg|png|css|html|htm|xml|wsdl|pdf|svg) index.php [NC,L]

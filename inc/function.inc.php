@@ -140,7 +140,7 @@ function GetIdentificationBar ()
 </ul>
     <ul id="menuperso2" class="menu">
 <li><a href="' . BDO_URL . 'membres/userstat.php"  title="Grand sportif devant l\'éternel, le collectionneur mérite bien d\'avoir ses stats !">Mes stats</a></li>
-<li><a href="' . BDO_URL . 'guest.php" title="La présentation publique de votre collec">Ma belle collec</a></li>
+<li><a href="' . BDO_URL . 'guest" title="La présentation publique de votre collec">Ma belle collec</a></li>
 <li><a href="' . BDO_URL . 'membres/addition.php" title="L\'addition SVP ! Gloups...">L\'addition</a></li>
     </ul>
     ';

@@ -30,11 +30,28 @@ $deleted = array(
     'public/templates/listpropal.tpl',
     'public/templates/guest_stats.tpl',
     'public/templates/userstat.tpl',
-    'public/templates/guest_notes.tpl'
+    'public/templates/guest_notes.tpl',
+    'accesByExtension/browser.php',
+    'accesByExtension/guest.php',
+    'accesByExtension/index.php',
+    'accesByExtension/listlast.php',
+    'accesByExtension/listop.php',
+    'accesByExtension/serie.php',
+    'accesByExtension/phone/index.php',
+    'accesByExtension/forum/index.php',
+    'accesByExtension/forum/viewtopic.php',
+    'accesByExtension/graphs/rep_cout_annee.php',
+    'accesByExtension/graphs/rep_cout_mois.php',
+    'accesByExtension/graphs/rep_achats_annee.php',
+    'accesByExtension/graphs/rep_achats_mois.php',
+    'accesByExtension/graphs/rep_series.php',
+    'accesByExtension/graphs/rep_notes_all.php',
+    'public/erreur.php'
 );
 foreach ($deleted as $file) {
     issue51Assert(!file_exists($root . '/' . $file), "$file est supprimé");
 }
+issue51Assert(!is_dir($root . '/accesByExtension'), 'le répertoire accesByExtension est supprimé');
 
 $htaccess = file_get_contents($root . '/public/.htaccess.sample');
 $redirects = array(
@@ -42,12 +59,36 @@ $redirects = array(
     'RewriteRule ^admin/mu_rename\.php$ /admin/murenameserie [R=301,L]',
     'RewriteRule ^admin/mu_couv\.php$ /admin/mucouvserie [R=301,L]',
     'RewriteRule ^listpropal\.php$ /proposition/listpropal [R=301,L]',
-    'RewriteRule ^graphs/rep_(genres|editeurs|auteurs|notes)\.php$ /macollection/statistiques [R=301,L]'
+    'RewriteRule ^graphs/rep_(genres|editeurs|auteurs|notes)\.php$ /macollection/statistiques [R=301,L]',
+    'RewriteRule ^graphs/rep_cout_(annee|mois)\.php$ /macollection/addition [R=301,L]',
+    'RewriteRule ^browser\.php$ /browser [R=301,L]',
+    'RewriteRule ^guest\.php$ /guest [R=301,L]',
+    'RewriteRule ^listlast\.php$ /leguide? [R=301,L]',
+    'RewriteRule ^listop\.php$ /leguide?origine=1&rb_mode=1&rb_list=album [R=301,L]',
+    'RewriteRule ^phone/index\.php$ https://phone.bdovore.com/index.php [R=301,L]',
+    'RewriteRule ^forum/index\.php$ https://forum.bdovore.com/index.php [R=301,L]',
+    'RewriteRule ^forum/viewtopic\.php$ https://forum.bdovore.com/viewtopic.php [R=301,L]'
 );
 foreach ($redirects as $rule) {
     issue51Assert(strpos($htaccess, $rule) !== false, "redirection présente dans public/.htaccess.sample: $rule");
 }
 issue51Assert(strpos($htaccess, 'QSD') === false, 'les query strings sont conservées par les redirections');
+issue51Assert(strpos($htaccess, 'ErrorDocument 403 /erreur403.html') !== false, 'ErrorDocument 403 pointe vers la page statique');
+issue51Assert(strpos($htaccess, 'ErrorDocument 404 /erreur404.html') !== false, 'ErrorDocument 404 pointe vers la page statique');
+issue51Assert(strpos($htaccess, 'erreur.php') === false, 'htaccess.sample ne référence plus erreur.php');
+issue51Assert(file_exists($root . '/public/erreur403.html') && file_exists($root . '/public/erreur404.html'), "pages d'erreur statiques présentes");
+
+$conf = file_get_contents($root . '/inc/conf.inc.php');
+issue51Assert(strpos($conf, 'BDO_DIR_REDIRECT') === false, 'conf.inc.php ne définit plus BDO_DIR_REDIRECT');
+issue51Assert(strpos($conf, 'legacyNormalizeInput($_GET') === false, 'conf.inc.php ne normalise plus les entrées legacy');
+$frontController = file_get_contents($root . '/public/index.php');
+issue51Assert(strpos($frontController, 'BDO_DIR_REDIRECT') === false, "index.php n'inclut plus le routeur legacy");
+issue51Assert(strpos($frontController, 'bootstrap.php') !== false, 'index.php charge toujours le bootstrap MVC');
+$seriebd = file_get_contents($root . '/mvc/controllers/Seriebd.php');
+issue51Assert(preg_match('/public function Legacy\s*\(/', $seriebd) === 1, 'SerieBD::Legacy porte la redirection serie.php');
+issue51Assert(strpos($seriebd, 'serie-bd-') !== false, "SerieBD::Legacy redirige vers l'URL canonique");
+$functions = file_get_contents($root . '/inc/function.inc.php');
+issue51Assert(strpos($functions, 'guest.php') === false, 'function.inc.php ne lie plus guest.php');
 
 $views = array('mudetail', 'muserie', 'pickup', 'viewuseredition');
 foreach ($views as $view) {

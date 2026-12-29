@@ -40,120 +40,67 @@ if (defined('BDO_URL_RELATIVE') && strlen(BDO_URL_RELATIVE) > 0)
 $a_request_uri = explode('?',$_SERVER['REQUEST_URI']);
 $request_uri = $a_request_uri[0];
 
-if (stristr($request_uri, '.php')) {
-    $request_url = parse_url($request_uri, PHP_URL_PATH);
-    $request_file = basename($request_url);
+// ltrim enlève le ou les '/' en début de $requete_uri
+// nb: trim() enlèverait aussi à la fin, mais un '/' final *pourrait* être une partie importante de la requête
+$request_uri = ltrim($request_uri,'/');
 
-    if (empty($request_file)) {
-        $request_file = 'accueil.php';
-        $request_url = DS . $request_file;
-    }
-
-    $request_dir = str_replace('/', DS, $request_url);
-
-    define('BDO_DIR_REDIRECT', BDO_DIR . 'accesByExtension' . DS . ((empty($request_file) or ($request_dir == ('index.php'))) ? 'accueil.php' : $request_url));
+/*
+ * Anciennes URLs en .php : le routeur legacy accesByExtension est supprimé (issue #51).
+ * - /index.php redirige vers l'accueil, comme l'ancien accesByExtension/index.php ;
+ * - /serie.php est portée par SerieBD::Legacy (redirection vers serie-bd-id-slug) ;
+ * - les redirections simples (browser.php, guest.php, forum/, phone/...) sont dans .htaccess ;
+ * - toute autre URL .php abandonnée répond 404.
+ */
+if (preg_match('#^index\.php$#i', $request_uri)) {
+    header('Location: ' . BDO_URL, true, 301);
+    exit;
+}
+if (preg_match('#^serie\.php$#i', $request_uri)) {
+    $request_uri = 'seriebd/legacy';
+}
+elseif (stristr($request_uri, '.php')) {
+    http_response_code(404);
+    readfile(BDO_DIR . 'public' . DS . 'erreur404.html');
+    exit;
+}
+/*
+ * Réécriture spécifique pour les pages SerieBD : on veut du URL rewriting contenant le titre des séries pour meilleurs indexation google
+ */
+// regex pour URLs du type serie-bd-id-...
+if (preg_match('/^serie-bd[-]*(\d+)/', $request_uri, $match)) {
+    $request_uri = "seriebd";
+    $_GET["id_serie"] = $match[1];
+}
+// regex pour URLs du type auteur-bd-id-...
+if (preg_match('/^auteur-bd[-]*(\d+)/', $request_uri, $match)) {
+    $request_uri = "auteurbd";
+    $_GET["id_auteur"] = $match[1];
+}
+// regex pour URLs du type collection-edition-id-...
+if (preg_match('/^collection-edition[-]*(\d+)/', $request_uri, $match)) {
+    $request_uri = "collectionbd";
+    $_GET["id_collection"] = $match[1];
+}
+if ($request_uri) {
+    $params = explode('/', $request_uri);
 }
 else {
-    // si l'url ne contient pas .php on bascule sur le model MVC
-    define('BDO_DIR_REDIRECT', '');
-    // ltrim enlève le ou les '/' en début de $requete_uri
-    // nb: trim() enlèverait aussi à la fin, mais un '/' final *pourrait* être une partie importante de la requête
-    $request_uri = ltrim($request_uri,'/');
-    /*
-     * Réécriture spécifique pour les pages SerieBD : on veut du URL rewriting contenant le titre des séries pour meilleurs indexation google
-     */
-    // regex pour URLs du type serie-bd-id-...
-    if (preg_match('/^serie-bd[-]*(\d+)/', $request_uri, $match)) {
-        $request_uri = "seriebd";
-        $_GET["id_serie"] = $match[1];
-    }
-    // regex pour URLs du type auteur-bd-id-...
-    if (preg_match('/^auteur-bd[-]*(\d+)/', $request_uri, $match)) {
-        $request_uri = "auteurbd";
-        $_GET["id_auteur"] = $match[1];
-    }
-    // regex pour URLs du type collection-edition-id-...
-    if (preg_match('/^collection-edition[-]*(\d+)/', $request_uri, $match)) {
-        $request_uri = "collectionbd";
-        $_GET["id_collection"] = $match[1];
-    }
-    if ($request_uri) {
-        $params = explode('/', $request_uri);
-    }
-    else {
-        $params = array();
-    }
-
-    $controller = isset($params[0]) ? ucfirst(strtolower($params[0])) : 'Accueil';
-
-    //TODO ça devrait vraiment être dans .htaccess un truc pareil ...
-    if ($controller === "Forum") {
-        header("Location: " . BDO_URL_FORUM);
-        die();
-    } elseif ($controller === "Phone") {
-        header("Location: " . BDO_PROTOCOL . "://phone.bdovore.com/");
-        die();
-    }
-    // nb une URL du type http://bdovore.com/admin/ donne $params[1] == ''
-    // --> erreur 404 si on ne vérifie pas la longueur de $params[1]
-    $action = ( isset($params[1]) && strlen($params[1]) ) ? ucfirst(strtolower($params[1])) : 'Index';
-
-    Bdo_Cfg::setVar('controller', $controller);
-    Bdo_Cfg::setVar('action', $action);
-
-    return; //exit conf.inc.php (retourne dans index.php)
+    $params = array();
 }
 
-// dans le cas non-MVC
+$controller = isset($params[0]) ? ucfirst(strtolower($params[0])) : 'Accueil';
 
-// demarrage systematique de la session
-
-session_start();
-
-include_once (BDO_DIR . 'inc' . DS . 'db_mysql.php');
-include_once (BDO_DIR . 'inc' . DS . 'auth.inc.php');
-include_once (BDO_DIR . 'inc' . DS . 'user.inc.php');
-include_once (BDO_DIR . 'inc' . DS . 'query.inc.php');
-
-$a_postGetKey_number = array(
-        'alb_id',
-        'id_edition',
-        'id_genre',
-        'id_serie',
-        'id_tome',
-        'id_collection',
-        'id_auteur',
-        'propid',
-        'lev_id',
-        'id_del',
-        'cote',
-        'prix'
-);
-
-// Les paramètres restent dans $_GET / $_POST : ne jamais en faire des variables
-// globales, un visiteur pourrait sinon écraser $_SESSION ou une requête SQL.
-$_GET = legacyNormalizeInput($_GET, $a_postGetKey_number);
-$_POST = legacyNormalizeInput($_POST, $a_postGetKey_number);
-
-if (DEBUG) {
-    include_once (BDO_DIR . 'inc' . DS . 'debug.inc.php');
+//TODO ça devrait vraiment être dans .htaccess un truc pareil ...
+if ($controller === "Forum") {
+    header("Location: " . BDO_URL_FORUM);
+    die();
+} elseif ($controller === "Phone") {
+    header("Location: " . BDO_PROTOCOL . "://phone.bdovore.com/");
+    die();
 }
+// nb une URL du type http://bdovore.com/admin/ donne $params[1] == ''
+// --> erreur 404 si on ne vérifie pas la longueur de $params[1]
+$action = ( isset($params[1]) && strlen($params[1]) ) ? ucfirst(strtolower($params[1])) : 'Index';
 
-// declaration de la langue
-if (isset($_GET['lang']) and ($_GET['lang'] != $_SESSION['ID_LANG']) and in_array($_GET['lang'], array(
-        'fr',
-        'en'
-))) {
-    $_SESSION['ID_LANG'] = $_GET['lang'];
-}
-else if (! isset($_SESSION['ID_LANG']) or empty($_SESSION['ID_LANG'])) {
-    $_SESSION['ID_LANG'] = 'fr';
-}
-
-// include_once (BDO_DIR . "lang/lang_".$_SESSION['ID_LANG'].".inc.php");
-
-$DB = new DB_Sql();
-$DB->connect();
-$DB->query("SET NAMES 'utf8'");
-
-authentification();
+Bdo_Cfg::setVar('controller', $controller);
+Bdo_Cfg::setVar('action', $action);

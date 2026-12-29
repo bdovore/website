@@ -102,6 +102,27 @@ class SerieBD extends Bdo_Controller {
         $this->view->render();
     }
 
+    /*
+     * Ancienne URL /serie.php?id_serie=X (issue #51) : redirection 301 vers l'URL
+     * canonique serie-bd-id-slug, comme le faisait accesByExtension/serie.php.
+     */
+    public function Legacy () {
+        $ID_SERIE = getValInteger('id_serie', 0);
+        $titre = '';
+        if ($ID_SERIE > 0) {
+            $resultat = Db_query('SELECT NOM FROM bd_serie WHERE ID_SERIE = ' . $ID_SERIE);
+            $row = Db_fetch_object($resultat);
+            if ($row) {
+                $titre = $row->NOM;
+            }
+        }
+        if ($titre === '') {
+            http_response_code(404);
+            die('S&eacute;rie introuvable.');
+        }
+        header('Location: ' . BDO_URL . 'serie-bd-' . $ID_SERIE . '-' . clean_url($titre), true, 301);
+    }
+
 }
 
 ?>
