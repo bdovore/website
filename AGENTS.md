@@ -59,7 +59,7 @@ The `ajax.phtml` layout echoes `$view->BODY`, so JSON actions typically need a m
 
 Models commonly use `set_dataPaste()`, `load()`, `update()`, and custom query methods. Follow the existing model's casing and field naming, even when database fields are uppercase in some places and lowercase in others.
 
-Input helpers such as `getVal()`, `getValInteger()`, `postVal()`, and `postValInteger()` are used throughout controllers. Prefer those local helpers when editing nearby code.
+Input helpers live in `Bdo_Input` (`Bdo_Input::get()`, `Bdo_Input::getInteger()`, `Bdo_Input::post()`, `Bdo_Input::postInteger()`, `Bdo_Input::request()`, `Bdo_Input::requestInteger()`). Prefer `Bdo_Input::*` over the deprecated global aliases (`getVal*`, `postVal*`, `requestVal*`) in `inc/util.inc.php`.
 
 Authentication and access checks are typically done with `User::minAccesslevel(...)` or session data in `$_SESSION['userConnect']`. Match the controller's existing access-control pattern.
 

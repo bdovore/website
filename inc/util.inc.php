@@ -9,8 +9,10 @@ function __autoload_classes ($class_name)
     //$a_className = explode('_', $class_name);
     //$classFile = implode(DS, $a_className);
     // "__Bdo_Name_" --> "Bdo/Name"
-    $classFile = str_replace( '_', DS, trim($class_name, '_') );
-    $file = BDO_DIR . 'library' . DS . $classFile . '.php';
+    $ds = defined('DS') ? DS : DIRECTORY_SEPARATOR;
+    $bdoDir = defined('BDO_DIR') ? BDO_DIR : dirname(__DIR__) . $ds;
+    $classFile = str_replace( '_', $ds, trim($class_name, '_') );
+    $file = $bdoDir . 'library' . $ds . $classFile . '.php';
 
     if (is_file($file)) {
         require_once $file;
@@ -22,6 +24,8 @@ function __autoload_classes ($class_name)
 
 // __autoload est 'deprecated', il est recommandé d'utiliser spl_autoload_register() à la place
 spl_autoload_register('__autoload_classes');
+
+require_once dirname(__DIR__) . '/library/Bdo/Input.php';
 
 function htmlPrepaTexte($val)
 {

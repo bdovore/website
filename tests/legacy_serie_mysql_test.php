@@ -18,8 +18,6 @@ class Bdo_Controller {
     public function render() {}
 }
 $root = dirname(__DIR__);
-define('BDO_DIR', $root . '/');
-define('DS', DIRECTORY_SEPARATOR);
 require_once $root . '/inc/util.inc.php';
 require_once $root . '/inc/mysql.inc.php';
 require_once $root . '/mvc/models/Serie.php';

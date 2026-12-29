@@ -1038,7 +1038,7 @@ class Admin extends Bdo_Controller {
 
 
                 // Verifie la présence d'une image à télécharger
-                if (is_file($_FILES["txtFileLoc"]["tmp_name"]) | (preg_match('/^(http:\/\/)?([\w\-\.]+)\:?([0-9]*)\/(.*)$/', postval('txtFileURL'), $url_ary))) {
+                if (is_file($_FILES["txtFileLoc"]["tmp_name"]) | (preg_match('/^(http:\/\/)?([\w\-\.]+)\:?([0-9]*)\/(.*)$/', Bdo_Input::post('txtFileURL'), $url_ary))) {
                     if (is_file($_FILES["txtFileLoc"]["tmp_name"])) { // un fichier à uploader
                         $img_couv = imgCouvFromForm($lid_tome, $lid_edition);
                     } else if (preg_match('/^(https?:\/\/)?([\w\-\.]+)\:?([0-9]*)\/(.*)$/', $_POST['txtFileURL'], $url_ary)) { // un fichier à télécharger
