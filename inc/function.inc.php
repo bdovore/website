@@ -27,18 +27,6 @@ function decodeUserId ($id)
     return ($id - 951) / 1209;
 }
 
-// Les graphiques sans paramètre affichent la collection de la session.
-function legacyGraphUserId ()
-{
-    $user = getVal('user', null);
-    if ($user === null) return $_SESSION['userConnect']->user_id ?? null;
-
-    $id = decodeUserId(legacyPositiveId($user));
-    return legacyPositiveId($id);
-}
-
-
-
 /**
  * Fonction controle de password
  *
@@ -99,87 +87,6 @@ function GetOption1Value ($myarray, $val)
 }
 
 /**
- * Fonction de génération de la barre de login
- *
- * @param
- *            type          description
- *            $authentification Boolean Vérifie si l'user est identifié
- *            $username                 string          Nom de l'utilisateur
- *
- *
- */
-function GetIdentificationBar ()
-{
-    if (minAccessLevel(2, false)) {
-        /*
-         * $loginForm = ' <form name="loginForm" method="get" action="' .
-         * BDO_URL .'/membres/logout.php"> Salut <strong><a href="' . BDO_URL .
-         * 'membres/profil.php">'. $_SESSION["UserName"] .'</a></strong> ! <br
-         * /> <div align="center"><input name="LoginDisConnect" type="submit"
-         * id="LoginDisConnect" value="Se déconnecter" /></div> </form>';
-         */
-
-        $loginForm = '
-        <div align="center" style="position: relative; z-index: 10;">
-   <div class="fond"></div>
-        <form name="loginForm" method="get" action="' . BDO_URL . '/membres/logout.php">
-        Salut <strong><a href="' . BDO_URL . 'membres/profil.php">' . $_SESSION["UserName"] . '</a></strong> !
-        <input name="LoginDisConnect" type="submit" id="LoginDisConnect" value="Se déconnecter" />
-        </form>
-        <a href="' . BDO_URL . 'membres/profil.php"><font style="font-size:10">Mon compte</font></a>
-        </div>
-
-    <ul id="menuperso1" class="menu">
-        <li><a href="' . BDO_URL . 'membres/actualites.php" title="Mon actu à moi !">Mon actu</a></li>
-        <li><a href="' . BDO_URL . 'membres/userbrowser.php" title="Ma super collec !">Ma collection</a></li>
-        <li><a href="' . BDO_URL . 'membres/albmanquant.php" title="Y m\'en manque !">Mes albums manquants</a></li>
-</ul>
-    <ul id="menuperso2" class="menu">
-<li><a href="' . BDO_URL . 'membres/userhome.php" title="Le tableau de commande de votre espace privé">Garde-manger</a></li>
-<li><a href="' . BDO_URL . 'membres/usersearch.php?rb_mode=1"  title="Vos albums">Mes étagères</a></li>
-</ul>
-    <ul id="menuperso2" class="menu">
-<li><a href="' . BDO_URL . 'membres/userstat.php"  title="Grand sportif devant l\'éternel, le collectionneur mérite bien d\'avoir ses stats !">Mes stats</a></li>
-<li><a href="' . BDO_URL . 'guest" title="La présentation publique de votre collec">Ma belle collec</a></li>
-<li><a href="' . BDO_URL . 'membres/addition.php" title="L\'addition SVP ! Gloups...">L\'addition</a></li>
-    </ul>
-    ';
-
-        return $loginForm;
-
-        /*
-         * return "Salut " . $_SESSION["UserName"] . " ! (Vous n'êtes pas " .
-         * $_SESSION["UserName"] . " ? Cliquer <a href=\"" . BDO_URL .
-         * "membres/logout.php\">ici</a> pour vous déconnecter)";
-         */
-    }
-    else {
-        $loginForm = '
-                <div align="center" style="position: relative; z-index: 10;">
-   <div class="fond"></div>
-<form name="loginForm" method="post" action="' . BDO_URL . '/membres/login.php?log=1">
-<table border="0" align="center" cellspacing="0" cellpadding="0">
-<tr><td align="right">Pseudo : </td><td><input name="txtlogin" type="text" id="txtlogin" size=12 /><tr><td>
-<tr><td align="right">Mot de passe : </td><td><input name="txtmot2pass" type="password" id="txtmot2pass" size=12 /><tr><td>
-<tr><td colspan="2"><label for="chkvisit">Se souvenir de moi    <input name="chkvisit" type="checkbox" id="chkvisit" value="1" /></label><tr><td>
-<tr><td colspan="2" align="center"><input name="LoginConnecter" type="submit" id="LoginConnecter" value="Se connecter" /><tr><td>
-<tr><td colspan="2" align="center"><a href="' . BDO_URL . 'membres/inscription.php"><font color="#990000" style="font-size:10px">Vous n\'êtes pas inscrit ?</font></a><tr><td>
-</table>
-        </form></div>';
-
-        return $loginForm;
-
-        /*
-         * return "Cliquez <a href=\"" . BDO_URL . "membres/login.php\">ici</a>
-         * pour vous identifier - Vous n'êtes pas inscrit ? Cliquer <a href=\""
-         * . BDO_URL . "membres/inscription.php\">ici</a> pour vous inscrire ";
-         */
-        // <a href="' . BDO_URL . 'membres/forgotpass.php"><font color="#990000"
-        // style="font-size:11">Mot de passe oublié ?</font></a>
-    }
-}
-
-/**
  * Fonction de génération d'éléments de type meta
  *
  * @param
@@ -230,32 +137,6 @@ function check_image_type (&$type, &$error)
             break;
     }
     return false;
-}
-
-/**
- * Fonction de vérification et de préparation de chaines de texte à l'insertion
- * en bd
- *
- * @param
- *            type          description
- *            $text                     string chaine à transférer
- *            $type                     string type de la variable (text,
- *
- *
- */
-function sqlise ($text, $type)
-{
-
-    switch ($type) {
-        case 'text':
-            return ($text == '') ? 'NULL' : "'" . Db_Escape_String($text) . "'";
-        case 'text_simple':
-            return ($text == '') ? 'NULL' : "'" . Db_Escape_String($text) . "'";
-        case 'int':
-            return ($text == '') ? 0 : Db_Escape_String($text);
-        case 'int_null':
-            return ($text == '') ? 'NULL' : Db_Escape_String($text);
-    }
 }
 
 /**
@@ -759,38 +640,6 @@ function imgAutFromForm($lid_auteur) {
         unlink($tmp_filename);
         return $newfilename;
     }
-
-/**
- * Fonction générant le menu admin
- *
- * @param
- *            type          description
- *
- *
- */
-function admin_menu ()
-{
-    global $DB;
-    // Selections des éléments affichés dans le menu
-    $a_csv = file(BDO_DIR . "cache/menu_admin.csv");
-    $result = '<div id="cadre_menu_admin" class="right">';
-
-    foreach ($a_csv as $l_csv) {
-        $a_lineMenu = explode(';', $l_csv);
-        if ($a_lineMenu["2"] >= $_SESSION["UserLevel"]) {
-            if ($a_lineMenu["0"] == '<--space-->') {
-                $result .= '<hr class="hr_menu_admin" />';
-            }
-            else {
-                $result .= '<a href="' . BDO_URL . $a_lineMenu["1"] . '">' . $a_lineMenu["0"] . '</a><br />';
-            }
-        }
-    }
-
-    return $result;
-}
-
-
 
 /**
  * Fonction retournant les dimensions d'une image

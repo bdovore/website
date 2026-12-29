@@ -332,57 +332,6 @@ function legacyNormalizeInput ($a_input, $a_numericKeys)
     return $a_input;
 }
 
-function stripSlUtf8 ($data)
-{
-    return $data;
-}
-
-/**
- * Add slashes before "'" and "\" characters so a value containing them can
- * be used in a sql comparison.
- *
- * @uses str_replace()
- * @param
- *            string the string to slash
- * @param
- *            boolean whether the string will be used in a 'LIKE' clause
- *            (it then requires two more escaped sequences) or not
- * @param
- *            boolean whether to treat cr/lfs as escape-worthy entities
- *            (converts \n to \\n, \r to \\r)
- *
- * @param
- *            boolean whether this function is used as part of the
- *            "Create PHP code" dialog
- *
- * @return string the slashed string
- *
- * @access public
- */
-function PMA_sqlAddslashes ($a_string = '', $is_like = false, $crlf = false, $php_code = false)
-{
-    if ($is_like) {
-        $a_string = str_replace('\\', '\\\\\\\\', $a_string);
-    }
-    else {
-        $a_string = str_replace('\\', '\\\\', $a_string);
-    }
-
-    if ($crlf) {
-        $a_string = str_replace("\n", '\n', $a_string);
-        $a_string = str_replace("\r", '\r', $a_string);
-        $a_string = str_replace("\t", '\t', $a_string);
-    }
-
-    if ($php_code) {
-        $a_string = str_replace('\'', '\\\'', $a_string);
-    }
-    else {
-        $a_string = str_replace('\'', '\'\'', $a_string);
-    }
-
-    return $a_string;
-} // end of the 'PMA_sqlAddslashes()' function
 function issetNotEmpty ($var)
 {
     if (isset($var) and ! empty($var)) {
@@ -896,24 +845,4 @@ function validateDate($date)
 {
     $d = DateTime::createFromFormat('Y-m-d', $date);
     return $d && $d->format('Y-m-d') === $date;
-}
-
-function is_utf8 ($string)
-{
-    if (is_string($string)) {
-        return preg_match(
-                '%(?:
-[\\xC2-\\xDF][\\x80-\\xBF] # non-overlong 2-byte
-|\\xE0[\\xA0-\\xBF][\\x80-\\xBF] # excluding overlongs
-|[\\xE1-\\xEC\\xEE\\xEF][\\x80-\\xBF]{2} # straight 3-byte
-|\\xED[\\x80-\\x9F][\\x80-\\xBF] # excluding surrogates
-|\\xF0[\\x90-\\xBF][\\x80-\\xBF]{2} # planes 1-3
-|[\\xF1-\\xF3][\\x80-\\xBF]{3} # planes 4-15
-|\\xF4[\\x80-\\x8F][\\x80-\\xBF]{2} # plane 16
-)+%xs', $string);
-    }
-    else {
-        echo "erreur sur detection utf8 : [" . $string . "]";
-    }
-    return false;
 }
