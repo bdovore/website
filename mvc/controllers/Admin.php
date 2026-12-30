@@ -436,24 +436,7 @@ protected function adminGenreService() {
             }
 // AFFICHE UN FORMULAIRE VIDE
             elseif ($act == "new") {
-                // determine si une référence d'album a été passée
-                $data = $service->getNewEditionData(Bdo_Input::get("alb_id", ""), Bdo_Input::getInteger("alb_id"));
-                $alb_id = $data['alb_id'];
-                $alb_titre = $data['alb_titre'];
-                $sansIsbnEan = $data['sans_isbn_ean'];
-                $url_image = BDO_URL_COUV . "default.png";
-                // Creation d'un nouveau Template
-                $this->view->set_var(array(
-                    "URLIMAGE" => $url_image,
-                    "NBUSERS" => "0",
-                    "IDTOME" => $alb_id,
-                    "TITRE" => $alb_titre,
-                    "CHKFLAG_SANS_ISBN_EAN" => ($sansIsbnEan ? 'checked' : ''),
-                    "CHKFLAG_EAN_ISBN_IDENTIQUE" => "",
-                    "URLDELETE" => "javascript:alert('D&eactue;sactiv&eacute;');",
-                    "ACTIONNAME" => "Enregistrer",
-                    "URLACTION" => BDO_URL . "admin/editedition?act=append"
-                ));
+                $this->view->set_var($service->getNewEditionViewData(Bdo_Input::get("alb_id", ""), Bdo_Input::getInteger("alb_id")));
                 // assigne la barre de login
                 $this->view->render();
             }
@@ -496,133 +479,11 @@ protected function adminGenreService() {
 
 // AFFICHER UNE EDITION
             elseif ($act == "") {
-
-                // récupérer le nombres dutilisateurs avec cette edition dans leur collection
-                $this->Edition = $service->loadEditionForView($edition_id);
-                $id_edition = $this->Edition->ID_EDITION ?? -1;
-                if ($id_edition == -1) {
-                    // on sort : impossible de charger l'édition
-                    $this->view->set_var(array(
-                        "IDTOME" => 0,
-                        "IDEDITION" => $edition_id,
-                        "TITRE" => "",
-                        "IDEDIT" => 0,
-                        "EDITEUR" => "",
-                        "IDCOLLEC" => 0,
-                        "COLLECTION" => "",
-                        "DTPAR" => "",
-                        "CHKFLAG_DTE_PARUTION" => "",
-                        "CHKFLAG_SANS_ISBN_EAN" => "",
-                        "CHKFLAG_EAN_ISBN_IDENTIQUE" => "",
-                        "COMMENT" => "",
-                        "ISTT" => "",
-                        "FLGDEF" => "",
-                        "EAN" => "",
-                        "URLEAN" => "",
-                        "ISBN" => "",
-                        "URLISBN" => "",
-                        "URLIMAGE" => "",
-                        "DIMIMAGE" => "",
-                        "NBUSERS" => 0,
-                        "VIEWUSEREDITION" => "<a href='" . BDO_URL . "admin/viewuseredition?id_edition=" . $edition_id . "'>(voir les utilisateurs)</a>",
-                        "ACTIONAUTORIZE" => "",
-                        "CONTACTUSER" => "",
-                        "URLDELETE" => BDO_URL . "admin/editedition?act=delete&edition_id=" . $edition_id,
-                        "URLFUSION" => "",
-                        "URLFUSIONEDITION" => BDO_URL . "admin/mergeeditions?source_id=" . $edition_id,
-                        "URLEDITEDIT" => "",
-                        "URLEDITCOLL" => "",
-                        "ACTIONNAME" => "Valider les Modifications",
-                        "URLACTION" => BDO_URL . "admin/editedition?act=update",
-                        "EXPLICIT_CHECKED" => ""
-                    ));
+                $data = $service->getEditionViewData($edition_id, adminCsrfField());
+                $this->view->set_var($data['vars']);
+                if ($data['ghost']) {
                     $this->view->addAlertPage("Edition fantôme : vous pouvez la <a href='".BDO_URL . "admin/editedition?act=delete&edition_id=" . $edition_id."'>supprimer</a>");
-                } else {
-                     $nbusers = intval($this->Edition->NBR_USER_ID ?? 0);
-
-                    // Récupère l'adresse mail de l'utilisateur
-
-                    $mail_adress = $this->Edition->EMAIL ?? Null;
-                    $mailsubject = "Votre proposition de nouvelle &eacute;dition pour l'album : " . $this->Edition->TITRE_TOME ?? "";
-                    $pseudo = $this->Edition->USERNAME ?? "";
-
-
-
-
-                    // Determine l'URL image
-                    $img = $this->Edition->IMG_COUV ?? Null;
-                    if (is_null($img) | ($img == "")) {
-                        $url_image = BDO_URL_COUV . "default.png";
-                        $dim_image = "";
-                    } else {
-                        if (substr($this->Edition->IMG_COUV, 0, 3) == "tmp") { // image temporaire dans le repertoire upload
-                            $url_image = BDO_URL_IMAGE . "tmp/" . $this->Edition->IMG_COUV;
-                            $dim_image = imgdim(BDO_DIR_UPLOAD . $this->Edition->IMG_COUV);
-                        } else {
-                            $url_image = BDO_URL_COUV . $this->Edition->IMG_COUV;
-                            $dim_image = imgdim(BDO_DIR_COUV . $this->Edition->IMG_COUV);
-                        }
-                    }
-
-                    // détermine s'il est possible d'effacer cet album
-                    if (($this->Edition->ID_EDITION == $this->Edition->ID_EDITION_DEFAULT) | ($nbusers > 0)) {
-                        $url_delete = "javascript:alert('Impossible d\'effacer cette &eacute;dition');";
-                    } else {
-                        $url_delete = BDO_URL . "admin/editedition?act=delete&edition_id=" . $edition_id;
-                    }
-                    // Activation de l'edition
-                    if ($this->Edition->PROP_STATUS == 0) {
-                        $actionautorise = "<form method=\"post\" action=\"" . BDO_URL . "admin/editedition?act=autorize\" class=\"admin-activation-form\">"
-                                . adminCsrfField()
-                                . "<input type=\"hidden\" name=\"edition_id\" value=\"" . $edition_id . "\">"
-                                . "<button type=\"submit\" class=\"admin-button admin-button-primary\"><span class=\"fa fa-check\" aria-hidden=\"true\"></span> Activer cette &eacute;dition</button></form>";
-                        $contactuser = "propos&eacute;e par <a href=\"mailto:" . echapper($mail_adress) . "?subject=" . echapper($mailsubject) . "\" style=\"font-weight: bold;\">" . echapper($pseudo) . "</a> (" . echapper($mail_adress) . ")<br />";
-                    } else {
-                        $actionautorise = "";
-                        $contactuser = "";
-
-                    }
-
-                    $this->view->set_var(array(
-                        "IDTOME" => $this->Edition->ID_TOME,
-                        "IDEDITION" => $edition_id,
-                        "TITRE" => stripslashes($this->Edition->TITRE_TOME),
-                        "IDEDIT" => $this->Edition->ID_EDITEUR,
-                        "EDITEUR" => $this->Edition->NOM_EDITEUR,
-                        "IDCOLLEC" => $this->Edition->ID_COLLECTION,
-                        "COLLECTION" => $this->Edition->NOM_COLLECTION,
-                        "DTPAR" => $this->Edition->DATE_PARUTION_EDITION,
-                        "CHKFLAG_DTE_PARUTION" => (($this->Edition->FLAG_DTE_PARUTION == 1) ? 'CHECKED' : ''),
-                        "CHKFLAG_SANS_ISBN_EAN" => (($this->Edition->FLAG_SANS_ISBN_EAN == 1) ? 'CHECKED' : ''),
-                        "CHKFLAG_EAN_ISBN_IDENTIQUE" => (($this->Edition->FLAG_EAN_ISBN_IDENTIQUE == 1) ? 'CHECKED' : ''),
-                        "COMMENT" => stripslashes($this->Edition->COMMENT_EDITION),
-                        "ISTT" => isset($this->Edition->FLG_TT) ? "" : (($this->Edition->FLG_TT == 'O') ? 'checked' : ''),
-                        "FLGDEF" => (($this->Edition->ID_EDITION == $this->Edition->ID_EDITION_DEFAULT ? 'O' : '')),
-                        "EAN" => $this->Edition->EAN_EDITION,
-                        "URLEAN" => "http://www.bdnet.com/" . $this->Edition->EAN_EDITION . "/alb.htm",
-                        "ISBN" => $this->Edition->ISBN_EDITION,
-                        "URLISBN" => BDO_PROTOCOL . "://www.amazon.fr/exec/obidos/ASIN/" . $this->Edition->ISBN_EDITION,
-                        "URLIMAGE" => $url_image,
-                        "DIMIMAGE" => $dim_image,
-                        "NBUSERS" => $nbusers,
-                        "VIEWUSEREDITION" => "<a href='" . BDO_URL . "admin/viewuseredition?id_edition=" . $edition_id . "'>(voir les utilisateurs)</a>",
-                        "ACTIONAUTORIZE" => $actionautorise,
-                        "CONTACTUSER" => $contactuser,
-                        "URLDELETE" => $url_delete,
-                        "URLFUSION" => BDO_URL . "admin/mergealbums?source_id=" . $this->Edition->ID_TOME,
-                        "URLFUSIONEDITION" => BDO_URL . "admin/mergeeditions?source_id=" . $edition_id,
-                        "URLEDITEDIT" => BDO_URL . "admin/editediteur?editeur_id=" . $this->Edition->ID_EDITEUR,
-                        "URLEDITCOLL" => BDO_URL . "admin/editcollection?collec_id=" . $this->Edition->ID_COLLECTION,
-                        "ACTIONNAME" => "Valider les Modifications",
-                        "URLACTION" => BDO_URL . "admin/editedition?act=update",
-                        "EXPLICIT_CHECKED" => $this->Edition->FLG_EXPLICIT ? "checked" : ""
-                    ));
-                    if ($this->Edition->DATE_PARUTION_EDITION == "0000-00-00") {
-                        $this->view->set_var("PARUTION_0", "to_be_corrected");
-                    }
-
                 }
-               
                 $this->view->render();
             }
         } else {
@@ -638,23 +499,6 @@ protected function adminGenreService() {
         $this->view->set_var(array("PAGETITLE" => "Admin : Album"));
         if (User::minAccesslevel(1)) {
             $service = $this->adminEditionService();
-            // Tableau pour les choix d'options du status des series
-            $opt_status[0][0] = 0;
-            $opt_status[0][1] = 'Finie';
-            $opt_status[1][0] = 1;
-            $opt_status[1][1] = 'En cours';
-            $opt_status[2][0] = 2;
-            $opt_status[2][1] = 'One Shot';
-            $opt_status[3][0] = 3;
-            $opt_status[3][1] = 'Interrompue/Abandonn&eacute;e';
-
-// Tableau pour les choix d'options
-            $opt_type[0][0] = 0;
-            $opt_type[0][1] = 'Album';
-            $opt_type[1][0] = 1;
-            $opt_type[1][1] = 'Coffret';
-
-
             $act = Bdo_Input::post("act", Bdo_Input::get("act"));
             $conf = Bdo_Input::post("conf", Bdo_Input::get("conf"));
             $idtome = Bdo_Input::getInteger("idtome");
@@ -719,140 +563,14 @@ protected function adminGenreService() {
                 }
             } elseif ($act == "new") {
                 // AFFICHE UN FORMULAIRE VIDE
-                $url_image = BDO_URL_COUV . "default.png";
-                $champ_form_style = 'champ_form_desactive';
-
-
-
-                $this->view->set_var(array(
-                    "CHAMPFORMSTYLE" => $champ_form_style,
-                    "URLIMAGE" => $url_image,
-                    "OPTTYPE" => GetOptionValue($opt_type, 0),
-                    "NBUSERS" => "0",
-                    "NBUSERS2" => "0",
-                    "URLSERIE" => "javascript:alert('D&eacute;sactiv&eacute;');",
-                    "URLDELETE" => "javascript:alert('D&eacute;sactiv&eacute;');",
-                    "URLFUSION" => "javascript:alert('D&eacute;sactiv&eacute;');",
-                    "ACTIONNAME" => "Enregistrer",
-                    "URLEDITSERIE" => "javascript:alert('Veuillez d\'abord enregistrer vos modifications');",
-                    "URLEDITGENRE" => "javascript:alert('Veuillez d\'abord enregistrer vos modifications');",
-                    "URLEDITSCEN" => "javascript:alert('Veuillez d\'abord enregistrer vos modifications');",
-                    "URLEDITDESS" => "javascript:alert('Veuillez d\'abord enregistrer vos modifications');",
-                    "URLEDITDESSALT" => "javascript:alert('Veuillez d\'abord enregistrer vos modifications');",
-                    "URLEDITCOLOR" => "javascript:alert('Veuillez d\'abord enregistrer vos modifications');",
-                    "URLEDITCOLORALT" => "javascript:alert('Veuillez d\'abord enregistrer vos modifications');",
-                    "URLEDITEDIT" => "javascript:alert('Veuillez d\'abord enregistrer vos modifications');",
-                    "URLEDITCOLL" => "javascript:alert('Veuillez d\'abord enregistrer vos modifications');",
-                    "URLEDITCOLLALT" => "javascript:alert('Veuillez d\'abord enregistrer vos modifications');",
-                    "URLACTION" => BDO_URL . "admin/editalbum?act=append",
-                    
-                    "IDTOME" => "",
-                    "TITRE" => "",
-                    "IDSERIE" => "",
-                    "SERIE" => "",
-                    "TRI" => "",
-                    "IDGENRE" => "",
-                    "GENRE" => "",
-                    "NBTOME" => "",
-                    "HISTOIRE_SERIE" => "",
-                    "TOME" => "",
-                    "PRIX_VENTE" => "",
-                    "IDSCEN" => "",
-                    "SCENARISTE" => "",
-                    "IDSCENALT" => "",
-                    "SCENARISTEALT" => "",
-                    "IDDESS" => "",
-                    "DESSINATEUR" => "",
-                    "IDDESSALT" => "",
-                    "DESSINATEURALT" => "",
-                   
-                     "IDCOLOR" => "",
-                    "COLORISTE" => "",
-                    "IDCOLORALT" => "",
-                    "COLORISTEALT" => "",
-                    "IDEDIT" => "",
-                    "EDITEUR" => "",
-                   "ISINT" => "",
-                    "HISTOIRE" => "",
-                    "DIMIMAGE" => "",
-                    "EXPLICIT_CHECKED" => "",
-                    "COLLECTION" => "",
-                    "IDCOLLEC" => NULL,
-                    "CHKFLAG_DTE_PARUTION" => NULL,
-                    "CHKFLAG_SANS_ISBN_EAN" => NULL,
-                    "CHKFLAG_EAN_ISBN_IDENTIQUE" => NULL,
-                    "ISTT" => "",
-                    "EAN" => "",
-                    "ISBN" => "",
-                    "COMMENT" => "",
-                    "OPTSTATUS" => GetOptionValue($opt_status, 0),
-                   
-                    
-                ));
+                $this->view->set_var($service->getNewAlbumViewData());
                 $this->view->render();
             }
 
 
 // AFFICHE UN FORMULAIRE prérempli
             elseif ($act == "newfserie") {
-                $url_image = BDO_URL . "images/couv/default.png";
-                $champ_form_style = 'champ_form_desactive';
-                $champ_form_style_newfserie = 'champ_form_desactive_newfserie';
-                // Creation d'un nouveau Template
-
-
-                $id_serie = Bdo_Input::getInteger("id_serie");
-                $data = $service->getNewAlbumFromSerieData($id_serie);
-                $this->Tome = $data['tome'];
-                $explicit = $data['explicit'];
-
-                $this->view->set_var(array(
-                    "CHAMPFORMSTYLE" => $champ_form_style,
-                    "CHAMPFORMSTYLE_NEWFSERIE" => $champ_form_style_newfserie,
-                    "URLIMAGE" => $url_image,
-                    "OPTTYPE" => GetOptionValue($opt_type, 0),
-                    "NBUSERS" => "0",
-                    "NBUSERS2" => "0",
-                    "TOME" => $this->Tome->NUM_TOME + 1,
-                    "IDSERIE" => $id_serie,
-                    "SERIE" => $this->Tome->NOM_SERIE,
-                    "IDSCEN" => $this->Tome->ID_SCENAR,
-                    "SCENARISTE" => $this->Tome->scpseudo,
-                    "IDSCENALT" => $this->Tome->ID_SCENAR_ALT,
-                    "SCENARISTEALT" => ($this->Tome->ID_SCENAR_ALT == 0 ) ? "" : $this->Tome->scapseudo,
-                    "IDDESS" => $this->Tome->ID_DESSIN,
-                    "DESSINATEUR" => $this->Tome->depseudo,
-                    "IDDESSALT" => $this->Tome->ID_DESSIN_ALT,
-                    "DESSINATEURALT" => ($this->Tome->ID_DESSIN_ALT == 0 ) ? "" : $this->Tome->deapseudo,
-                    "IDCOLOR" => $this->Tome->ID_COLOR,
-                    "COLORISTE" => $this->Tome->copseudo,
-                    "IDCOLORALT" => $this->Tome->ID_COLOR_ALT,
-                    "COLORISTEALT" => ($this->Tome->ID_COLOR_ALT == 0 ) ? "" : $this->Tome->coapseudo,
-                    "IDEDIT" => $this->Tome->ID_EDITEUR,
-                    "EDITEUR" => $this->Tome->NOM_EDITEUR,
-                    "IDCOLLEC" => $this->Tome->ID_COLLECTION,
-                    "COLLECTION" => $this->Tome->NOM_COLLECTION,
-                    "URLSERIE" => "javascript:alert('D&eacute;sactiv&eacute;');",
-                    "URLDELETE" => "javascript:alert('D&eacute;sactiv&eacute;');",
-                    "URLFUSION" => "javascript:alert('D&eacute;sactiv&eacute;');",
-                    "ACTIONNAME" => "Enregistrer",
-                    "URLEDITSERIE" => BDO_URL . "admin/editserie?serie_id=" . $this->Tome->ID_SERIE,
-                    "URLEDITGENRE" => BDO_URL . "admin/editgenre?genre_id=" . $this->Tome->ID_GENRE,
-                    "URLEDITSCEN" => BDO_URL . "admin/editauteur?auteur_id=" . $this->Tome->ID_SCENAR,
-                    "URLEDITDESS" => BDO_URL . "admin/editauteur?auteur_id=" . $this->Tome->ID_DESSIN,
-                    "URLEDITCOLOR" => BDO_URL . "admin/editauteur?auteur_id=" . $this->Tome->ID_COLOR,
-                    "URLEDITSCENALT" => BDO_URL . "admin/editauteur?auteur_id=" . $this->Tome->ID_SCENAR_ALT,
-                    "URLEDITDESSALT" => BDO_URL . "admin/editauteur?auteur_id=" . $this->Tome->ID_DESSIN_ALT,
-                    "URLEDITCOLORALT" => BDO_URL . "admin/editauteur?auteur_id=" . $this->Tome->ID_COLOR_ALT,
-                    "URLEDITEDIT" => BDO_URL . "admin/editediteur?editeur_id=" . $this->Tome->ID_EDITEUR,
-                    "URLEDITCOLL" => BDO_URL . "admin/editcollection?collec_id=" . $this->Tome->ID_COLLECTION,
-                    "URLEDITCOLLALT" => "javascript:alert('Veuillez d\'abord enregistrer vos modifications');",
-                    "URLACTION" => BDO_URL . "admin/editalbum?act=append",
-                    "EXPLICIT_CHECKED" => $explicit,
-                    "CHKFLAG_SANS_ISBN_EAN" => ($data['sans_isbn_ean'] ? 'checked' : ''),
-                    "CHKFLAG_EAN_ISBN_IDENTIQUE" => ""
-                ));
-
+                $this->view->set_var($service->getNewAlbumFromSerieViewData(Bdo_Input::getInteger("id_serie")));
                 $this->view->render();
             }
 
@@ -910,96 +628,13 @@ protected function adminGenreService() {
 // AFFICHER UN ALBUM
             elseif ($act == "") {
                 $alb_id = Bdo_Input::getInteger("alb_id");
-                $this->Tome = $service->loadAlbumForView($alb_id);
-                // récupère le nombre d'utilisateurs
-                if (!isset($this->Tome->ID_TOME)) {
+                $data = $service->getAlbumViewData($alb_id);
+                if (!$data['found']) {
                     echo GetMetaTag(2, "L'album n'existe pas", (BDO_URL . "admin"));
                 } else {
-                    
-               
-                    $nb_users = $this->Tome->NBR_USER_ID_TOME;
-
-
-                    $nb_comments = $this->Tome->NB_NOTE_TOME;
-
-                    $id_edition_default = $this->Tome->ID_EDITION;
-
-                    $champ_form_style = 'champ_form_desactive';
-
-                    // détermine s'il est possible d'effacer cet album
-                    if (($nb_users == 0) & ($nb_comments == 0)) {
-                        $url_delete = BDO_URL . "admin/editalbum?act=delete&idtome=" . $this->Tome->ID_TOME;
-                    } else {
-                        $url_delete = "javascript:alert('Impossible');";
-                    }
-
-                    $this->view->set_var(array(
-                        "CHAMPFORMSTYLE" => $champ_form_style,
-                        "IDTOME" => $this->Tome->ID_TOME,
-                        "TITRE" => $this->Tome->TITRE_TOME,
-                        "IDSERIE" => $this->Tome->ID_SERIE,
-                        "SERIE" => $this->Tome->NOM_SERIE,
-                        "TRI" => $this->Tome->TRI,
-                        "IDGENRE" => $this->Tome->ID_GENRE,
-                        "GENRE" => $this->Tome->NOM_GENRE,
-                        "OPTSTATUS" => GetOptionValue($opt_status, $this->Tome->FLG_FINI),
-                        "NBTOME" => $this->Tome->NB_TOME,
-                        "HISTOIRE_SERIE" => $this->Tome->HISTOIRE_SERIE,
-                        "TOME" => $this->Tome->NUM_TOME,
-                        "PRIX_VENTE" => $this->Tome->PRIX_BDNET,
-                        "IDSCEN" => $this->Tome->ID_SCENAR,
-                        "SCENARISTE" => $this->Tome->scpseudo,
-                        "IDSCENALT" => $this->Tome->ID_SCENAR_ALT,
-                        "SCENARISTEALT" => ($this->Tome->ID_SCENAR_ALT == 0 ) ? "" : $this->Tome->scapseudo,
-                        "IDDESS" => $this->Tome->ID_DESSIN,
-                        "DESSINATEUR" => $this->Tome->depseudo,
-                        "IDDESSALT" => $this->Tome->ID_DESSIN_ALT,
-                        "DESSINATEURALT" => ($this->Tome->ID_DESSIN_ALT == 0 ) ? "" : $this->Tome->deapseudo,
-                        "IDCOLOR" => $this->Tome->ID_COLOR,
-                        "COLORISTE" => $this->Tome->copseudo,
-                        "IDCOLORALT" => $this->Tome->ID_COLOR_ALT,
-                        "COLORISTEALT" => ($this->Tome->ID_COLOR_ALT == 0 ) ? "" : $this->Tome->coapseudo,
-                        "IDEDIT" => $this->Tome->ID_EDITEUR,
-                        "EDITEUR" => $this->Tome->NOM_EDITEUR,
-                        "IDCOLLEC" => $this->Tome->ID_COLLECTION,
-                        "COLLECTION" => $this->Tome->NOM_COLLECTION,
-                        "HISTOIRE" => $this->Tome->HISTOIRE_TOME,
-                        "ID_EDITION" => $this->Tome->ID_EDITION,
-                        "ISINT" => (($this->Tome->FLG_INT_TOME == 'O') ? 'checked' : ''),
-                        "OPTTYPE" => GetOptionValue($opt_type, $this->Tome->FLG_TYPE_TOME),
-                        "NBUSERS" => $nb_users,
-                        "NBUSERS2" => $nb_comments,
-                        "URLDELETE" => $url_delete,
-                        "URLFUSION" => BDO_URL . "admin/mergealbums?source_id=" . $this->Tome->ID_TOME,
-                        "URLSPLIT" => BDO_URL . "admin/splitedition?alb_id=" . $this->Tome->ID_TOME,
-                        "URLFUSIONDELETE" => BDO_URL . "admin/fusiondelete?alb_id=" . $this->Tome->ID_TOME,
-                        "URLEDITSERIE" => BDO_URL . "admin/editserie?serie_id=" . $this->Tome->ID_SERIE,
-                        "URLEDITGENRE" => BDO_URL . "admin/editgenre?genre_id=" . $this->Tome->ID_GENRE,
-                        "URLEDITSCEN" => BDO_URL . "admin/editauteur?auteur_id=" . $this->Tome->ID_SCENAR,
-                        "URLEDITDESS" => BDO_URL . "admin/editauteur?auteur_id=" . $this->Tome->ID_DESSIN,
-                        "URLEDITCOLOR" => BDO_URL . "admin/editauteur?auteur_id=" . $this->Tome->ID_COLOR,
-                        "URLEDITSCENALT" => BDO_URL . "admin/editauteur?auteur_id=" . $this->Tome->ID_SCENAR_ALT,
-                        "URLEDITDESSALT" => BDO_URL . "admin/editauteur?auteur_id=" . $this->Tome->ID_DESSIN_ALT,
-                        "URLEDITCOLORALT" => BDO_URL . "admin/editauteur?auteur_id=" . $this->Tome->ID_COLOR_ALT,
-                        "URLEDITEDIT" => BDO_URL . "admin/editediteur?editeur_id=" . $this->Tome->ID_EDITEUR,
-                        "URLEDITCOLL" => BDO_URL . "admin/editcollection?collec_id=" . $this->Tome->ID_COLLECTION,
-                        "ACTIONNAME" => "Valider les Modifications",
-                        "URLACTION" => BDO_URL . "admin/editalbum?act=update"
-                    ));
-
-                    // Affiche les informations relatives aux différentes éditions
-                    $dbs_edition = $service->loadAlbumEditions($this->Tome->ID_TOME);
-
-
-
-                    $this->view->set_var(array(
-                        "NBEDITIONS" => count($dbs_edition->a_dataQuery),
-                        "dbs_edition" => $dbs_edition,
-                        "URLAJOUTEDITION" => BDO_URL . "admin/editedition?act=new&alb_id=" . $alb_id
-                    ));
-
+                    $this->view->set_var($data['vars']);
                     $this->view->render();
-                 }
+                }
             }
         } else {
             adminDenyAccess();
