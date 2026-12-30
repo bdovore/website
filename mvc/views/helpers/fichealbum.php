@@ -460,22 +460,7 @@ class FicheAlbum {
     }
 
     public function dateParution($date, $flag = 0) {
-
-        if (!empty($date)) {
-            // date de parution superieur a date du jour moins 1 mois
-            if (TimestampDate($date) > (time() - 2592000)) {
-                $dte_parution = translate_date($date);
-            } else {
-                $dte_parution = month_to_text(substr($date, 5, 2)) . " " . substr($date, 0, 4);
-            }
-        } else {
-            if ($flag == 1)
-                $dte_parution = "Date introuvable";
-            else
-                $dte_parution = "Champ 'date' non-rempli";
-        }
-
-        return $dte_parution;
+        return Bdo_Date::dateParution($date, $flag);
     }
 
 }

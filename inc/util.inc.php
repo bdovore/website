@@ -26,6 +26,7 @@ function __autoload_classes ($class_name)
 spl_autoload_register('__autoload_classes');
 
 require_once dirname(__DIR__) . '/library/Bdo/Input.php';
+require_once dirname(__DIR__) . '/library/Bdo/Date.php';
 
 function htmlPrepaTexte($val)
 {
@@ -67,67 +68,10 @@ function NlToBrWordWrap($txt,$long=0,$hpt=true)
     return $txt;
 }
 
-function fr_date($val,$type=false)
+/** @deprecated alias de transition vers Bdo_Date::frDate() (issue #57). */
+function fr_date ($val,$type=false)
 {
-    if ($type == false)
-    {
-        switch(strlen($val))
-        {
-            case 8 :
-            case 10 : // cas sans heure
-                $type = 'date';
-                break;
-            case 19 : // cas avec l'heure
-                $type = 'datetime';
-                break;
-            default  :
-                {
-                    return $val;
-                }
-        }
-    }
-    switch ($_SESSION['ID_LANG'])
-    {
-        case '_FR';
-        switch($type)
-        {
-            case 'date'  : // cas sans heure
-                $val = substr($val,0,10);
-                $tab_j = explode('-', $val);
-                if (3 != count($tab_j)) return $val;
-                $date = $tab_j[2].'/'.$tab_j[1].'/'.$tab_j[0];
-                break;
-            case 'datetime'  : // cas avec l'heure
-            case 'timestamp'     : // cas avec l'heure
-                $tab_j_h = explode(" ", $val);
-                if (2 != count($tab_j_h)) return $val;
-                $tab_j = explode('-', $tab_j_h[0]);
-                if (3 != count($tab_j)) return $val;
-                $date = $tab_j[2].'/'.$tab_j[1].'/'.$tab_j[0].' '.$tab_j_h[1];
-                break;
-            default  :
-                {
-                    $date = $val;
-                }
-        }
-        break;
-        default  :
-            switch($type)
-            {
-                case 'date'  : // cas sans heure
-                    $date = substr($val,0,10);
-                    break;
-                case 'timestamp'     : // cas avec l'heure
-                case 'datetime'  : // cas avec l'heure
-                default  :
-                    {
-                        $date = $val;
-                    }
-            }
-
-    }
-
-    return $date;
+    return Bdo_Date::frDate($val, $type);
 }
 function affFormatByteDown($value, $limes = 6, $comma = 0)
 {
@@ -239,7 +183,7 @@ function TransConstante($txt)
             }
             else
             {
-                $val_const = fr_date(constant($const),'date');
+                $val_const = Bdo_Date::frDate(constant($const),'date');
             }
             $txt = mb_ereg_replace('{{'.$const.'}}',$val_const,$txt);
         }
@@ -574,271 +518,67 @@ function tableOfFetchObj ($data, $a_onlyCol = array(), $specialChar = false)
     return $tab_obj;
 }
 
+/** @deprecated alias de transition vers Bdo_Date::zeroFill() (issue #57). */
 function zeroFill ($Num, $lentgh = 2)
 {
-    return str_pad($Num, $lentgh, '0', STR_PAD_LEFT);
+    return Bdo_Date::zeroFill($Num, $lentgh);
 }
 
+/** @deprecated alias de transition vers Bdo_Date::verifTime() (issue #57). */
 function Verif_Time ($Time)
 {
-    $Tableau = array();
-    $timeOk = '';
-
-    $Tableau = explode(':', $Time);
-    if (1 > count($Tableau)) {
-        $Tableau = explode('-', $Date);
-        if (1 > count($Tableau)) {
-            return false;
-        }
-    }
-
-    if (is_numeric($Tableau[0]) and ($Tableau[0] < 24)) {
-        $Heure = zeroFill($Tableau[0]);
-    }
-    else {
-        return false;
-    }
-
-    if (is_numeric($Tableau[1]) and ($Tableau[1] < 60)) {
-        $Minute = zeroFill($Tableau[1]);
-    }
-    else {
-        return false;
-    }
-
-    if (3 == count($Tableau)) {
-        if (is_numeric($Tableau[2]) and ($Tableau[2] < 60)) {
-            $Seconde = zeroFill($Tableau[2]);
-        }
-        else {
-            $Seconde = '00';
-        }
-    }
-
-    $timeOk = $Heure . ':' . $Minute;
-
-    if (isset($Seconde)) $timeOk .= ':' . $Seconde;
-
-    return $timeOk;
+    return Bdo_Date::verifTime($Time);
 }
 
-/**
- * explodeDate
- *
- * explose une date en fonction du separateur et retourne un tableau avec les
- * elements de date dans l'ordre array(aaaa,mm,dd)
- *
- * @param string $date
- * @return array
- */
+/** @deprecated alias de transition vers Bdo_Date::explodeDate() (issue #57). */
 function explodeDate ($s_date)
 {
-    $a_date = explode('-', $s_date);
-
-    if (2 > count($a_date)) {
-        $a_date = explode('/', $s_date);
-        if (2 > count($a_date)) {
-            return false;
-        }
-        $a_temp[2] = $a_date[0];
-        $a_temp[1] = $a_date[1];
-        $a_temp[0] = $a_date[2];
-        $a_date = $a_temp;
-    }
-
-    return $a_date;
+    return Bdo_Date::explodeDate($s_date);
 }
 
+/** @deprecated alias de transition vers Bdo_Date::verifDate() (issue #57). */
 function Verif_Date ($Date)
 {
-    $Tableau = explodeDate($Date);
-
-    if (is_numeric($Tableau[2]) ) {
-        $Jour = zeroFill($Tableau[2]);
-
-    }
-    else {
-        return false;
-    }
-
-    if (is_numeric($Tableau[1]) ) {
-        $Mois = zeroFill($Tableau[1]);
-    }
-    else {
-        return false;
-    }
-
-    if (2 == count($Tableau)) {
-        if (($Mois + 0) <= date('n')) $Tableau[0] = date('Y') + 1;
-        else
-            $Tableau[0] = date('Y');
-    }
-
-    if (is_numeric($Tableau[0])) {
-        if (strlen($Tableau[0]) <= 2) {
-            $Tableau[0] = zeroFill($Tableau[0]);
-
-            if (49 > $Tableau[0]) $Annee = '20' . $Tableau[0];
-            else
-                $Annee = '19' . $Tableau[0];
-        }
-        elseif (strlen($Tableau[0]) == 4) {
-            $Annee = $Tableau[0];
-        }
-        else {
-            return false;
-        }
-    }
-    else {
-        return false;
-    }
-
-    $Date_SQL = $Jour . '/' . $Mois . '/' . $Annee;
-
-    if (checkdate($Mois, $Jour, $Annee) || ($Mois==0 and $Jour==0)) {
-        return $Date_SQL;
-    }
-    else {
-        return false;
-    }
+    return Bdo_Date::verifDate($Date);
 }
 
+/** @deprecated alias de transition vers Bdo_Date::verifDateHeure() (issue #57). */
 function Verif_DateHeure ($val)
 {
-    if (stristr($val, ' '))     // cas date heure
-    {
-        $tab = explode(' ', $val);
-        $dateVal = Verif_Date($tab[0]);
-        $timeVal = Verif_Time($tab[1]);
-
-        if ($dateVal and $timeVal) {
-            return $dateVal . ' ' . $timeVal;
-        }
-    }
-    else if (stristr($val, ':') === true)     // cas heure seule
-    {
-        return Verif_Time($val);
-    }
-    else     // cas date seule
-    {
-        return Verif_Date($val);
-    }
-
-    return false;
+    return Bdo_Date::verifDateHeure($val);
 }
 
+/** @deprecated alias de transition vers Bdo_Date::prepaDate() (issue #57). */
 function PrepaDate ($val)
 {
-    if ($val = Verif_DateHeure($val)) {
-        switch (strlen($val)) {
-            case 8:
-                $to_date = "STR_TO_DATE('" . $val . "', '%d/%m/%y')";
-                break;
-            case 10:
-                $to_date = "STR_TO_DATE('" . $val . "', '%d/%m/%Y')";
-                break;
-            case 16:
-                $to_date = "STR_TO_DATE('" . $val . "', '%d/%m/%Y %H:%i')";
-                break;
-            case 19:
-                $to_date = "STR_TO_DATE('" . $val . "', '%d/%m/%Y %H:%i:%s')";
-                break;
-            default:
-                {
-                    return false;
-                }
-        }
-        return $to_date;
-    }
-    else {
-        return false;
-    }
+    return Bdo_Date::prepaDate($val);
 }
 
+/** @deprecated alias de transition vers Bdo_Date::prepaTime() (issue #57). */
 function PrepaTime ($val)
 {
-    if ($val = Verif_Time($val)) {
-        return "TIME_FORMAT('" . $val . "', '%H:%i:%s')";
-    }
-    else {
-        return false;
-    }
+    return Bdo_Date::prepaTime($val);
 }
 
+/** @deprecated alias de transition vers Bdo_Date::timestampDate() (issue #57). */
 function TimestampDate ($date)
 {
-    if (Verif_DateHeure($date)) {
-        $a_date = explodeDate($date);
-    }
-    else {
-        return false;
-    }
-
-    return mktime((isset($a_date[3]) ? $a_date[3] : 0), (isset($a_date[4]) ? $a_date[4] : 0), (isset($a_date[5]) ? $a_date[5] : 0),
-            (isset($a_date[1]) ? $a_date[1] : 0), (isset($a_date[2]) ? $a_date[2] : 0), (isset($a_date[0]) ? $a_date[0] : 0));
+    return Bdo_Date::timestampDate($date);
 }
 
+/** @deprecated alias de transition vers Bdo_Date::translateDate() (issue #57). */
 function translate_date ($val, $type = false)
 {
-    if ($a_date = explodeDate($val)) {
-        switch ($_SESSION['ID_LANG']) {
-            case 'fr':
-                {
-                    $s_date = (isset($a_date[2]) ? $a_date[2] : '') . ((isset($a_date[1]) and isset($a_date[2])) ? '/' : '') .
-                             (isset($a_date[1]) ? $a_date[1] : '') . ((isset($a_date[0]) and isset($a_date[1])) ? '/' : '') .
-                             (isset($a_date[0]) ? $a_date[0] : '') .
-                             (((isset($a_date[0]) or isset($a_date[1]) or isset($a_date[2])) and
-                             (isset($a_date[3]) or isset($a_date[4]) or isset($a_date[5]))) ? ' ' : '') .
-                             (isset($a_date[3]) ? $a_date[3] : '') . ((isset($a_date[3]) and isset($a_date[4])) ? ':' : '') .
-                             (isset($a_date[4]) ? $a_date[4] : '') . ((isset($a_date[4]) and isset($a_date[5])) ? ':' : '') .
-                             (isset($a_date[5]) ? $a_date[5] : '');
-                    break;
-                }
-
-            default:
-                {
-                    $s_date = (isset($a_date[0]) ? $a_date[0] : '') . ((isset($a_date[1]) and isset($a_date[0])) ? '-' : '') .
-                             (isset($a_date[1]) ? $a_date[1] : '') . ((isset($a_date[2]) and isset($a_date[1])) ? '-' : '') .
-                             (isset($a_date[2]) ? $a_date[2] : '') .
-                             (((isset($a_date[0]) or isset($a_date[1]) or isset($a_date[2])) and
-                             (isset($a_date[3]) or isset($a_date[4]) or isset($a_date[5]))) ? ' ' : '') .
-                             (isset($a_date[3]) ? $a_date[3] : '') . ((isset($a_date[3]) and isset($a_date[4])) ? ':' : '') .
-                             (isset($a_date[4]) ? $a_date[4] : '') . ((isset($a_date[4]) and isset($a_date[5])) ? ':' : '') .
-                             (isset($a_date[5]) ? $a_date[5] : '');
-                }
-        }
-        return $s_date;
-    }
-    return false;
+    return Bdo_Date::translateDate($val, $type);
 }
 
+/** @deprecated alias de transition vers Bdo_Date::completeDate() (issue #57). */
 function completeDate ($date)
 {
-    if(substr($date,-2) === "-0" ) {
-        $date = substr($date,0,strlen($date)-2)."-00";
-    }
-    if (stristr($date, '-00')) {
-        $date = str_replace('-00', '-01', $date);
-    }
-    if (stristr($date, '00/')) {
-        $date = str_replace('00/', '01/', $date);
-    }
-
-    if (preg_match('#^[0-9]{4}\-[0-9]{2}$#', $date)) {
-        $date .= '-01';
-    }
-    if (preg_match('#^[0-9]{2}\/[0-9]{4}$#', $date)) {
-        $date = '01/' . $date;
-    }
-    if (preg_match('#^[0-9]{2}\/[0-9]{2}\/[0-9]{4}$#', $date)) {
-        $date = date("Y-m-d", TimestampDate($date));
-    }
-
-    return $date;
+    return Bdo_Date::completeDate($date);
 }
-// vérification de date valide
-function validateDate($date)
+/** @deprecated alias de transition vers Bdo_Date::validateDate() (issue #57). */
+function validateDate ($date)
 {
-    $d = DateTime::createFromFormat('Y-m-d', $date);
-    return $d && $d->format('Y-m-d') === $date;
+    return Bdo_Date::validateDate($date);
 }

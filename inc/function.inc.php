@@ -1,5 +1,7 @@
 <?php
 
+require_once dirname(__DIR__) . '/library/Bdo/Date.php';
+
 /**
 * Fonction encodage du user pour partie guest
 *
@@ -139,44 +141,10 @@ function check_image_type (&$type, &$error)
     return false;
 }
 
-/**
- * Fonction de conversion de date
- *
- * @param
- *            type          description
- *            $text                     string chaine à convertir
- *
- *
- */
+/** @deprecated alias de transition vers Bdo_Date::cvDate() (issue #57). */
 function cv_date ($text)
 {
-    $date = explode(" ", $text);
-    switch ($date[0]) {
-        case 'janvier':
-            return $date[1] . "-01-01";
-        case 'février':
-            return $date[1] . "-02-01";
-        case 'mars':
-            return $date[1] . "-03-01";
-        case 'avril':
-            return $date[1] . "-04-01";
-        case 'mai':
-            return $date[1] . "-05-01";
-        case 'juin':
-            return $date[1] . "-06-01";
-        case 'juillet':
-            return $date[1] . "-07-01";
-        case 'août':
-            return $date[1] . "-08-01";
-        case 'septembre':
-            return $date[1] . "-09-01";
-        case 'octobre':
-            return $date[1] . "-10-01";
-        case 'novembre':
-            return $date[1] . "-11-01";
-        case 'décembre':
-            return $date[1] . "-12-01";
-    }
+    return Bdo_Date::cvDate($text);
 }
 
 /**
@@ -293,32 +261,10 @@ function cmp1 ($a, $b)
     return ($a[1] > $b[1]) ? - 1 : 1;
 }
 
-/**
- * Fonction de conversion mois
- *
- * @param
- *            type          description
- *            $month                    integer mois à convertir en text
- *
- *
- */
+/** @deprecated alias de transition vers Bdo_Date::monthToText() (issue #57). */
 function month_to_text ($month)
 {
-    $months = array(
-            "Janvier",
-            "Février",
-            "Mars",
-            "Avril",
-            "Mai",
-            "Juin",
-            "Juillet",
-            "Août",
-            "Septembre",
-            "Octobre",
-            "Novembre",
-            "Décembre"
-    );
-    return $months[$month - 1];
+    return Bdo_Date::monthToText($month);
 }
 
 
@@ -668,26 +614,6 @@ function imgdim ($url_image)
     }
 }
 
-
-function dateParution ($date, $flag = 0)
-{
-    if (! empty($date)) {
-        // date de parution superieur a date du jour moins 1 mois
-        if (TimestampDate($date) > (time() - 2592000)) {
-            $dte_parution = translate_date($date);
-        }
-        else {
-            $dte_parution = month_to_text(substr($date, 5, 2)) . " " . substr($date, 0, 4);
-        }
-    }
-    else {
-        if ($flag == 1) $dte_parution = "Date introuvable";
-        else
-            $dte_parution = "Champ 'date' non-rempli";
-    }
-    return $dte_parution;
-}
-
 /*
  * urlAlbum
  * fournit l'url d'un lien vers la iframe album
@@ -775,9 +701,10 @@ function clean_url($texte) {
 
     return $texte;
 }
-function is_dateFr( $value )
+/** @deprecated alias de transition vers Bdo_Date::isDateFr() (issue #57). */
+function is_dateFr ( $value )
 {
-    return preg_match('`^(((0[1-9])|(1\d)|(2\d)|(3[0-1]))\/((0[1-9])|(1[0-2]))\/(\d{4}))$`',$value);
+    return Bdo_Date::isDateFr($value);
 }
 function clean_rss ($str) {
     // remplace les caractères " par '

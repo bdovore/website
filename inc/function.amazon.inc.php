@@ -1,5 +1,7 @@
 <?php
 
+require_once dirname(__DIR__) . '/library/Bdo/Date.php';
+
 /**
 * Fonction retournant les infos albums d'une page amazon
 *
@@ -53,7 +55,7 @@ function scan_alb_amazon($URL_page) {
     if (strpos ( $file_content, "Paru en: " )) {
         $pointeur_b = strpos ( $file_content, "Paru en: " ) + 9;
         $pointeur_e = strpos ( $file_content, "<", $pointeur_b );
-        $alb_bdnet [7] = cv_date ( substr ( $file_content, $pointeur_b, $pointeur_e - $pointeur_b ) );
+        $alb_bdnet [7] = Bdo_Date::cvDate ( substr ( $file_content, $pointeur_b, $pointeur_e - $pointeur_b ) );
     }
     // URL_Image
     $pointeur_b = strpos ( $file_content, "<TD WIDTH=\"150\" VALIGN=\"MIDDLE\"><img src=\"" ) + 42;

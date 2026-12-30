@@ -536,8 +536,8 @@ private function getDateBeforeValid() {
             } else { // validation de la proposition
                 // on crée l'album etc...
                 // n'insère dans bd_tome que s'il s'agit d'une nouvelle édition
-                $txtDateParution = completeDate(Bdo_Input::post('txtDateParution'));
-                if (!validateDate($txtDateParution)) {
+                $txtDateParution = Bdo_Date::completeDate(Bdo_Input::post('txtDateParution'));
+                if (!Bdo_Date::validateDate($txtDateParution)) {
                      $this->refuseAdminMutation('La date de parution fournie est invalide. Corrigez-la avant de valider.');
                 }
                 if (Bdo_Input::post('txtExistingTomeId', '') == '') {

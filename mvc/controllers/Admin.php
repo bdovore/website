@@ -354,7 +354,7 @@ class Admin extends Bdo_Controller {
                 }
                 // vérifie si l'image et temporaire et que la proposition est validée => on copie l'image
                 if (Bdo_Input::post('FLAG_DTE_PARUTION') != "1")
-                    $txtDateParution = completeDate(Bdo_Input::post('txtDateParution'));
+                    $txtDateParution = Bdo_Date::completeDate(Bdo_Input::post('txtDateParution'));
                 else
                     $txtDateParution = '';
                
@@ -509,7 +509,7 @@ class Admin extends Bdo_Controller {
                 $id_tome = Bdo_Input::postInteger('txtTomeId');
                 $isbnEanFormData = $this->getIsbnEanFormData();
 
-                $txtDateParution = completeDate(Bdo_Input::post('txtDateParution'));
+                $txtDateParution = Bdo_Date::completeDate(Bdo_Input::post('txtDateParution'));
                 if (Bdo_Input::post('txtDateParution') == "")
                     $flag_dte_par = 1;
                 else
@@ -960,14 +960,14 @@ class Admin extends Bdo_Controller {
                 $this->guardAdminMutation();
                 // on vérifie d'abord la date
                 $isbnEanFormData = $this->getIsbnEanFormData();
-                $txtDateParution = completeDate(Bdo_Input::post('txtDateParution'));
+                $txtDateParution = Bdo_Date::completeDate(Bdo_Input::post('txtDateParution'));
                 $flgDteParution = Bdo_Input::post('FLAG_DTE_PARUTION');
                 $explicit = Bdo_Input::post("chkExplicite") == "checked" ? 1 : 0 ;
                 if (!Bdo_Input::post("txtTitre")) {
                     echo "Erreur : il semble que vous ayez oublié le titre :D";
                     exit();
                 }
-                if (!validateDate($txtDateParution) AND $flgDteParution <> "1") {
+                if (!Bdo_Date::validateDate($txtDateParution) AND $flgDteParution <> "1") {
                     echo "Erreur : la date fournie est invalide et risque de générer un album fantôme :D";
                     exit();
                 }
@@ -3291,7 +3291,7 @@ class Admin extends Bdo_Controller {
             $dt = DateTime::createFromFormat('!Y-m-d', $rawDate . '-01');
             return ($dt && $dt->format('Y-m') === $rawDate) ? $dt->format('Y-m-d') : false;
         }
-        if (preg_match('/^([0-9]{4})-([0-9]{2})-([0-9]{2})$/D', $rawDate) && validateDate($rawDate)) {
+        if (preg_match('/^([0-9]{4})-([0-9]{2})-([0-9]{2})$/D', $rawDate) && Bdo_Date::validateDate($rawDate)) {
             return $rawDate;
         }
         return false;

@@ -27,7 +27,7 @@ class Simil extends Bdo_Controller
 
         $a_simil = $this->Tome->simil();
 
-        if (empty($a_simil) OR (604800 < (time() - TimestampDate($a_simil[0]->TSMP_TOME_SIMIL))))
+        if (empty($a_simil) OR (604800 < (time() - Bdo_Date::timestampDate($a_simil[0]->TSMP_TOME_SIMIL))))
         //if (empty($a_simil))
         {
             $this->loadModel("Tome_simil");
