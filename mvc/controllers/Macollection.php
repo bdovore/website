@@ -282,6 +282,8 @@ class Macollection extends Bdo_Controller {
           $user_id = intval($_SESSION["userConnect"]->user_id);
           $this->loadModel('Useralbum');
 
+          $this->Useralbum->setWithCopyDetails();
+
           $page = Bdo_Input::getInteger("page",1);
           $length = Bdo_Input::getInteger("length",0);
           $sel_type = Bdo_Input::get("sel_type","Tous");
@@ -314,18 +316,8 @@ class Macollection extends Bdo_Controller {
           $l_search = Bdo_Input::get("l_search","" );
 
 
-          // variable $sort donne la colonne pour le tri
-          // on s'assure que la variable est dans le bon intervale de valeur
-          $sort = Bdo_Input::getInteger("sort",9);
-          $sort = max(min($sort,17),1);
-          //if ($sort <= 0) $sort = 1;//inutile grace a max(min()) juste au-dessus
-
-          //TODO getValInArray("order",array("ASC","DESC")); ou quelque chose du genre
-          $order = Bdo_Input::get("order","DESC");
-
-          //évite les injections SQL (inutile quand on aura écrit getValInArray())
-          if ( strcmp($order,"ASC") !== 0 )
-              $order = "DESC";//si ça n'est pas ASC, ça doit être DESC ...
+          $sort = Bdo_Input::getInteger("sort", 9);
+          $order = Bdo_Input::get("order") === "ASC" ? "ASC" : "DESC";
 
           // tableau pour gérer les order by
           $a_order[0]= "IMG_COUV";
@@ -348,6 +340,19 @@ class Macollection extends Bdo_Controller {
           $a_order[17]= "EMAIL_PRET";
           $a_order[18]= "FLG_NUM";
 
+          // Les exemplaires sans étagère restent en fin de liste dans les deux sens.
+          $shelf = "IF(ua.flg_num = 'O', NULL, NULLIF(TRIM(ua.etagere), ''))";
+          $a_order[19] = "($shelf IS NULL), $shelf";
+          $a_order[20] = "ua.vendeur";
+          $a_order[21] = "IF(ua.flg_num = 'O', NULL, ua.etat)";
+          $a_order[22] = "IF(ua.flg_num = 'O', NULL, ua.flg_a_vendre)";
+          $a_order[23] = "IF(ua.flg_num = 'O', NULL, ua.flg_tirage_limite)";
+          $a_order[24] = "IF(ua.flg_num = 'O' OR ua.flg_tirage_limite <> 'O', NULL, ua.num_exemplaire)";
+          $a_order[25] = "IF(ua.flg_num = 'O' OR ua.flg_tirage_limite <> 'O', NULL, ua.nb_tirage)";
+          if (!is_int($sort) || $sort < 1 || $sort > count($a_order)) {
+              $sort = 9;
+          }
+
           $pret = Bdo_Input::get("cb_pret","N");
 
           $cadeau = Bdo_Input::get("cb_cadeau","N");
@@ -359,34 +364,27 @@ class Macollection extends Bdo_Controller {
 
           // Pour la vue grille, on utilise des options de tri simplifiées
           if ($view_mode == "grid") {
-              $grid_sort = Bdo_Input::get("grid_sort", "date_desc"); // date_desc, date_asc, serie_asc, serie_desc, titre_asc, titre_desc
-              
-              switch ($grid_sort) {
-                  case 'date_asc':
-                      $orderby = " order by DATE_ACHAT ASC";
-                      break;
-                  case 'serie_asc':
-                      $orderby = " order by NOM_SERIE ASC, NUM_TOME ASC";
-                      break;
-                  case 'serie_desc':
-                      $orderby = " order by NOM_SERIE DESC, NUM_TOME ASC";
-                      break;
-                  case 'titre_asc':
-                      $orderby = " order by TITRE_TOME ASC";
-                      break;
-                  case 'titre_desc':
-                      $orderby = " order by TITRE_TOME DESC";
-                      break;
-                  case 'date_desc':
-                  default:
-                      $orderby = " order by DATE_ACHAT DESC";
+              $grid_sort = Bdo_Input::get("grid_sort", "date_desc");
+              $gridOrders = [
+                  'date_desc' => 'DATE_ACHAT DESC', 'date_asc' => 'DATE_ACHAT ASC',
+                  'serie_asc' => 'NOM_SERIE ASC, NUM_TOME ASC', 'serie_desc' => 'NOM_SERIE DESC, NUM_TOME ASC',
+                  'titre_asc' => 'TITRE_TOME ASC', 'titre_desc' => 'TITRE_TOME DESC',
+                  'etagere_asc' => $a_order[19] . ' ASC', 'etagere_desc' => $a_order[19] . ' DESC',
+              ];
+              if (!is_string($grid_sort) || !isset($gridOrders[$grid_sort])) {
+                  $grid_sort = 'date_desc';
               }
-              
+              $orderby = " ORDER BY " . $gridOrders[$grid_sort];
+              $byShelf = str_starts_with($grid_sort, 'etagere_');
               $this->view->set_var("grid_sort", $grid_sort);
           } else {
-              $orderby = " order by ".$a_order[$sort-1]." ".$order;
+              $orderby = " ORDER BY " . $a_order[$sort-1] . " " . $order;
+              $byShelf = $sort === 20;
           }
-          
+          if ($byShelf) {
+              $orderby .= ", NOM_SERIE ASC, NUM_TOME ASC, ua.id_edition ASC";
+          }
+
           $limit = " limit ".(($page - 1)*$length).", ".$length;
 
           $where = " where ua.user_id = ".$user_id ." and flg_achat = 'N' ";

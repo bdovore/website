@@ -4,16 +4,6 @@
     var column = <?php echo $view->sort ?>;
     var changeEdition = new Array;
 
-    var uri = "./mesetageres?";
-    q = param();
-    for (k in q) {
-        if (k.substring(0, 4) != "sort" && k.substring(0, 5) != "order") {
-        uri += k + "=" + encodeURIComponent(q[k][0]) + "&";
-        }
-    }
-
-
-
     function changeColumn() {
             var nb = $('#column>option').length;
             var pref = "";
@@ -97,7 +87,7 @@
             }
         }
         changeColumn();
-        $("#column").chosen({max_selected_options: 12});
+        $("#column").chosen();
 
         $("#bsave").button("disable");
         $.datepicker.setDefaults( $.datepicker.regional[ "fr" ] );
@@ -106,23 +96,14 @@
             $( "[name='date_achat']" ).datepicker({dateFormat: "dd/mm/yy"});
         });
 
-         $("th").each(function () {
-            $(this).on("click", function (e) {
-                e.preventDefault();
-                var index = $("th").index(this);
-                length = $("#length").val();
-                if (index + 1 == <?php echo $view->sort ?>) {
-                if (order == "ASC") {
-                    lorder = "DESC";
-                }
-                else {
-                lorder = "ASC";
-                }
-                } else {
-                lorder = "ASC";
-                }
-                window.location = uri + "order=" + lorder + "&sort=" + (index + 1);
-            });
+        $("#t_collection thead th").on("click", function () {
+            const sort = this.cellIndex + 1;
+            const url = new URL(window.location.href);
+            url.searchParams.set("view", "table");
+            url.searchParams.set("sort", sort);
+            url.searchParams.set("order", sort === column && order === "ASC" ? "DESC" : "ASC");
+            url.searchParams.delete("page");
+            window.location.href = url.href;
         });
         $("#t_collection th:eq( <?php echo ($view->sort - 1) ?>)").attr("aria-sort", "<?php if ($view->order == 'ASC') {
         echo "ascending";
@@ -146,22 +127,20 @@ $page = $view->getHelper('pagination');
     <!-- Sélecteur de vue amélioré -->
     <div style="margin: 15px 0; padding: 10px; background: #f8f9fa; border-radius: 8px; display: inline-block;">
         <strong style="margin-right: 10px;">Mode d'affichage :</strong>
-        <a href="?<?php
-            $query = $_SERVER['QUERY_STRING'] ?? '';
-            $query = str_replace('&view=grid', '', $query);
-            $query = str_replace('view=grid&', '', $query);
-            $query = str_replace('view=grid', '', $query);
-            echo $query ? echapperSaisie($query) . '&view=table' : 'view=table';
-        ?>" class="view-mode-btn <?php echo (!isset($view->view_mode) || $view->view_mode == 'table') ? 'active' : ''; ?>" title="Affichage tableau pour l'édition">
+        <?php
+        $tableQuery = ['view' => 'table'] + $_GET;
+        $gridQuery = ['view' => 'grid'] + $_GET;
+        if ($view->view_mode === 'grid' && str_starts_with($view->grid_sort, 'etagere_')) {
+            $tableQuery['sort'] = 20;
+            $tableQuery['order'] = $view->grid_sort === 'etagere_asc' ? 'ASC' : 'DESC';
+        } elseif ($view->view_mode === 'table' && $view->sort === 20) {
+            $gridQuery['grid_sort'] = 'etagere_' . strtolower($view->order);
+        }
+        ?>
+        <a href="?<?= echapperSaisie(http_build_query($tableQuery)) ?>" class="view-mode-btn <?php echo (!isset($view->view_mode) || $view->view_mode == 'table') ? 'active' : ''; ?>" title="Affichage tableau pour l'édition">
             <i class="fas fa-table"></i> <span class="desktop-text">Tableau</span>
         </a>
-        <a href="?<?php
-            $query = $_SERVER['QUERY_STRING'] ?? '';
-            $query = str_replace('&view=table', '', $query);
-            $query = str_replace('view=table&', '', $query);
-            $query = str_replace('view=table', '', $query);
-            echo $query ? echapperSaisie($query) . '&view=grid' : 'view=grid';
-        ?>" class="view-mode-btn <?php echo (isset($view->view_mode) && $view->view_mode == 'grid') ? 'active' : ''; ?>" title="Affichage grille pour la visualisation">
+        <a href="?<?= echapperSaisie(http_build_query($gridQuery)) ?>" class="view-mode-btn <?php echo (isset($view->view_mode) && $view->view_mode == 'grid') ? 'active' : ''; ?>" title="Affichage grille pour la visualisation">
             <i class="fas fa-th"></i> <span class="desktop-text">Grille</span>
         </a>
     </div>
@@ -525,8 +504,14 @@ $page = $view->getHelper('pagination');
                                 <option value="14">Dernier emprunteur</option>
                                 <option value="15">Email</option>
                                 <option value="16">Edition numérique</option>
-
-
+                                <?php
+                                $copyColumns = [
+                                    20 => 'Étagère', 'Magasin / Vendeur', 'État', 'À vendre',
+                                    'Tirage limité', 'N° d’exemplaire', 'Tirage total',
+                                ];
+                                foreach ($copyColumns as $index => $label): ?>
+                                    <option value="<?= $index - 3 ?>"><?= $label ?></option>
+                                <?php endforeach; ?>
                             </select>
 
 
@@ -568,6 +553,9 @@ $page = $view->getHelper('pagination');
                     <th class="sorting" name="col18">Email</th>
                     <th class="sorting" name="col19">Edition numérique</th>
 
+                    <?php foreach ($copyColumns as $index => $label): ?>
+                        <th class="sorting" name="col<?= $index ?>" style="display:none"><?= $label ?></th>
+                    <?php endforeach; ?>
                 </tr>
             </thead>
             <tbody>
@@ -603,6 +591,21 @@ $page = $view->getHelper('pagination');
                         <td  name="col18"> <input name="email_pret" onchange="addChange(<?php echo $album->ID_EDITION; ?>);" id="email_pret_<?php echo $album->ID_EDITION; ?>" value="<?php echo echapper($album->EMAIL_PRET); ?>" size="15" maxlength="100" type="text"> </td>
                         <td  name="col19"> <input name="cb_num" onchange="addChange(<?php echo $album->ID_EDITION; ?>);" id="cb_num_<?php echo $album->ID_EDITION; ?>" value="checkbox" type="checkbox" <?php if ($album->FLG_NUM == 'O') echo "checked"; ?>> </td>
 
+                        <?php
+                        $paper = $album->FLG_NUM !== 'O';
+                        $limited = $paper && $album->FLG_TIRAGE_LIMITE === 'O';
+                        $copyValues = [
+                            20 => $paper ? $album->ETAGERE : null,
+                            $album->VENDEUR,
+                            $paper ? (Useralbum::ETATS[$album->ETAT] ?? null) : null,
+                            $paper ? ($album->FLG_A_VENDRE === 'O' ? 'Oui' : 'Non') : null,
+                            $paper ? ($limited ? 'Oui' : 'Non') : null,
+                            $limited ? $album->NUM_EXEMPLAIRE : null,
+                            $limited ? $album->NB_TIRAGE : null,
+                        ];
+                        foreach ($copyValues as $index => $value): ?>
+                            <td name="col<?= $index ?>" style="display:none"><?= echapperSaisie($value) ?></td>
+                        <?php endforeach; ?>
                     </tr>
     <?php
 }

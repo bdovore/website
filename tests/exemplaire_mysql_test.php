@@ -46,10 +46,14 @@ Bdo_Cfg::setVar('user', new class {
 });
 Bdo_Cfg::setVar('connexion', $db);
 Bdo_Cfg::setVar('schema', new Bdo_Db_Schema());
-foreach (['users_album', 'users_comment', 'note_tome'] as $table) {
+// Ces tables masquent les tables permanentes pendant cette connexion uniquement.
+function tableDefinition($db, $table) {
     $ddl = $db->query("SHOW CREATE TABLE $table")->fetch_row()[1];
-    $db->query(preg_replace('/^CREATE TABLE /', 'CREATE TEMPORARY TABLE ', $ddl));
+    return strstr($ddl, '(');
 }
+$db->query("CREATE TEMPORARY TABLE users_album " . tableDefinition($db, 'users_album'));
+$db->query("CREATE TEMPORARY TABLE users_comment " . tableDefinition($db, 'users_comment'));
+$db->query("CREATE TEMPORARY TABLE note_tome " . tableDefinition($db, 'note_tome'));
 $id = $db->query('SELECT e.id_edition FROM bd_edition e JOIN bd_tome t USING(id_tome)
     JOIN bd_serie s ON s.id_serie=t.id_serie JOIN bd_genre g ON g.id_genre=s.id_genre LIMIT 1')->fetch_row()[0];
 function saveCopy($values, $valid = true) {
@@ -94,6 +98,11 @@ function mesAlbums(array $params) {
     };
     $controller->mesEtageres();
     return (object)$controller->view->data;
+}
+foreach (range(20, 26) as $column) {
+    $list = mesAlbums(['sort'=>(string)$column]);
+    $copy = current($list->dbs_tome->a_dataQuery);
+    checkCopy($list->sort === $column && $copy->NUM_EXEMPLAIRE === '042' && $copy->VENDEUR === "L'ami", "Colonne $column");
 }
 $options = mesAlbums([])->optionsExemplaire;
 $filters = ['etat'=>'4', 'flg_tirage_limite'=>'O', 'flg_a_vendre'=>'O'];
@@ -155,6 +164,22 @@ checkCopy(suggestions(2, 'etagere') === ['Bureau'], 'Étagères du second membre
 checkCopy(suggestions(2, 'vendeur') === ['Autre vendeur'], 'Vendeurs du second membre');
 checkCopy(suggestions(1, 'comment') === [] && suggestions(1, ['etagere']) === [], 'Champs non autorisés');
 checkCopy(suggestions(0, 'etagere') === [] && suggestions(0, 'vendeur') === [], 'Hors connexion');
+$_SESSION['userConnect']->user_id = 3;
+// Le tableau et la grille doivent présenter les mêmes exemplaires, sans étagère en dernier.
+$otherIds = array_column($db->query("SELECT e.id_edition FROM bd_edition e JOIN bd_tome t USING(id_tome)
+    JOIN bd_serie s ON s.id_serie=t.id_serie JOIN bd_genre g ON g.id_genre=s.id_genre
+    WHERE e.id_edition <> $id AND e.id_edition < 15000001 LIMIT 3")->fetch_all(MYSQLI_ASSOC), 'id_edition');
+$db->query("INSERT INTO users_album (user_id,id_edition,flg_achat,etagere,flg_num) VALUES
+    (3, $otherIds[0], 'N', 'A', 'N'), (3, $otherIds[1], 'N', NULL, 'N'),
+    (3, $otherIds[2], 'N', '0', 'O'), (3, $id, 'N', 'Étagère', 'N')");
+foreach (['ASC', 'DESC'] as $direction) {
+    $table = mesAlbums(['sort'=>'20', 'order'=>$direction])->dbs_tome->a_dataQuery;
+    $grid = mesAlbums(['view'=>'grid', 'grid_sort'=>'etagere_'.strtolower($direction)])->dbs_tome->a_dataQuery;
+    $ids = array_column($table, 'ID_EDITION');
+    checkCopy(count($ids) === 4 && $ids === array_column($grid, 'ID_EDITION'), "Tri commun $direction");
+    checkCopy(array_slice($ids, 0, 2) === ($direction === 'ASC' ? [$otherIds[0], $id] : [$id, $otherIds[0]]),
+        "Étagères renseignées en premier $direction");
+}
 echo "Exemplaire OK\n";
 
 // Les avis publics portent sur le tome et ne modifient jamais le mémo privé.
