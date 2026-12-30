@@ -118190,7 +118190,7 @@ CREATE TABLE `users` (
   `VAL_COF` double(5,2) DEFAULT '5.00',
   `VAL_COF_TYPE` char(1) COLLATE utf8_unicode_ci NOT NULL DEFAULT '0',
   `ROWSERIE` tinyint(3) UNSIGNED NOT NULL DEFAULT '5',
-  `PREF_EXPORT` varchar(20) COLLATE utf8_unicode_ci DEFAULT '111111111111111111',
+  `PREF_EXPORT` varchar(32) COLLATE utf8_unicode_ci DEFAULT '111111111111111111',
   `API_TOKEN` varchar(20) COLLATE utf8_unicode_ci DEFAULT NULL,
   `DATE_TOKEN` date DEFAULT NULL,
   `LAST_UPDATE` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -118307,7 +118307,14 @@ CREATE TABLE `users_album` (
   `cote` float DEFAULT NULL,
   `flg_cadeau` char(1) NOT NULL DEFAULT 'N',
   `FLG_LU` char(1) NOT NULL DEFAULT 'N',
-  `FLG_NUM` char(1) NOT NULL
+  `FLG_NUM` char(1) NOT NULL,
+  `etagere` VARCHAR(100) CHARACTER SET utf8mb4 NULL,
+  `vendeur` VARCHAR(150) CHARACTER SET utf8mb4 NULL,
+  `etat` TINYINT UNSIGNED NULL,
+  `flg_tirage_limite` CHAR(1) NOT NULL DEFAULT 'N',
+  `nb_tirage` INT UNSIGNED NULL,
+  `num_exemplaire` VARCHAR(30) CHARACTER SET utf8mb4 NULL,
+  `flg_a_vendre` CHAR(1) NOT NULL DEFAULT 'N'
 ) ENGINE=MyISAM DEFAULT CHARSET=latin1 COMMENT='Liste des albums par utilisateur';
 
 --

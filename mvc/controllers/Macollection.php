@@ -115,98 +115,74 @@ class Macollection extends Bdo_Controller {
     }
 
     public function majCollection () {
-        // Paramètres lus dans le corps du POST, sinon dans l'URL : l'app mobile
-        // envoie en POST le commentaire et l'emprunteur (nom, e-mail), pour
-        // qu'ils n'apparaissent pas dans les logs d'accès
-        $id_tome = Bdo_Input::requestInteger('id_edition',0);
-        $apiversion = Bdo_Input::request("api_version",1);
-        /* Fonction pour ajouter / mettre à jour un album dans la collection
-         *
-         * seul le user connecté peut mettre à jour
-         * prévu pour un appel en mode ajax
-         * retour : vide si ok, code erreur sinon
-         */
-        if (! empty($_SESSION['userConnect']->user_id)) {
-            $user_id = intval($_SESSION['userConnect']->user_id);
-            $id_edition = Bdo_Input::requestInteger("id_edition",0);
-            $flg_achat = Bdo_Input::request('flg_achat','N');
-            $flg_num = Bdo_Input::request('flg_num','N');
-
-            $flg_pret = Bdo_Input::request('flg_pret','N');
-            $email_pret = Bdo_Input::request('email_pret','');
-            $flg_dedicace = Bdo_Input::request("flg_dedicace",'N');
-            $flg_tete = Bdo_Input::request("flg_tete",'N');
-            $flg_lu = Bdo_Input::request("flg_lu",'N');
-
-            $flg_cadeau = Bdo_Input::request("flg_cadeau",'N');
-            $cote = Bdo_Input::request("cote",'');
-            $nom_pret = Bdo_Input::request("nom_pret","");
-            $date_achat = Bdo_Input::request("date_achat","");
-            $comment = Bdo_Input::request('comment','');
-
-            //echo $comment;
-
+        $this->view->layout = 'ajax';
+        $userId = (int)($_SESSION['userConnect']->user_id ?? 0);
+        $edition = Bdo_Input::requestInteger('id_edition', 0);
+        $v2 = Bdo_Input::request('api_version', 1) == 2;
+        $last = null;
+        $errors = [];
+        if (!$userId || !is_int($edition) || $edition <= 0) {
+            $errors = [
+                'CODE' => $userId ? 'ERR_EDITION' : 'ERR_AUTH',
+                'MSG' => $userId ? 'Id edition nécessaire' : 'Connexion nécessaire',
+            ];
+        } else {
             $this->loadModel('Useralbum');
-
-            if ($id_edition <> 0) {
-                //echo $this->Useralbum->select();
-                $this->Useralbum->load("c"," WHERE ua.user_id = ".$user_id . " and ua.id_edition = ".$id_edition);
-
-                if (isset($this->Useralbum->DATE_AJOUT) and $this->Useralbum->FLG_ACHAT=='N' ) {
-                    $date_ajout = $this->Useralbum->DATE_AJOUT; // si l'album a déja été ajouté dans la collection on en change pas la date
+            try {
+                // Les anciens clients utilisent GET, le site transmet les données privées en POST.
+                $changes = Useralbum::copyChanges($_POST + $_GET);
+                if (array_diff_key($changes, $this->Useralbum->a_column)) {
+                    throw new InvalidArgumentException("Schéma de collection à actualiser.");
                 }
-                else {
-                    $date_ajout = date('d/m/Y H:i:s');
-                    if ($flg_achat == 'N') {
-                        $date_achat = $date_ajout;
+                $this->Useralbum->load('c', " WHERE ua.user_id = $userId AND ua.id_edition = $edition");
+                $exists = isset($this->Useralbum->ID_EDITION);
+                foreach (['achat', 'pret', 'dedicace', 'tete', 'cadeau', 'lu', 'num'] as $name) {
+                    $key = 'flg_' . $name;
+                    $value = Bdo_Input::request($key, $exists ? null : 'N');
+                    if ($value === null) continue;
+                    if (!in_array($value, ['O', 'N'], true)) {
+                        throw new InvalidArgumentException("Valeur incorrecte pour $key.");
+                    }
+                    $changes[in_array($name, ['lu', 'num']) ? strtoupper($key) : $key] = $value;
+                }
+                foreach (['nom_pret', 'email_pret', 'comment', 'date_achat', 'cote'] as $key) {
+                    $value = Bdo_Input::request($key, null);
+                    if ($value === null) continue;
+                    if (!is_string($value)) {
+                        throw new InvalidArgumentException("Valeur incorrecte pour $key.");
+                    }
+                    $changes[$key] = $value;
+                }
+                if (isset($changes['cote']) && $changes['cote'] !== '' &&
+                    !is_numeric(str_replace(',', '.', $changes['cote']))) {
+                    throw new InvalidArgumentException('Prix incorrect.');
+                }
+                $acquired = ($changes['flg_achat'] ?? null) === 'N' &&
+                    (!$exists || $this->Useralbum->FLG_ACHAT === 'O');
+                if (!$exists || $acquired) {
+                    $changes['date_ajout'] = date('d/m/Y H:i:s');
+                    if ($acquired && !isset($changes['date_achat'])) {
+                        $changes['date_achat'] = $changes['date_ajout'];
                     }
                 }
-                $this->Useralbum->set_dataPaste(
-                       array(
-
-                            'id_edition' => $id_tome,
-                            'user_id' => $user_id,
-                            'date_ajout' => $date_ajout,
-
-                            'flg_pret' => $flg_pret,
-                            'nom_pret' =>  $nom_pret,
-                            'email_pret' =>  $email_pret,
-                            'flg_dedicace' => $flg_dedicace,
-                            'flg_tete' => $flg_tete,
-                            'comment' => $comment,
-                           'FLG_NUM' => $flg_num,
-
-                            'flg_achat' => $flg_achat,
-                            'date_achat' => $date_achat,
-                            'cote' => $cote,
-                            'flg_cadeau' => $flg_cadeau,
-                           'FLG_LU' => $flg_lu
-
-                    )
-
-                );
-               
-                $last = $this->majLastUpdate($user_id);
+                $this->Useralbum->set_dataPaste(['id_edition' => $edition, 'user_id' => $userId] + $changes);
                 $this->Useralbum->update();
-                if ($apiversion == 2 ) {
-                    $txtError = empty($this->Useralbum->error) ? "" : $this->Useralbum->error;
-                    $this->view->set_var('json', json_encode(array("error" => $txtError, "timestamp" => $last, "previous_timestamp" => $this->previousLastUpdate) ));
+                if (empty($this->Useralbum->error)) {
+                    $last = $this->majLastUpdate($userId);
                 } else {
-                    $this->view->set_var('json', json_encode( $this->Useralbum->error));
+                    $errors = (array)$this->Useralbum->error;
                 }
-                
-                
-                
+            } catch (InvalidArgumentException $e) {
+                $errors[] = $e->getMessage();
             }
-            else {
-                $this->view->set_var('json', json_encode(array('CODE'=> 'ERR_EDITION', 'MSG' => "Id edition nécessaire")));
-
-            }
-            $this->view->layout = "ajax";
-            $this->view->render();
         }
+        $this->view->set_var('json', json_encode($v2 ? [
+            'error' => $errors['MSG'] ?? implode(' ', $errors), 'timestamp' => $last,
+            'previous_timestamp' => $this->previousLastUpdate,
+        ] : $errors));
+        $this->view->render();
     }
-    
+
     public function addSerie () {
         /*
          * Ajut d'une série complète dans sa collection pour aller plus vite

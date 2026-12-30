@@ -598,6 +598,7 @@ class GetJSON extends Bdo_Controller {
         }
         if ($length > 30000) $length = 30000;
         if (Bdo_Cfg::user()->minAccesslevel(2)) {
+            $this->Useralbum->setWithCopyDetails();
             if ($mode ) {
                 $limit = " limit ".($from+($page - 1)*$length).", ".$length;
                 $where = " where ua.user_id = ".intval($_SESSION['userConnect']->user_id)." and flg_achat = '". Db_Escape_String($flg_achat)."' ";

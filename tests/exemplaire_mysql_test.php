@@ -1,0 +1,97 @@
+<?php
+// Utiliser une base locale BDovore migrée, avec le catalogue. Écriture dans une table temporaire uniquement.
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+class User { public static function minAccesslevel($level) {return false;} }
+define('BDO_TD_WIDTH', 100);
+define('BDO_DB_SID', getenv('BDO_TEST_DATABASE') ?: 'bdovore_db');
+define('BDO_CACHE_ENABLED', false);
+define('DEBUG', false);
+define('BDO_DIR', dirname(__DIR__).'/');
+define('DS', DIRECTORY_SEPARATOR);
+$db = new mysqli('localhost', getenv('ADMIN_TEST_USER') ?: 'root', getenv('ADMIN_TEST_PASSWORD') ?: 'root',
+    BDO_DB_SID, 3306, getenv('ADMIN_TEST_SOCKET') ?: ini_get('mysqli.default_socket'));
+$db->set_charset('utf8');
+require BDO_DIR.'inc/mysql.inc.php';
+foreach (['Cfg','Input','Date','Security','Db/Schema','Db/Line','Db/Select'] as $name) {
+    require BDO_DIR."library/Bdo/$name.php";
+}
+require BDO_DIR.'mvc/models/Useralbum.php';
+require BDO_DIR.'mvc/controllers/Macollection.php';
+require BDO_DIR.'mvc/controllers/Export.php';
+require BDO_DIR.'mvc/controllers/Getjson.php';
+require BDO_DIR.'mvc/models/Edition.php';
+require BDO_DIR.'mvc/models/Users_exclusions.php';
+class Bdo_Cache { public function load() { return false; } public function save($data) {} }
+class Bdo_Controller {
+    public $view, $Useralbum, $User, $Edition, $Users_exclusions, $json, $layout;
+    public function loadModel($name) {
+        $this->$name = $name !== 'User' ? new $name() : new class {
+            public function set_dataPaste($data) {}
+            public function load() {}
+            public function update() {}
+        };
+    }
+    public function set_var($key, $value) { $this->$key = $value; }
+    public function render() {}
+}
+function checkCopy($ok, $message) {
+    if (!$ok) throw new RuntimeException($message);
+}
+$_SESSION = ['ID_LANG'=>'_FR','userConnect'=>(object)['user_id'=>1]];
+Bdo_Cfg::setVar('user', new class {
+    public function minAccesslevel($level) { return !empty($_SESSION['userConnect']->user_id); }
+});
+Bdo_Cfg::setVar('connexion', $db);
+Bdo_Cfg::setVar('schema', new Bdo_Db_Schema());
+$ddl = $db->query('SHOW CREATE TABLE users_album')->fetch_row()[1];
+$db->query(preg_replace('/^CREATE TABLE /', 'CREATE TEMPORARY TABLE ', $ddl));
+$id = $db->query('SELECT e.id_edition FROM bd_edition e JOIN bd_tome t USING(id_tome)
+    JOIN bd_serie s ON s.id_serie=t.id_serie JOIN bd_genre g ON g.id_genre=s.id_genre LIMIT 1')->fetch_row()[0];
+function saveCopy($values, $valid = true) {
+    global $id;
+    $_GET = ['id_edition'=>$id,'api_version'=>'2'];
+    $_POST = $values;
+    $c = new Macollection();
+    $c->view = $c;
+    $c->majCollection();
+    $result = json_decode($c->json, true);
+    checkCopy(($result['error'] === '') === $valid, $c->json);
+}
+function copyRow() {
+    $album = new Useralbum();
+    checkCopy(!str_contains($album->select(), 'ua.etagere'), 'Projection publique');
+    $album->setWithCopyDetails();
+    return $album->load('c', 'WHERE ua.user_id=1')->a_dataQuery[0];
+}
+saveCopy(['flg_achat'=>'O','comment'=>'Mémo']);
+saveCopy(['flg_achat'=>'N']);
+checkCopy(copyRow()->comment === 'Mémo', 'Conversion du futur achat');
+saveCopy(['etagere'=>"  Étagère & B+3  ", 'vendeur'=>"L'ami", 'flg_a_vendre'=>'O', 'etat'=>'4',
+    'flg_tirage_limite'=>'O', 'num_exemplaire'=>'042', 'nb_tirage'=>'500','date_achat'=>'2025-06-12']);
+saveCopy(['flg_lu'=>'O']);
+foreach ([['etat'=>'7'],['nb_tirage'=>'0'],['nb_tirage'=>'2.1'],['flg_a_vendre'=>'Y'],['vendeur'=>[]],
+    ['etagere'=>str_repeat('é',101)]] as $bad) saveCopy($bad + ['num_exemplaire'=>'NON'], false);
+$row = copyRow();
+checkCopy($row->ETAGERE === 'Étagère & B+3' && $row->VENDEUR === "L'ami" &&
+    $row->NUM_EXEMPLAIRE === '042' && $row->NB_TIRAGE == 500 && $row->ETAT == 4 &&
+    $row->FLG_LU === 'O' && $row->FLG_A_VENDRE === 'O' && $row->FLG_TIRAGE_LIMITE === 'O' &&
+    str_starts_with($row->DATE_ACHAT,'2025-06-12'), 'Sauvegarde partielle');
+$export = new ReflectionMethod(Export::class, 'getRowsFromData');
+checkCopy($export->invoke(new Export(), [21,22,26], [$row], 0)[0] === ['Étagère & B+3','Très bon état','042'], 'Export');
+foreach ([0, 1] as $mode) {
+    $_GET = ['data'=>'Useralbum', 'compress'=>0, 'id_edition'=>$id, 'mode'=>$mode, 'user_id'=>1];
+    foreach ([1, 2] as $user) {
+        $_SESSION['userConnect']->user_id = $user;
+        $api = new GetJSON();
+        $api->view = $api;
+        $api->Index();
+        $records = json_decode($api->json, true, 512, JSON_THROW_ON_ERROR)['data'];
+        checkCopy($user === 1 ? $records[0]['ETAGERE'] === $row->ETAGERE : $records === [], 'Confidentialité API');
+    }
+}
+$_SESSION['userConnect']->user_id = 1;
+saveCopy(['etat'=>'','nb_tirage'=>'','etagere'=>'','flg_a_vendre'=>'N']);
+$row = copyRow();
+checkCopy($row->ETAT === null && $row->NB_TIRAGE === null && $row->ETAGERE === null &&
+    $row->FLG_A_VENDRE === 'N' && $row->NUM_EXEMPLAIRE === '042', 'Effacement explicite');
+echo "Exemplaire OK\n";

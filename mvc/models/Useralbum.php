@@ -43,6 +43,48 @@ class Useralbum extends Bdo_Db_Line
         $this->withUserComment = $b;
     }
 
+    const ETATS = [
+        5 => 'Comme neuf', 4 => 'Très bon état', 3 => 'Bon état',
+        2 => 'État moyen', 1 => 'Mauvais état',
+    ];
+
+    // Réservé aux lectures du propriétaire (API et export).
+    private $withCopyDetails = false;
+
+    public function setWithCopyDetails() {
+        $this->withCopyDetails = true;
+    }
+
+    /** Un paramètre absent ne doit jamais effacer les données d'un autre client. */
+    public static function copyChanges(array $params) {
+        $changes = [];
+        foreach (['etagere' => 100, 'vendeur' => 150, 'num_exemplaire' => 30,
+                  'etat' => 1, 'nb_tirage' => 10, 'flg_tirage_limite' => 1, 'flg_a_vendre' => 1] as $key => $max) {
+            if (!isset($params[$key])) {
+                continue;
+            }
+            if (!is_string($params[$key])) {
+                throw new InvalidArgumentException("Valeur incorrecte pour $key.");
+            }
+            $value = trim($params[$key]);
+            if (mb_strlen($value, 'UTF-8') > $max) {
+                throw new InvalidArgumentException("Le champ $key est limité à $max caractères.");
+            }
+            if ($key === 'etat' && $value !== '' && !isset(self::ETATS[$value])) {
+                throw new InvalidArgumentException("État inconnu.");
+            }
+            if ($key === 'nb_tirage' && $value !== '' &&
+                (!ctype_digit($value) || (int)$value < 1 || (int)$value > 4294967295)) {
+                throw new InvalidArgumentException("Le tirage doit être un entier positif.");
+            }
+            if (str_starts_with($key, 'flg_') && !in_array($value, ['O', 'N'], true)) {
+                throw new InvalidArgumentException("Valeur attendue pour $key : O ou N.");
+            }
+            $changes[$key] = $value;
+        }
+        return $changes;
+    }
+
     public function select () {
         $select = "
                   SELECT
@@ -130,6 +172,11 @@ class Useralbum extends Bdo_Db_Line
                 LEFT JOIN bd_auteur dea ON bd_tome.id_dessin_alt = dea.id_auteur
                 LEFT JOIN bd_auteur coa ON bd_tome.id_color_alt = coa.id_auteur";
 
+        if ($this->withCopyDetails) {
+            $select .= ", ua.etagere AS ETAGERE, ua.vendeur AS VENDEUR, ua.etat AS ETAT,
+                ua.flg_tirage_limite AS FLG_TIRAGE_LIMITE, ua.nb_tirage AS NB_TIRAGE,
+                ua.num_exemplaire AS NUM_EXEMPLAIRE, ua.flg_a_vendre AS FLG_A_VENDRE";
+        }
         if ($this->withUserComment) {
             $select .= ",
                 uco.NOTE USER_NOTE,
