@@ -26,25 +26,23 @@ class Bdo_Date {
      */
     public static function verifTime ($Time)
     {
-        $Tableau = array();
-        $timeOk = '';
-
-        $Tableau = explode(':', $Time);
-        if (1 > count($Tableau)) {
-            $Tableau = explode('-', $Date);
-            if (1 > count($Tableau)) {
-                return false;
-            }
+        if (!is_string($Time) || $Time === '') {
+            return false;
         }
 
-        if (is_numeric($Tableau[0]) and ($Tableau[0] < 24)) {
+        $Tableau = explode(':', $Time);
+        if (count($Tableau) < 2 || count($Tableau) > 3) {
+            return false;
+        }
+
+        if (is_numeric($Tableau[0]) && $Tableau[0] >= 0 && $Tableau[0] < 24) {
             $Heure = self::zeroFill($Tableau[0]);
         }
         else {
             return false;
         }
 
-        if (is_numeric($Tableau[1]) and ($Tableau[1] < 60)) {
+        if (is_numeric($Tableau[1]) && $Tableau[1] >= 0 && $Tableau[1] < 60) {
             $Minute = self::zeroFill($Tableau[1]);
         }
         else {
@@ -52,7 +50,7 @@ class Bdo_Date {
         }
 
         if (3 == count($Tableau)) {
-            if (is_numeric($Tableau[2]) and ($Tableau[2] < 60)) {
+            if (is_numeric($Tableau[2]) && $Tableau[2] >= 0 && $Tableau[2] < 60) {
                 $Seconde = self::zeroFill($Tableau[2]);
             }
             else {
@@ -76,6 +74,10 @@ class Bdo_Date {
      */
     public static function explodeDate ($s_date)
     {
+        if (!is_string($s_date) || $s_date === '') {
+            return false;
+        }
+
         $a_date = explode('-', $s_date);
 
         if (2 > count($a_date)) {
@@ -83,9 +85,12 @@ class Bdo_Date {
             if (2 > count($a_date)) {
                 return false;
             }
+            $a_temp = array();
             $a_temp[2] = $a_date[0];
             $a_temp[1] = $a_date[1];
-            $a_temp[0] = $a_date[2];
+            if (isset($a_date[2])) {
+                $a_temp[0] = $a_date[2];
+            }
             $a_date = $a_temp;
         }
 
@@ -98,8 +103,11 @@ class Bdo_Date {
     public static function verifDate ($Date)
     {
         $Tableau = self::explodeDate($Date);
+        if ($Tableau === false) {
+            return false;
+        }
 
-        if (is_numeric($Tableau[2]) ) {
+        if (isset($Tableau[2]) && is_numeric($Tableau[2])) {
             $Jour = self::zeroFill($Tableau[2]);
 
         }
@@ -107,7 +115,7 @@ class Bdo_Date {
             return false;
         }
 
-        if (is_numeric($Tableau[1]) ) {
+        if (isset($Tableau[1]) && is_numeric($Tableau[1])) {
             $Mois = self::zeroFill($Tableau[1]);
         }
         else {
@@ -120,7 +128,7 @@ class Bdo_Date {
                 $Tableau[0] = date('Y');
         }
 
-        if (is_numeric($Tableau[0])) {
+        if (isset($Tableau[0]) && is_numeric($Tableau[0])) {
             if (strlen($Tableau[0]) <= 2) {
                 $Tableau[0] = self::zeroFill($Tableau[0]);
 
@@ -141,7 +149,7 @@ class Bdo_Date {
 
         $Date_SQL = $Jour . '/' . $Mois . '/' . $Annee;
 
-        if (checkdate($Mois, $Jour, $Annee) || ($Mois==0 and $Jour==0)) {
+        if (checkdate((int) $Mois, (int) $Jour, (int) $Annee) || ((int) $Mois === 0 && (int) $Jour === 0)) {
             return $Date_SQL;
         }
         else {
@@ -150,31 +158,32 @@ class Bdo_Date {
     }
 
     /**
-     * Valide une date, une heure ou un couple date heure et retourne la
-     * valeur normalisée, sinon false.
+     * Valide une date ou un couple date heure et retourne la valeur
+     * normalisée ("JJ/MM/AAAA" ou "JJ/MM/AAAA HH:MM[:SS]"), sinon false.
+     * Pour une heure seule, utiliser verifTime().
      */
     public static function verifDateHeure ($val)
     {
-        if (stristr($val, ' '))     // cas date heure
+        if (!is_string($val) || $val === '') {
+            return false;
+        }
+
+        if (strpos($val, ' ') !== false)     // cas date heure
         {
             $tab = explode(' ', $val);
+            if (count($tab) !== 2) {
+                return false;
+            }
             $dateVal = self::verifDate($tab[0]);
             $timeVal = self::verifTime($tab[1]);
 
-            if ($dateVal and $timeVal) {
+            if ($dateVal && $timeVal) {
                 return $dateVal . ' ' . $timeVal;
             }
-        }
-        else if (stristr($val, ':') === true)     // cas heure seule
-        {
-            return self::verifTime($val);
-        }
-        else     // cas date seule
-        {
-            return self::verifDate($val);
+            return false;
         }
 
-        return false;
+        return self::verifDate($val);
     }
 
     /**
@@ -222,29 +231,39 @@ class Bdo_Date {
     }
 
     /**
-     * Timestamp Unix d'une date validée, sinon false.
+     * Timestamp Unix d'une date (ou date heure) validée, sinon false.
      */
     public static function timestampDate ($date)
     {
-        if (self::verifDateHeure($date)) {
-            $a_date = self::explodeDate($date);
-        }
-        else {
+        $normalized = self::verifDateHeure($date);
+        if ($normalized === false) {
             return false;
         }
 
-        return mktime((isset($a_date[3]) ? $a_date[3] : 0), (isset($a_date[4]) ? $a_date[4] : 0), (isset($a_date[5]) ? $a_date[5] : 0),
-                (isset($a_date[1]) ? $a_date[1] : 0), (isset($a_date[2]) ? $a_date[2] : 0), (isset($a_date[0]) ? $a_date[0] : 0));
+        $parts = explode(' ', $normalized);
+        $d = explode('/', $parts[0]);
+        $t = isset($parts[1]) ? explode(':', $parts[1]) : array();
+
+        return mktime(
+            isset($t[0]) ? (int) $t[0] : 0,
+            isset($t[1]) ? (int) $t[1] : 0,
+            isset($t[2]) ? (int) $t[2] : 0,
+            (int) $d[1],
+            (int) $d[0],
+            (int) $d[2]
+        );
     }
 
     /**
-     * Traduit une date selon la langue de session (fr : JJ/MM/AAAA, sinon
+     * Traduit une date selon la langue de session (_FR / fr : JJ/MM/AAAA, sinon
      * AAAA-MM-JJ), en conservant l'heure éventuelle. False si inexploitable.
      */
     public static function translateDate ($val, $type = false)
     {
         if ($a_date = self::explodeDate($val)) {
-            switch ($_SESSION['ID_LANG']) {
+            $lang = isset($_SESSION['ID_LANG']) ? $_SESSION['ID_LANG'] : '';
+            switch ($lang) {
+                case '_FR':
                 case 'fr':
                     {
                         $s_date = (isset($a_date[2]) ? $a_date[2] : '') . ((isset($a_date[1]) and isset($a_date[2])) ? '/' : '') .
@@ -298,7 +317,10 @@ class Bdo_Date {
             $date = '01/' . $date;
         }
         if (preg_match('#^[0-9]{2}\/[0-9]{2}\/[0-9]{4}$#', $date)) {
-            $date = date("Y-m-d", self::timestampDate($date));
+            $timestamp = self::timestampDate($date);
+            if ($timestamp !== false) {
+                $date = date("Y-m-d", $timestamp);
+            }
         }
 
         return $date;
@@ -319,6 +341,9 @@ class Bdo_Date {
      */
     public static function frDate ($val, $type = false)
     {
+        if (!is_string($val)) {
+            return $val;
+        }
         if ($type == false)
         {
             switch(strlen($val))
@@ -336,9 +361,10 @@ class Bdo_Date {
                     }
             }
         }
-        switch ($_SESSION['ID_LANG'])
+        $lang = isset($_SESSION['ID_LANG']) ? $_SESSION['ID_LANG'] : '';
+        switch ($lang)
         {
-            case '_FR';
+            case '_FR':
             switch($type)
             {
                 case 'date'  : // cas sans heure
