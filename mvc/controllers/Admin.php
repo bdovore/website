@@ -1041,13 +1041,6 @@ protected function adminGenreService() {
             $alb_id = Bdo_Input::getInteger("alb_id");
             $report_id = Bdo_Input::getInteger("report_id");
             $this->view->set_var($this->adminFusionService()->getFusionDeleteViewData($alb_id, $report_id));
-            $this->view->set_var(array(
-                "REFRESHPAGE" => "fusiondelete?alb_id=" . $alb_id,
-                "URLRETOURFICHE" => BDO_URL . "admin/editalbum?alb_id=" . $alb_id,
-                "ACTIONNAME" => "Transf&eacute;rer les &eacute;ditions et effacer l'album",
-                "URLACTION" => BDO_URL . "admin/fusiondelete?act=update",
-                "PAGETITLE" => "Admin : delete / fusion"
-            ));
 
             $this->view->render();
         }
@@ -1057,9 +1050,6 @@ protected function adminGenreService() {
         if (!User::minAccesslevel(1)) {
             adminDenyAccess();
         }
-        $error_msg[0] = "Album &agrave; supprimer non d&eacute;fini";
-        $error_msg[1] = "Album &agrave; garder non d&eacute;fini";
-        $error_msg[2] = "Album &agrave; garder et album &agrave; supprimer identiques";
         $act = Bdo_Input::post("act", Bdo_Input::get("act"));
         $conf = Bdo_Input::post("conf", Bdo_Input::get("conf"));
         $dest_id = Bdo_Input::getInteger("dest_id", 0);
@@ -1089,26 +1079,13 @@ protected function adminGenreService() {
             }
             $service = $this->adminMergeAlbumsService();
             try {
-                $preflight = $service->preflight($source_id, $dest_id);
+                $confirmation = $service->getMergeAlbumsConfirmationParams($source_id, $dest_id);
             }
             catch (AdminOperationException $e) {
                 http_response_code($e->httpStatus());
                 die($e->getMessage());
             }
-            $this->renderAdminConfirmation(array(
-                'title' => 'Fusion d\'albums',
-                'question' => 'Fusionner l\'album n&deg;' . $source_id . ' (supprim&eacute;) dans l\'album n&deg;' . $dest_id . ' (conserv&eacute;) ?',
-                'warning' => 'L\'album n&deg;' . $source_id . ' sera supprim&eacute; et ses donn&eacute;es rattach&eacute;es &agrave; l\'album n&deg;' . $dest_id . '. Cette op&eacute;ration est irr&eacute;versible.',
-                'details' => AdminMergeAlbumsService::impactLines($preflight),
-                'fields' => array(
-                    'conf' => 'ok',
-                    'source_id' => $source_id,
-                    'dest_id' => $dest_id
-                ),
-                'action' => BDO_URL . "admin/mergealbums?act=merge",
-                'cancel' => BDO_URL . "admin/mergealbums?source_id=$source_id&dest_id=$dest_id",
-                'button' => 'Fusionner'
-            ));
+            $this->renderAdminConfirmation($confirmation);
         }
         elseif ($act == "resume") {
             // Reprise explicite d'une operation en echec, journalisee
@@ -1135,18 +1112,8 @@ protected function adminGenreService() {
         elseif ($act == "") {
 
             $service = $this->adminMergeAlbumsService();
-            $this->view->set_var($service->getComparisonViewData($source_id, $dest_id));
             $error = Bdo_Input::get("error", "");
-            // Message d'erreur
-            if (isset($error_msg[$error])) {
-                $this->view->set_var("ERRORMESSAGE", $error_msg[$error]);
-            }
-            // variables mises à jour dans tous les cas
-            $this->view->set_var(array(
-                "URLREFRESH" => BDO_URL . "admin/mergealbums",
-                "URLECHANGE" => BDO_URL . "admin/mergealbums?source_id=$dest_id&dest_id=$source_id",
-                "URLFUSION" => BDO_URL . "admin/mergealbums?act=merge&source_id=$source_id&dest_id=$dest_id"
-            ));
+            $this->view->set_var($service->getMergeAlbumsViewData($source_id, $dest_id, $error));
             $this->view->render();
         }
     }
@@ -1201,13 +1168,7 @@ protected function adminGenreService() {
             die('Op&eacute;ration introuvable.');
         }
 
-        $this->view->set_var($service->getOperationViewData($op));
-        $this->view->set_var(array(
-            "PAGETITLE" => "Administration Bdovore - Op&eacute;ration n&deg;" . intval($op->ID_ADMIN_OPERATION),
-            "OP_TARGET_URL" => BDO_URL . "admin/editalbum?alb_id=" . intval($op->TARGET_ID),
-            "OP_CANCEL_URL" => BDO_URL . "admin/mergealbums",
-            "OP_RESUME_URL" => BDO_URL . "admin/mergealbums?act=resume"
-        ));
+        $this->view->set_var($service->getOperationPageViewData($op));
         $this->view->render();
     }
 
@@ -1216,9 +1177,6 @@ protected function adminGenreService() {
             adminDenyAccess();
         }
         $this->view->set_var("PAGETITLE", "Fusion Edition");
-        $error_msg[0] = "Edition &agrave; supprimer non d&eacute;finie";
-        $error_msg[1] = "Edition &agrave; garder non d&eacute;finie";
-        $error_msg[2] = "Edition &agrave; garder et &agrave; supprimer identiques";
         $act = Bdo_Input::post("act", Bdo_Input::get("act", ""));
         $dest_id = Bdo_Input::getInteger("dest_id");
         $source_id = Bdo_Input::getInteger("source_id");
@@ -1257,39 +1215,15 @@ protected function adminGenreService() {
                     header("Location:" . BDO_URL . "admin/mergeeditions?source_id=$source_id&dest_id=$dest_id&error=2");
                     exit();
                 }
-                $this->renderAdminConfirmation(array(
-                    'title' => 'Fusion d\'&eacute;ditions',
-                    'question' => 'Fusionner l\'&eacute;dition n&deg;' . $source_id . ' (supprim&eacute;e) dans l\'&eacute;dition n&deg;' . $dest_id . ' (conserv&eacute;e) ?',
-                    'warning' => 'L\'&eacute;dition n&deg;' . $source_id . ' sera d&eacute;finitivement supprim&eacute;e. Si elle est l\'&eacute;dition par d&eacute;faut, n\'oubliez pas de red&eacute;finir une &eacute;dition par d&eacute;faut pour l\'album concern&eacute;.',
-                    'fields' => array(
-                        'conf' => 'ok',
-                        'source_id' => $source_id,
-                        'dest_id' => $dest_id
-                    ),
-                    'action' => BDO_URL . "admin/mergeeditions?act=merge",
-                    'cancel' => BDO_URL . "admin/mergeeditions?source_id=$source_id&dest_id=$dest_id",
-                    'button' => 'Fusionner'
-                ));
+                $this->renderAdminConfirmation($this->adminFusionService()->getMergeEditionsConfirmationParams($source_id, $dest_id));
             }
         }
 
 // AFFICHER L'INTERFACE DE FUSION DES EDITIONS
         elseif ($act == "") {
 
-            $this->view->set_var($this->adminFusionService()->getMergeEditionsViewData($source_id, $dest_id));
             $error = Bdo_Input::get("error", "");
-            // Message d'erreur
-            if (isset($error_msg[$error])) {
-                $this->view->set_var("ERRORMESSAGE", $error_msg[$error]);
-            }
-            // variables mises� jour dans tous les cas
-            $this->view->set_var(array(
-                "URLEDITION1" => BDO_URL . "admin/editedition?edition_id=" . $source_id,
-                "URLEDITION2" => BDO_URL . "admin/editedition?edition_id=" . $dest_id,
-                "URLREFRESH" => BDO_URL . "admin/mergeeditions",
-                "URLECHANGE" => BDO_URL . "admin/mergeeditions?source_id=$dest_id&dest_id=$source_id",
-                "URLFUSION" => BDO_URL . "admin/mergeeditions?act=merge&source_id=$source_id&dest_id=$dest_id"
-            ));
+            $this->view->set_var($this->adminFusionService()->getMergeEditionsViewData($source_id, $dest_id, $error));
             // assigne la barre de login
             $this->view->render();
         }
@@ -2201,27 +2135,12 @@ protected function adminGenreService() {
             die('Action invalide.');
         }
 
-        $albums = array();
-        $serieName = '';
-        if ($serie > 0) {
-            try {
-                $serieName = $service->getSerieName($serie);
-            } catch (AdminOperationException $e) {
-                $this->refuseAdminMutation($e->getMessage(), $e->httpStatus());
-            }
-            $albums = $service->getDetailAlbums($serie);
+        try {
+            $viewData = $service->getDetailViewData($serie);
+        } catch (AdminOperationException $e) {
+            $this->refuseAdminMutation($e->getMessage(), $e->httpStatus());
         }
-
-        $this->view->set_var(array(
-            'SERIE' => $serieName,
-            'IDSERIE' => $serie,
-            'albums' => $albums,
-            'ACTIONNAME' => 'Mettre à jour',
-            'URLACTION' => BDO_URL . 'admin/mudetail?act=update&serie=' . $serie,
-            'URLREFRESH' => BDO_URL . 'admin/mudetail',
-            'URLEDITSERIE' => BDO_URL . 'admin/editserie?serie_id=' . $serie,
-            'PAGETITLE' => 'Administration - Édition rapide des albums'
-        ));
+        $this->view->set_var($viewData);
         $this->view->layout = 'iframe';
         $this->view->render();
     }
@@ -2267,20 +2186,7 @@ protected function adminGenreService() {
             die('Action invalide.');
         }
 
-        $assignments = array('authors' => array(), 'editeurs' => array(), 'collections' => array());
-        if ($serie > 0) {
-            $assignments = $service->getAssignments($serie);
-        }
-        $this->view->set_var(array(
-            'SERIE' => $serieName,
-            'IDSERIE' => $serie,
-            'assignments' => $assignments,
-            'ACTIONNAME' => 'Mettre à jour',
-            'URLACTION' => BDO_URL . 'admin/muserie?act=update&serie=' . $serie,
-            'URLREFRESH' => BDO_URL . 'admin/muserie',
-            'URLEDITSERIE' => BDO_URL . 'admin/editserie?serie_id=' . $serie,
-            'PAGETITLE' => 'Administration - Mise à jour multiple de la série'
-        ));
+        $this->view->set_var($service->getAssignmentsViewData($serie, $serieName));
         $this->view->layout = 'iframe';
         $this->view->render();
     }
@@ -2350,21 +2256,7 @@ protected function adminGenreService() {
             die('Action invalide.');
         }
 
-        $dbsTome = null;
-        if ($serie > 0) {
-            $dbsTome = $service->getRenameTomes($serie);
-        }
-        $this->view->set_var(array(
-            'SERIE' => $serieName,
-            'IDSERIE' => $serie,
-            'NOUVTITRE' => $serie > 0 ? $serieName . ', Tome #tome#' : '',
-            'dbs_tome' => $dbsTome,
-            'ACTIONNAME' => 'Mettre à Jour',
-            'URLACTION' => BDO_URL . 'admin/murenameserie?act=update&serie=' . $serie,
-            'URLREFRESH' => BDO_URL . 'admin/murenameserie',
-            'URLEDITSERIE' => BDO_URL . 'admin/editserie?serie_id=' . $serie,
-            'PAGETITLE' => 'Administration - Renommer les albums'
-        ));
+        $this->view->set_var($service->getRenameViewData($serie, $serieName));
         $this->view->layout = 'iframe';
         $this->view->render();
     }
@@ -2410,21 +2302,7 @@ protected function adminGenreService() {
             die('Action invalide.');
         }
 
-        $dbsTome = null;
-        if ($serie > 0) {
-            $dbsTome = $service->getCoverTomes($serie);
-        }
-        $this->view->set_var(array(
-            'SERIE' => $serieName,
-            'IDSERIE' => $serie,
-            'NOUVTITRE' => $serie > 0 ? $serieName . ', Tome #tome#' : '',
-            'dbs_tome' => $dbsTome,
-            'ACTIONNAME' => 'Mettre à Jour',
-            'URLACTION' => BDO_URL . 'admin/mucouvserie?act=update&serie=' . $serie,
-            'URLREFRESH' => BDO_URL . 'admin/mucouvserie',
-            'URLEDITSERIE' => BDO_URL . 'admin/editserie?serie_id=' . $serie,
-            'PAGETITLE' => 'Administration - Contrôler les couvertures'
-        ));
+        $this->view->set_var($service->getCoverViewData($serie, $serieName));
         $this->view->layout = 'iframe';
         $this->view->render();
     }
@@ -2463,11 +2341,6 @@ protected function adminGenreService() {
         elseif($act=="")
         {
                 $this->view->set_var ($this->adminFusionService()->getSplitEditionViewData($alb_id));
-                $this->view->set_var (array
-                ("URLRETOURFICHE" => BDO_URL."admin/editalbum?alb_id=".$alb_id,
-                "ACTIONNAME" => "Effectuer les modifications",
-                "URLACTION" => BDO_URL."admin/splitedition?act=update"
-                ));
                 $this->view->render();
 
 

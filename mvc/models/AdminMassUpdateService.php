@@ -460,4 +460,111 @@ class AdminMassUpdateService
         }
         return $nb;
     }
+
+    // --------------------------------------------- ecrans (lot 7d)
+
+    /**
+     * Donnees de l'ecran d'edition rapide des albums (branche affichage de
+     * muDetail) : nom de la serie, albums detailles puis URL et libelles de
+     * presentation (autrefois assemblés par le controleur). Leve une
+     * AdminOperationException si la serie est introuvable, que le controleur
+     * traite a l'identique via refuseAdminMutation().
+     */
+    public function getDetailViewData($serieId)
+    {
+        $serieId = intval($serieId);
+        $serieName = '';
+        $albums = array();
+        if ($serieId > 0) {
+            $serieName = $this->getSerieName($serieId);
+            $albums = $this->getDetailAlbums($serieId);
+        }
+        return array(
+            'SERIE' => $serieName,
+            'IDSERIE' => $serieId,
+            'albums' => $albums,
+            'ACTIONNAME' => 'Mettre à jour',
+            'URLACTION' => BDO_URL . 'admin/mudetail?act=update&serie=' . $serieId,
+            'URLREFRESH' => BDO_URL . 'admin/mudetail',
+            'URLEDITSERIE' => BDO_URL . 'admin/editserie?serie_id=' . $serieId,
+            'PAGETITLE' => 'Administration - Édition rapide des albums'
+        );
+    }
+
+    /**
+     * Donnees de l'ecran d'affectation de serie (branche affichage de muSerie) :
+     * affectations courantes puis URL et libelles de presentation. $serieName
+     * est le nom deja charge par le controleur en amont du branchement
+     * (comportement historique conserve).
+     */
+    public function getAssignmentsViewData($serieId, $serieName)
+    {
+        $serieId = intval($serieId);
+        $assignments = array('authors' => array(), 'editeurs' => array(), 'collections' => array());
+        if ($serieId > 0) {
+            $assignments = $this->getAssignments($serieId);
+        }
+        return array(
+            'SERIE' => $serieName,
+            'IDSERIE' => $serieId,
+            'assignments' => $assignments,
+            'ACTIONNAME' => 'Mettre à jour',
+            'URLACTION' => BDO_URL . 'admin/muserie?act=update&serie=' . $serieId,
+            'URLREFRESH' => BDO_URL . 'admin/muserie',
+            'URLEDITSERIE' => BDO_URL . 'admin/editserie?serie_id=' . $serieId,
+            'PAGETITLE' => 'Administration - Mise à jour multiple de la série'
+        );
+    }
+
+    /**
+     * Donnees de l'ecran de renommage en masse (branche affichage de
+     * muRenameSerie) : albums renommables, gabarit de nouveau titre puis URL
+     * et libelles de presentation. $serieName est le nom deja charge par le
+     * controleur en amont du branchement.
+     */
+    public function getRenameViewData($serieId, $serieName)
+    {
+        $serieId = intval($serieId);
+        $dbsTome = null;
+        if ($serieId > 0) {
+            $dbsTome = $this->getRenameTomes($serieId);
+        }
+        return array(
+            'SERIE' => $serieName,
+            'IDSERIE' => $serieId,
+            'NOUVTITRE' => $serieId > 0 ? $serieName . ', Tome #tome#' : '',
+            'dbs_tome' => $dbsTome,
+            'ACTIONNAME' => 'Mettre à Jour',
+            'URLACTION' => BDO_URL . 'admin/murenameserie?act=update&serie=' . $serieId,
+            'URLREFRESH' => BDO_URL . 'admin/murenameserie',
+            'URLEDITSERIE' => BDO_URL . 'admin/editserie?serie_id=' . $serieId,
+            'PAGETITLE' => 'Administration - Renommer les albums'
+        );
+    }
+
+    /**
+     * Donnees de l'ecran de controle des couvertures (branche affichage de
+     * muCouvSerie) : albums de la serie, gabarit de nouveau titre puis URL et
+     * libelles de presentation. $serieName est le nom deja charge par le
+     * controleur en amont du branchement.
+     */
+    public function getCoverViewData($serieId, $serieName)
+    {
+        $serieId = intval($serieId);
+        $dbsTome = null;
+        if ($serieId > 0) {
+            $dbsTome = $this->getCoverTomes($serieId);
+        }
+        return array(
+            'SERIE' => $serieName,
+            'IDSERIE' => $serieId,
+            'NOUVTITRE' => $serieId > 0 ? $serieName . ', Tome #tome#' : '',
+            'dbs_tome' => $dbsTome,
+            'ACTIONNAME' => 'Mettre à Jour',
+            'URLACTION' => BDO_URL . 'admin/mucouvserie?act=update&serie=' . $serieId,
+            'URLREFRESH' => BDO_URL . 'admin/mucouvserie',
+            'URLEDITSERIE' => BDO_URL . 'admin/editserie?serie_id=' . $serieId,
+            'PAGETITLE' => 'Administration - Contrôler les couvertures'
+        );
+    }
 }

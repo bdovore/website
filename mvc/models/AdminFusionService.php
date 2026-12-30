@@ -154,9 +154,10 @@ class AdminFusionService
 
     /**
      * Donnees de l'ecran de fusion d'album (branche affichage de fusionDelete) :
-     * informations de l'album a supprimer, de l'album de report eventuel et
-     * listes d'éditions. Les cles sont celles attendues par la vue ; les URL et
-     * libelles de presentation restent ajoutees par le controleur.
+     * informations de l'album a supprimer, de l'album de report eventuel,
+     * listes d'éditions, puis URL et libelles de presentation de l'ecran
+     * (autrefois assemblés par le controleur). Les cles sont celles attendues
+     * par la vue.
      */
     public function getFusionDeleteViewData ($alb_id, $report_id)
     {
@@ -222,6 +223,13 @@ class AdminFusionService
         $data["NBEDITIONS"] = count($dbs_edition->a_dataQuery);
         $data["NBEDITIONS2"] = $nb_editions2;
 
+        // URL et libellés de présentation de l'écran
+        $data["REFRESHPAGE"] = "fusiondelete?alb_id=" . $alb_id;
+        $data["URLRETOURFICHE"] = BDO_URL . "admin/editalbum?alb_id=" . $alb_id;
+        $data["ACTIONNAME"] = "Transf&eacute;rer les &eacute;ditions et effacer l'album";
+        $data["URLACTION"] = BDO_URL . "admin/fusiondelete?act=update";
+        $data["PAGETITLE"] = "Admin : delete / fusion";
+
         return $data;
     }
 
@@ -263,11 +271,14 @@ class AdminFusionService
 
     /**
      * Donnees de l'ecran de comparaison de deux editions (branche affichage de
-     * mergeEditions) : valeurs par defaut puis remplissage des deux cotes.
-     * Les cles sont celles attendues par la vue ; les URL de navigation et le
-     * message d'erreur restent ajoutes par le controleur.
+     * mergeEditions) : valeurs par defaut puis remplissage des deux cotes, message
+     * d'erreur et URL de navigation de l'ecran (autrefois assemblés par le
+     * controleur). Les cles sont celles attendues par la vue.
+     *
+     * @param string|array $error valeur brute du parametre « error » lue par le
+     *        controleur, utilisee pour le message d'erreur le cas echeant
      */
-    public function getMergeEditionsViewData ($source_id, $dest_id)
+    public function getMergeEditionsViewData ($source_id, $dest_id, $error = '')
     {
         $edition = $this->model('Edition');
 
@@ -419,7 +430,46 @@ class AdminFusionService
             ));
         }
 
+        // Message d'erreur et URL de navigation de l'écran
+        $error_msg = array(
+            0 => "Edition &agrave; supprimer non d&eacute;finie",
+            1 => "Edition &agrave; garder non d&eacute;finie",
+            2 => "Edition &agrave; garder et &agrave; supprimer identiques"
+        );
+        if (isset($error_msg[$error])) {
+            $data["ERRORMESSAGE"] = $error_msg[$error];
+        }
+        $data["URLEDITION1"] = BDO_URL . "admin/editedition?edition_id=" . $source_id;
+        $data["URLEDITION2"] = BDO_URL . "admin/editedition?edition_id=" . $dest_id;
+        $data["URLREFRESH"] = BDO_URL . "admin/mergeeditions";
+        $data["URLECHANGE"] = BDO_URL . "admin/mergeeditions?source_id=$dest_id&dest_id=$source_id";
+        $data["URLFUSION"] = BDO_URL . "admin/mergeeditions?act=merge&source_id=$source_id&dest_id=$dest_id";
+
         return $data;
+    }
+
+    /**
+     * Parametres de la page de confirmation de fusion d'editions (branche
+     * « merge » non confirmee de mergeEditions) : titre, question,
+     * avertissement, champs caches et URL d'action/annulation. Le controleur
+     * passe ce tableau a renderAdminConfirmation(), qui reste dans le
+     * controleur.
+     */
+    public function getMergeEditionsConfirmationParams ($source_id, $dest_id)
+    {
+        return array(
+            'title' => 'Fusion d\'&eacute;ditions',
+            'question' => 'Fusionner l\'&eacute;dition n&deg;' . $source_id . ' (supprim&eacute;e) dans l\'&eacute;dition n&deg;' . $dest_id . ' (conserv&eacute;e) ?',
+            'warning' => 'L\'&eacute;dition n&deg;' . $source_id . ' sera d&eacute;finitivement supprim&eacute;e. Si elle est l\'&eacute;dition par d&eacute;faut, n\'oubliez pas de red&eacute;finir une &eacute;dition par d&eacute;faut pour l\'album concern&eacute;.',
+            'fields' => array(
+                'conf' => 'ok',
+                'source_id' => $source_id,
+                'dest_id' => $dest_id
+            ),
+            'action' => BDO_URL . "admin/mergeeditions?act=merge",
+            'cancel' => BDO_URL . "admin/mergeeditions?source_id=$source_id&dest_id=$dest_id",
+            'button' => 'Fusionner'
+        );
     }
 
     /**
@@ -516,9 +566,9 @@ class AdminFusionService
 
     /**
      * Donnees de l'ecran de split d'un album (branche affichage de
-     * splitEdition) : informations de l'album et liste de ses editions.
-     * Les cles sont celles attendues par la vue ; les URL et libelles de
-     * presentation restent ajoutes par le controleur.
+     * splitEdition) : informations de l'album, liste de ses editions puis URL
+     * et libelles de presentation de l'ecran (autrefois assemblés par le
+     * controleur). Les cles sont celles attendues par la vue.
      */
     public function getSplitEditionViewData ($alb_id)
     {
@@ -552,6 +602,11 @@ class AdminFusionService
 
         $data["dbs_edition"] = $dbs_edition;
         $data["DEFAULT_EDITION"] = $id_edition;
+
+        // URL et libellés de présentation de l'écran
+        $data["URLRETOURFICHE"] = BDO_URL . "admin/editalbum?alb_id=" . $alb_id;
+        $data["ACTIONNAME"] = "Effectuer les modifications";
+        $data["URLACTION"] = BDO_URL . "admin/splitedition?act=update";
 
         return $data;
     }

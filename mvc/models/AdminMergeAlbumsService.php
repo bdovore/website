@@ -477,6 +477,61 @@ class AdminMergeAlbumsService
     }
 
     /**
+     * Donnees completes de l'ecran de fusion d'albums (branche affichage de
+     * mergeAlbums) : compose getComparisonViewData() avec le message d'erreur
+     * et les URL de navigation, autrefois assemblés par le controleur.
+     * getComparisonViewData() est inchangee (testee directement).
+     *
+     * @param string|array $error valeur brute du parametre « error » lue par le
+     *        controleur, utilisee pour le message d'erreur le cas echeant
+     */
+    public function getMergeAlbumsViewData ($source_id, $dest_id, $error = '')
+    {
+        $data = $this->getComparisonViewData($source_id, $dest_id);
+
+        $error_msg = array(
+            0 => "Album &agrave; supprimer non d&eacute;fini",
+            1 => "Album &agrave; garder non d&eacute;fini",
+            2 => "Album &agrave; garder et album &agrave; supprimer identiques"
+        );
+        if (isset($error_msg[$error])) {
+            $data["ERRORMESSAGE"] = $error_msg[$error];
+        }
+        $data["URLREFRESH"] = BDO_URL . "admin/mergealbums";
+        $data["URLECHANGE"] = BDO_URL . "admin/mergealbums?source_id=$dest_id&dest_id=$source_id";
+        $data["URLFUSION"] = BDO_URL . "admin/mergealbums?act=merge&source_id=$source_id&dest_id=$dest_id";
+
+        return $data;
+    }
+
+    /**
+     * Parametres de la page de confirmation de fusion d'albums (branche
+     * « merge » non confirmee de mergeAlbums) : preflight informatif puis
+     * titre, question, avertissement, lignes d'impacts, champs caches et URL.
+     * Leve une AdminOperationException si le preflight refuse la fusion, que
+     * le controleur traite a l'identique ; le tableau retourné est passé a
+     * renderAdminConfirmation(), qui reste dans le controleur.
+     */
+    public function getMergeAlbumsConfirmationParams ($source_id, $dest_id)
+    {
+        $preflight = $this->preflight($source_id, $dest_id);
+        return array(
+            'title' => 'Fusion d\'albums',
+            'question' => 'Fusionner l\'album n&deg;' . $source_id . ' (supprim&eacute;) dans l\'album n&deg;' . $dest_id . ' (conserv&eacute;) ?',
+            'warning' => 'L\'album n&deg;' . $source_id . ' sera supprim&eacute; et ses donn&eacute;es rattach&eacute;es &agrave; l\'album n&deg;' . $dest_id . '. Cette op&eacute;ration est irr&eacute;versible.',
+            'details' => self::impactLines($preflight),
+            'fields' => array(
+                'conf' => 'ok',
+                'source_id' => $source_id,
+                'dest_id' => $dest_id
+            ),
+            'action' => BDO_URL . "admin/mergealbums?act=merge",
+            'cancel' => BDO_URL . "admin/mergealbums?source_id=$source_id&dest_id=$dest_id",
+            'button' => 'Fusionner'
+        );
+    }
+
+    /**
      * Donnees de la page de consultation d'une operation journalisee : statut,
      * lignes d'etapes, libelles source/cible et possibilite de reprise. Les
      * URL de navigation et le titre de page restent ajoutes par le controleur.
@@ -523,6 +578,22 @@ class AdminMergeAlbumsService
             "OP_FINISHED" => (string) $op->FINISHED_DTE,
             "OP_ID_USER" => intval($op->ID_USER)
         );
+    }
+
+    /**
+     * Donnees completes de la page de consultation d'une operation (action
+     * Operation) : compose getOperationViewData() avec le titre de page et les
+     * URL de navigation, autrefois assemblés par le controleur.
+     * getOperationViewData() est inchangee (testee directement).
+     */
+    public function getOperationPageViewData ($op)
+    {
+        $data = $this->getOperationViewData($op);
+        $data["PAGETITLE"] = "Administration Bdovore - Op&eacute;ration n&deg;" . intval($op->ID_ADMIN_OPERATION);
+        $data["OP_TARGET_URL"] = BDO_URL . "admin/editalbum?alb_id=" . intval($op->TARGET_ID);
+        $data["OP_CANCEL_URL"] = BDO_URL . "admin/mergealbums";
+        $data["OP_RESUME_URL"] = BDO_URL . "admin/mergealbums?act=resume";
+        return $data;
     }
 
     // --------------------------------------------- etapes
