@@ -185,7 +185,9 @@
     max-width: 100%;
 }
 @media (max-width: 540px) {
-    #info_collection .buy,
+    #info_collection .buy {
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    }
     #info_collection .edition {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -206,22 +208,32 @@
     align-items: center;
     justify-content: center;
     vertical-align: middle;
-    margin: -4px 0 -4px 4px;
-    width: 23px;
-    height: 23px;
+    position: relative;
+    margin: 0 0 0 5px;
+    width: 13px;
+    height: 13px;
     padding: 0;
     border-radius: 50%;
-    background: #f9eded;
-    font: bold 15px Georgia, serif;
+    border: 1px solid #aba39f;
+    color: #756d69;
+    background: transparent;
+    font: bold 10px/1 Georgia, serif;
+}
+/* Agrandir la cible tactile sans agrandir le pictogramme. */
+#info_collection .copy-help::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
 }
 #info_collection summary .copy-help {
     margin-left: -3px;
     flex: none;
 }
 #info_collection .copy-help:hover,
+#info_collection .copy-help:focus-visible,
 #info_collection .copy-help[aria-expanded="true"] {
-    background: #900;
-    color: white;
+    border-color: currentColor;
+    color: #900;
 }
 #info_collection .copy-tip {
     position: absolute;
