@@ -15,7 +15,9 @@ require_once __DIR__ . '/Groupeserie.php';
  * $_FILES, $_SESSION) : le contrôleur lui passe des scalaires ou tableaux.
  * Il ne fait ni echo, ni die/exit, ni rendu de vue : il retourne des données
  * structurées et le contrôleur se charge des echo, redirections, codes HTTP,
- * gardes de mutation et set_var/render.
+ * gardes de mutation et set_var/render. Les méthodes getXxxViewData()
+ * assemblent les tableaux de variables de vue que le contrôleur passe à
+ * set_var(), à clés strictement identiques à celles d'avant extraction.
  */
 class AdminSerieService
 {
@@ -244,5 +246,166 @@ class AdminSerieService
             'serie' => $serie,
             'series_liees' => $listSerieLiee
         );
+    }
+
+    /**
+     * Choix du statut d'une série (FLG_FINI_SERIE) pour les listes
+     * déroulantes des vues « nouvelle série » et « fiche série »
+     * (anciennement $opt_status assemblé dans le contrôleur).
+     */
+    private function statusOptions ()
+    {
+        return array(
+            array(0, 'Finie'),
+            array(1, 'En cours'),
+            array(2, 'One Shot'),
+            array(3, 'Interrompue/Abandonn&eacute;e')
+        );
+    }
+
+    /**
+     * Variables de vue de l'ajout rapide d'une série (addSerie) : script de
+     * fermeture de la fancybox après une insertion, URL du formulaire pour
+     * l'affichage, tableau vide pour toute autre action.
+     */
+    public function getAddSerieViewData ($act)
+    {
+        if ($act == "insert") {
+            return array(
+                "script" => "parent.$.fancybox.close();"
+            );
+        }
+        if ($act == "") {
+            return array(
+                "URLACTION" => BDO_URL . "admin/addserie?act=insert"
+            );
+        }
+        return array();
+    }
+
+    /**
+     * Variables de vue du formulaire de création d'une série (editSerie,
+     * act=new) : fiche vide, statut « En cours » présélectionné et liens
+     * factices tant que la série n'est pas enregistrée.
+     */
+    public function getNewSerieViewData ()
+    {
+        return array(
+            "NBALBUMS" => "0",
+            "NBAUTEURS" => "0",
+            "NBNOTES" => "0",
+            "NBCOMMENTS" => "0",
+            "STYLE_NOTATION" => "",
+            "OPTSTATUS" => GetOptionValue($this->statusOptions(), 1),
+            "URLDELETE" => "javascript:alert('Déeactue;sactiv&eactue;');",
+            "ACTIONNAME" => "Enregistrer",
+            "CHKFLAG_SANS_ISBN_EAN" => "",
+            "URLEDITGENRE" => "javascript:alert('Veuillez d\'abord enregistrer vos modifications');",
+            "URLACTION" => BDO_URL . "admin/editserie?act=append",
+            "IDSERIE" => "",
+            "SERIE" => "",
+            "TRI" => "",
+            "IDGENRE" => "",
+            "GENRE" => "",
+            "NOTE" => "",
+            "WARNING_NOTE" => "",
+            "HISTOIRE_SERIE" => "",
+            "NBTOME" => "",
+            "URLMASSDETAIL" => "javascript:alert('Déeactue;sactiv&eactue;');",
+            "URLMASSUPDATE" => "javascript:alert('Déeactue;sactiv&eactue;');",
+            "URLMASSRENAME" => "javascript:alert('Déeactue;sactiv&eactue;');",
+            "URLMASSCOUV" => "javascript:alert('Déeactue;sactiv&eactue;');",
+            "URLAJOUTALB" => "javascript:alert('Veuillez d\'abord enregistrer vos modifications');",
+            "dbs_serie_liee" => array()
+        );
+    }
+
+    /**
+     * Variables de vue de la fiche série (editSerie, act vide) : données de
+     * getSeriePageData() mises en forme pour le template (message de
+     * notification des notes/commentaires, URLs d'action, statut courant).
+     */
+    public function getEditSerieViewData ($serie_id)
+    {
+        $data = $this->getSeriePageData($serie_id);
+        $serie = $data['serie'];
+        $dbs_tome = $data['dbs_tome'];
+        $dbs_auteur = $data['dbs_auteur'];
+        $nb_auteur = $data['nb_auteur'];
+        $listSerieLiee = $data['series_liees'];
+
+        //affichage du message de notification de note/commentaire de membre sur la serie
+        $warning_note = "";
+        if ($serie->NB_NOTE_SERIE == '0') {
+            $warning_note = '<div>Aucun membre n\'a not&eacute;/comment&eacute; la s&eacute;rie.</div>';
+        } else {
+            $warning_note = '<div class="b">Des membres ont not&eacute;/comment&eacute; la s&eacute;rie.</div>';
+        }
+        return array(
+            "IDSERIE" => $serie->ID_SERIE,
+            "SERIE" => stripslashes($serie->NOM_SERIE),
+            "TRI" => $serie->TRI_SERIE,
+            "IDGENRE" => $serie->ID_GENRE,
+            "GENRE" => $serie->NOM_GENRE,
+            "NOTE" => $serie->NB_NOTE_SERIE,
+            "WARNING_NOTE" => $warning_note,
+            "HISTOIRE_SERIE" => $serie->HISTOIRE_SERIE,
+            "OPTSTATUS" => GetOptionValue($this->statusOptions(), $serie->FLG_FINI_SERIE),
+            "NBTOME" => $serie->NB_TOME_FINAL,
+            "NBALBUMS" => $serie->NB_ALBUM,
+            "NBAUTEURS" => $nb_auteur,
+            "URLDELETE" => BDO_URL . "admin/editserie?act=delete&idserie=" . $serie->ID_SERIE,
+            "ACTIONNAME" => "Valider les Modifications",
+            "CHKFLAG_SANS_ISBN_EAN" => ($serie->FLAG_SANS_ISBN_EAN == 1 ? 'checked' : ''),
+            "URLEDITGENRE" => BDO_URL . "admin/editgenre?genre_id=" . $serie->ID_GENRE,
+            "URLMASSDETAIL" => BDO_URL . "admin/mudetail?serie=" . $serie->ID_SERIE,
+            "URLMASSUPDATE" => BDO_URL . "admin/muserie?serie=" . $serie->ID_SERIE,
+            "URLMASSRENAME" => BDO_URL . "admin/murenameserie?serie=" . $serie->ID_SERIE,
+            "URLMASSCOUV" => BDO_URL . "admin/mucouvserie?serie=" . $serie->ID_SERIE,
+            "URLAJOUTALB" => BDO_URL . "admin/editalbum?act=newfserie&id_serie=" . $serie->ID_SERIE,
+            "URLACTION" => BDO_URL . "admin/editserie?act=update",
+            "dbs_tome" => $dbs_tome,
+            "dbs_auteur" => $dbs_auteur,
+            "dbs_serie_liee" => $listSerieLiee
+        );
+    }
+
+    /**
+     * Payload de l'écran de confirmation de suppression d'une série
+     * (editSerie, act=delete sans confirmation), prêt pour
+     * renderAdminConfirmation().
+     */
+    public function getDeleteSerieConfirmationViewData ($idserie)
+    {
+        return array(
+            'title' => "Suppression d'une s&eacute;rie",
+            'question' => 'Etes-vous sur de vouloir effacer la s&eacute;rie n. ' . $idserie . ' ?',
+            'warning' => 'La s&eacute;rie sera d&eacute;finitivement supprim&eacute;e de la base. La suppression est refus&eacute;e si la s&eacute;rie contient encore des albums.',
+            'fields' => array(
+                'conf' => 'ok',
+                'idserie' => $idserie
+            ),
+            'action' => BDO_URL . "admin/editserie?act=delete",
+            'cancel' => BDO_URL . "admin/editserie?serie_id=" . $idserie,
+            'button' => 'Supprimer'
+        );
+    }
+
+    /**
+     * Champs cachés de l'écran de confirmation « série sans EAN / ISBN » :
+     * jeton de confirmation et drapeau, puis les valeurs de la fiche dans
+     * l'ordre où le contrôleur les a lues et validées ($post), puis les
+     * liens entre séries aplatis en idSerie[index] (entiers).
+     */
+    public function buildSansIsbnEanFields ($post, $linkedSeries)
+    {
+        $fields = array('confirm_sans_isbn_ean' => 'ok', 'FLAG_SANS_ISBN_EAN' => '1');
+        foreach ($post as $name => $value) {
+            $fields[$name] = $value;
+        }
+        foreach (array_values($linkedSeries) as $index => $id) {
+            $fields['idSerie[' . $index . ']'] = intval($id);
+        }
+        return $fields;
     }
 }

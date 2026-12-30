@@ -286,28 +286,18 @@ protected function adminGenreService() {
         $this->view->set_var(array("PAGETITLE" => "Ajout rapide : serie"));
         if (User::minAccesslevel(1)) {
             $act = Bdo_Input::post("act", Bdo_Input::get("act"));
+            $service = $this->adminSerieService();
             // Mettre à jour les informations
             if ($act == "insert") {
                 $this->guardAdminMutation();
-                $service = $this->adminSerieService();
                 $service->quickAddSerie(
                     Bdo_Input::post('txtNomSerie'),
                     Bdo_Input::postInteger("txtGenreId")
                 );
-
-                // fichier à utiliser
-                $this->view->set_var(array(
-                    "script" => "parent.$.fancybox.close();"
-                ));
             }
 
-            // Afficher le formulaire pré - remplis
-            elseif ($act == "") {
-
-                $this->view->set_var(array(
-                    "URLACTION" => BDO_URL . "admin/addserie?act=insert"
-                ));
-            }
+            // Afficher le formulaire pré - remplis ou le script de fermeture
+            $this->view->set_var($service->getAddSerieViewData($act));
             $this->view->layout = "iframe";
             $this->view->render();
         }
@@ -963,36 +953,26 @@ protected function adminGenreService() {
 
     private function confirmSerieSansIsbnEan($act, $serie_id, $impact = null) {
         if (Bdo_Input::post('confirm_sans_isbn_ean') === 'ok') return;
-        $fields = array('confirm_sans_isbn_ean' => 'ok', 'FLAG_SANS_ISBN_EAN' => '1');
+        $post = array();
         foreach (array('txtSerieId', 'txtSerie', 'txtGenreId', 'chkFini', 'txtNbTome', 'txtTri', 'txtSerieHist') as $name) {
             $value = Bdo_Input::post($name);
             if (!is_scalar($value)) $this->refuseAdminMutation('Données de série invalides.');
-            $fields[$name] = $value;
+            $post[$name] = $value;
         }
         $linkedSeries = Bdo_Input::post('idSerie', array());
         if (!is_array($linkedSeries)) $this->refuseAdminMutation('Liens de série invalides.');
-        foreach (array_values($linkedSeries) as $index => $id) {
+        foreach (array_values($linkedSeries) as $id) {
             if (!is_scalar($id)) $this->refuseAdminMutation('Lien de série invalide.');
-            $fields['idSerie[' . $index . ']'] = intval($id);
         }
         $this->view->layout = 'iframe';
+        $service = $this->adminSerieService();
         $this->renderAdminConfirmation(
-            $this->adminSerieService()->buildSansIsbnEanConfirmation($act, $serie_id, $impact, $fields)
+            $service->buildSansIsbnEanConfirmation($act, $serie_id, $impact, $service->buildSansIsbnEanFields($post, $linkedSeries))
         );
     }
 
     public function editSerie() {
         if (User::minAccesslevel(1)) {
-
-// Tableau pour les choix d'options du status des series
-            $opt_status[0][0] = 0;
-            $opt_status[0][1] = 'Finie';
-            $opt_status[1][0] = 1;
-            $opt_status[1][1] = 'En cours';
-            $opt_status[2][0] = 2;
-            $opt_status[2][1] = 'One Shot';
-            $opt_status[3][0] = 3;
-            $opt_status[3][1] = 'Interrompue/Abandonn&eacute;e';
 
             $act = Bdo_Input::post("act", Bdo_Input::get("act"));
             $conf = Bdo_Input::post("conf", Bdo_Input::get("conf"));
@@ -1048,54 +1028,13 @@ protected function adminGenreService() {
                     exit();
                 } else {// Affiche la demande de confirmation
                     $this->view->layout = "iframe";
-                    $this->renderAdminConfirmation(array(
-                        'title' => "Suppression d'une s&eacute;rie",
-                        'question' => 'Etes-vous sur de vouloir effacer la s&eacute;rie n. ' . $idserie . ' ?',
-                        'warning' => 'La s&eacute;rie sera d&eacute;finitivement supprim&eacute;e de la base. La suppression est refus&eacute;e si la s&eacute;rie contient encore des albums.',
-                        'fields' => array(
-                            'conf' => 'ok',
-                            'idserie' => $idserie
-                        ),
-                        'action' => BDO_URL . "admin/editserie?act=delete",
-                        'cancel' => BDO_URL . "admin/editserie?serie_id=" . $idserie,
-                        'button' => 'Supprimer'
-                    ));
+                    $this->renderAdminConfirmation($service->getDeleteSerieConfirmationViewData($idserie));
                 }
             }
 // AFFICHE UN FORMULAIRE VIDE
             elseif ($act == "new") {
 
-                $this->view->set_var(array(
-                    "NBALBUMS" => "0",
-                    "NBAUTEURS" => "0",
-                    "NBNOTES" => "0",
-                    "NBCOMMENTS" => "0",
-                    "STYLE_NOTATION" => "",
-                    "OPTSTATUS" => GetOptionValue($opt_status, 1),
-                    "URLDELETE" => "javascript:alert('Déeactue;sactiv&eactue;');",
-                    "ACTIONNAME" => "Enregistrer",
-                    "CHKFLAG_SANS_ISBN_EAN" => "",
-                    "URLEDITGENRE" => "javascript:alert('Veuillez d\'abord enregistrer vos modifications');",
-                    "URLACTION" => BDO_URL . "admin/editserie?act=append",
-                    "IDSERIE" => "",
-                    "SERIE" => "",
-                    "TRI" => "",
-                    "IDGENRE" => "",
-                    "GENRE" => "",
-                    "NOTE" => "",
-                    "WARNING_NOTE" => "",
-                    "HISTOIRE_SERIE" => "",
-                    
-                    "NBTOME" => "",
-                    
-                    
-                    "URLMASSDETAIL" => "javascript:alert('Déeactue;sactiv&eactue;');",
-                    "URLMASSUPDATE" => "javascript:alert('Déeactue;sactiv&eactue;');",
-                    "URLMASSRENAME" => "javascript:alert('Déeactue;sactiv&eactue;');",
-                    "URLMASSCOUV" => "javascript:alert('Déeactue;sactiv&eactue;');",
-                    "URLAJOUTALB" => "javascript:alert('Veuillez d\'abord enregistrer vos modifications');",
-                    "dbs_serie_liee" => array()
-                ));
+                $this->view->set_var($service->getNewSerieViewData());
                 // assigne la barre de login
                 $this->view->layout = "iframe";
                 $this->view->render();
@@ -1120,49 +1059,7 @@ protected function adminGenreService() {
 
 // AFFICHER UNE SERIE
             elseif ($act == "") {
-                $champ_form_style = 'champ_form_desactive';
-                $serie_id = Bdo_Input::get("serie_id");
-                $data = $service->getSeriePageData($serie_id);
-                $serie = $data['serie'];
-                $dbs_tome = $data['dbs_tome'];
-                $dbs_auteur = $data['dbs_auteur'];
-                $nb_auteur = $data['nb_auteur'];
-                $listSerieLiee = $data['series_liees'];
-
-                //affichage du message de notification de note/commentaire de membre sur la serie
-                $warning_note = "";
-                if ($serie->NB_NOTE_SERIE == '0') {
-                    $warning_note = '<div>Aucun membre n\'a not&eacute;/comment&eacute; la s&eacute;rie.</div>';
-                } else {
-                    $warning_note = '<div class="b">Des membres ont not&eacute;/comment&eacute; la s&eacute;rie.</div>';
-                }
-                $this->view->set_var(array(
-                    "IDSERIE" => $serie->ID_SERIE,
-                    "SERIE" => stripslashes($serie->NOM_SERIE),
-                    "TRI" => $serie->TRI_SERIE,
-                    "IDGENRE" => $serie->ID_GENRE,
-                    "GENRE" => $serie->NOM_GENRE,
-                    "NOTE" => $serie->NB_NOTE_SERIE,
-                    "WARNING_NOTE" => $warning_note,
-                    "HISTOIRE_SERIE" => $serie->HISTOIRE_SERIE,
-                    "OPTSTATUS" => GetOptionValue($opt_status, $serie->FLG_FINI_SERIE),
-                    "NBTOME" => $serie->NB_TOME_FINAL,
-                    "NBALBUMS" => $serie->NB_ALBUM,
-                    "NBAUTEURS" => $nb_auteur,
-                    "URLDELETE" => BDO_URL . "admin/editserie?act=delete&idserie=" . $serie->ID_SERIE,
-                    "ACTIONNAME" => "Valider les Modifications",
-                    "CHKFLAG_SANS_ISBN_EAN" => ($serie->FLAG_SANS_ISBN_EAN == 1 ? 'checked' : ''),
-                    "URLEDITGENRE" => BDO_URL . "admin/editgenre?genre_id=" . $serie->ID_GENRE,
-                    "URLMASSDETAIL" => BDO_URL . "admin/mudetail?serie=" . $serie->ID_SERIE,
-                    "URLMASSUPDATE" => BDO_URL . "admin/muserie?serie=" . $serie->ID_SERIE,
-                    "URLMASSRENAME" => BDO_URL . "admin/murenameserie?serie=" . $serie->ID_SERIE,
-                    "URLMASSCOUV" => BDO_URL . "admin/mucouvserie?serie=" . $serie->ID_SERIE,
-                    "URLAJOUTALB" => BDO_URL . "admin/editalbum?act=newfserie&id_serie=" . $serie->ID_SERIE,
-                    "URLACTION" => BDO_URL . "admin/editserie?act=update",
-                    "dbs_tome" => $dbs_tome,
-                    "dbs_auteur" => $dbs_auteur,
-                    "dbs_serie_liee" => $listSerieLiee
-                ));
+                $this->view->set_var($service->getEditSerieViewData(Bdo_Input::get("serie_id")));
 
                 $this->view->layout = "iframe";
                 $this->view->render();
