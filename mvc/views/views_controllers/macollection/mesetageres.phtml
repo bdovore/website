@@ -255,7 +255,7 @@ $page = $view->getHelper('pagination');
     }
     .filter-content {
         padding: 15px;
-        max-height: 500px;
+        max-height: 1500px;
         overflow: hidden;
         transition: max-height 0.3s ease;
     }
@@ -395,13 +395,14 @@ $page = $view->getHelper('pagination');
    
     <div class="dataTables_wrapper">
         <form id="f_collection" method="GET" action="" >
+            <input type="hidden" name="view" value="table">
             <!-- Champ caché pour conserver l'état des filtres -->
             <input type="hidden" name="filters" id="filter_state" value="<?php echo isset($_GET['filters']) && $_GET['filters'] === 'open' ? 'open' : 'closed'; ?>">
             
             <!-- Section des filtres améliorée avec repliement -->
             <div class="filter-section">
                 <div class="filter-header" onclick="toggleFilters()">
-                    <h4><i class="fas fa-filter"></i> Filtres de collection</h4>
+                    <h4><i class="fas fa-filter"></i> Filtres de collection<?php if ($view->filtresExemplaire) echo ' · Exemplaire (' . count($view->filtresExemplaire) . ')'; ?></h4>
                     <i class="fas fa-chevron-down chevron"></i>
                 </div>
                 <div class="filter-content">
@@ -466,6 +467,7 @@ $page = $view->getHelper('pagination');
                         <span>Coffret</span>
                     </label>
                 </div>
+                <?php include __DIR__ . '/filtres-exemplaire.phtml'; ?>
             </div>
             </div>
             <!-- Conteneur flex pour aligner les éléments sur la même ligne -->

@@ -97,6 +97,56 @@ class Useralbum extends Bdo_Db_Line
         return array_column(Db_fetch_all_obj($result), 'libelle');
     }
 
+    /** Listes de Mes albums, indépendantes de la page et des filtres en cours. */
+    public function optionsExemplaire(int $userId): array {
+        $options = ['etagere' => [], 'vendeur' => [], 'num_exemplaire' => [], 'nb_tirage' => []];
+        $rows = Db_query("SELECT DISTINCT TRIM(vendeur) AS vendeur,
+                IF(flg_num = 'O', NULL, TRIM(etagere)) AS etagere,
+                IF(flg_num = 'O' OR flg_tirage_limite <> 'O', NULL, num_exemplaire) AS num_exemplaire,
+                IF(flg_num = 'O' OR flg_tirage_limite <> 'O', NULL, nb_tirage) AS nb_tirage
+            FROM users_album WHERE user_id = $userId AND flg_achat = 'N'
+                AND (vendeur IS NOT NULL OR etagere IS NOT NULL OR flg_tirage_limite = 'O')");
+        while ($row = Db_fetch_array($rows)) {
+            foreach ($row as $field => $value) {
+                if ($value !== null && $value !== '') {
+                    // Ne pas placer les libellés privés en clair dans l'URL de recherche.
+                    $key = hash('sha256', "$userId:$field:$value");
+                    $options[$field][$key] = $value;
+                }
+            }
+        }
+        foreach (array_keys($options) as $field) {
+            asort($options[$field], SORT_NATURAL | SORT_FLAG_CASE);
+        }
+        $options['etat'] = self::ETATS;
+        $options['etagere']['absent'] = 'Sans étagère';
+        $options['vendeur']['absent'] = 'Non renseigné';
+        $options['etat']['absent'] = 'Non renseigné';
+        $options['flg_a_vendre'] = $options['flg_tirage_limite'] = ['O' => 'Oui'];
+        return $options;
+    }
+
+    /** Les clés reçues sont validées dans les listes du membre avant cet appel. */
+    public function conditionsExemplaire(array $filters, array $options): string {
+        $sql = '';
+        if (array_diff_key($filters, ['vendeur' => true])) {
+            $sql .= " AND COALESCE(ua.flg_num, 'N') <> 'O'";
+        }
+        if (isset($filters['num_exemplaire']) || isset($filters['nb_tirage'])) {
+            $filters['flg_tirage_limite'] = 'O';
+        }
+        foreach (['etagere', 'vendeur', 'etat', 'flg_a_vendre', 'flg_tirage_limite', 'num_exemplaire', 'nb_tirage'] as $field) {
+            if (!isset($filters[$field])) {
+                continue;
+            }
+            $column = in_array($field, ['etagere', 'vendeur'], true) ? "NULLIF(TRIM(ua.$field), '')" : "ua.$field";
+            $key = $filters[$field];
+            $value = $field === 'etat' || str_starts_with($field, 'flg_') ? $key : $options[$field][$key];
+            $sql .= " AND $column" . ($key === 'absent' ? " IS NULL" : " = '" . Db_Escape_String($value) . "'");
+        }
+        return $sql;
+    }
+
     public function select () {
         $select = "
                   SELECT

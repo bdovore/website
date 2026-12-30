@@ -399,6 +399,16 @@ class Macollection extends Bdo_Controller {
           if ($num== "O") $where .= " and FLG_NUM = 'O' ";
           if ($coffret == "O") $where .= " and FLG_TYPE = 1";
 
+          $options = $this->Useralbum->optionsExemplaire($user_id);
+          $selected = [];
+          foreach ($options as $field => $choices) {
+              $key = Bdo_Input::get($field);
+              if (is_string($key) && isset($choices[$key])) {
+                  $selected[$field] = $key;
+              }
+          }
+          $where .= $this->Useralbum->conditionsExemplaire($selected, $options);
+
           if ($sel_type <> "Tous") {
               $where .= " and g.ORIGINE = '".Db_Escape_String($sel_type) ."'";
           }
@@ -425,6 +435,8 @@ class Macollection extends Bdo_Controller {
           $nbr = Db_CountRow($this->Useralbum->select().$where);
 
           $this->view->set_var( array (
+              "optionsExemplaire" => $options,
+              "filtresExemplaire" => $selected,
               "dbs_tome" => $dbs_tome,
               "page" => $page,
               "length" => $length,

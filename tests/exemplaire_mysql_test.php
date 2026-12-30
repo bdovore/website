@@ -1,7 +1,7 @@
 <?php
 // Utiliser une base locale BDovore migrée, avec le catalogue. Écriture dans une table temporaire uniquement.
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
-class User { public static function minAccesslevel($level) {return false;} }
+class User { public static function minAccesslevel($level) {return $level === 2 && !empty($_SESSION["userConnect"]->user_id);} }
 define('BDO_TD_WIDTH', 100);
 define('BDO_DB_SID', getenv('BDO_TEST_DATABASE') ?: 'bdovore_db');
 define('BDO_CACHE_ENABLED', false);
@@ -81,6 +81,37 @@ checkCopy($row->ETAGERE === 'Étagère & B+3' && $row->VENDEUR === "L'ami" &&
     $row->NUM_EXEMPLAIRE === '042' && $row->NB_TIRAGE == 500 && $row->ETAT == 4 &&
     $row->FLG_LU === 'O' && $row->FLG_A_VENDRE === 'O' && $row->FLG_TIRAGE_LIMITE === 'O' &&
     str_starts_with($row->DATE_ACHAT,'2025-06-12'), 'Sauvegarde partielle');
+function mesAlbums(array $params) {
+    $_COOKIE['view_mode'] = 'table';
+    $_GET = $params + ['length' => 12];
+    $controller = new Macollection();
+    $controller->view = new class {
+        public $data = [];
+        public function set_var($key, $value = null) {
+            $this->data = (is_array($key) ? $key : [$key => $value]) + $this->data;
+        }
+        public function render() {}
+    };
+    $controller->mesEtageres();
+    return (object)$controller->view->data;
+}
+$options = mesAlbums([])->optionsExemplaire;
+$filters = ['etat'=>'4', 'flg_tirage_limite'=>'O', 'flg_a_vendre'=>'O'];
+foreach (['etagere'=>'Étagère & B+3', 'vendeur'=>"L'ami", 'num_exemplaire'=>'042', 'nb_tirage'=>'500'] as $field => $value) {
+    $filters[$field] = array_search($value, $options[$field], true);
+    checkCopy($filters[$field] !== false, "Option $field");
+}
+foreach (['table', 'grid'] as $mode) {
+    $list = mesAlbums(['view'=>$mode] + $filters);
+    checkCopy($list->nbr == 1 && count($list->dbs_tome->a_dataQuery) === 1 && count($list->filtresExemplaire) === 7, "Filtres $mode");
+    checkCopy(mesAlbums(['view'=>$mode, 'cb_lu'=>'O'] + $filters)->nbr == 0, 'Cumul avec les filtres existants');
+}
+checkCopy(mesAlbums(['etat'=>'absent'])->nbr == 0, 'État renseigné');
+checkCopy(mesAlbums(['etat'=>['4'], 'vendeur'=>'inconnu'])->filtresExemplaire === [], 'Filtres invalides');
+$db->query("UPDATE users_album SET flg_num='O' WHERE user_id=1");
+checkCopy(mesAlbums(['etagere'=>'absent'])->nbr == 0 && mesAlbums(['flg_a_vendre'=>'O'])->nbr == 0, 'Numérique');
+checkCopy(mesAlbums(['vendeur'=>$filters['vendeur']])->nbr == 1, 'Vendeur numérique');
+$db->query("UPDATE users_album SET flg_num='N' WHERE user_id=1");
 $export = new ReflectionMethod(Export::class, 'getRowsFromData');
 checkCopy($export->invoke(new Export(), [21,22,26], [$row], 0)[0] === ['Étagère & B+3','Très bon état','042'], 'Export');
 foreach ([0, 1] as $mode) {
@@ -106,6 +137,10 @@ $db->query("INSERT INTO users_album (user_id,id_edition,flg_achat,etagere,vendeu
     (1, 15000003, 'N', '  A2  ', '   '),
     (1, 15000004, 'O', 'Wishlist', 'Futur vendeur'),
     (2, 15000001, 'N', 'Bureau', 'Autre vendeur')");
+$list = mesAlbums(['etagere'=>'absent', 'etat'=>'absent', 'user_id'=>2]);
+checkCopy($list->nbr == 1 && array_values($list->optionsExemplaire['etagere']) === ['A2', 'Salon', 'Sans étagère'],
+    'Sans étagère et options limitées aux albums du membre connecté');
+checkCopy(!in_array('Autre vendeur', $list->optionsExemplaire['vendeur'], true), 'Vendeur privé');
 function suggestions($user, $field) {
     $_SESSION['userConnect']->user_id = $user;
     $_GET = ['data'=>'SuggestionsExemplaire', 'compress'=>0, 'champ'=>$field, 'user_id'=>$user === 1 ? 2 : 1];

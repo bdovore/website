@@ -169,7 +169,7 @@
 
 .filter-content {
     padding: 15px;
-    max-height: 500px;
+    max-height: 1500px;
     overflow: hidden;
     transition: max-height 0.3s ease;
 }
@@ -332,7 +332,7 @@ if (! isset($page)) {
             <!-- Section des filtres améliorée avec repliement -->
             <div class="filter-section">
                 <div class="filter-header" onclick="toggleFilters()">
-                    <h4><i class="fas fa-filter"></i> Filtres de collection</h4>
+                    <h4><i class="fas fa-filter"></i> Filtres de collection<?php if ($view->filtresExemplaire) echo ' · Exemplaire (' . count($view->filtresExemplaire) . ')'; ?></h4>
                     <i class="fas fa-chevron-down chevron"></i>
                 </div>
                 <div class="filter-content">
@@ -397,6 +397,7 @@ if (! isset($page)) {
                         <span>Coffret</span>
                     </label>
                 </div>
+                <?php include __DIR__ . '/filtres-exemplaire.phtml'; ?>
             </div>
             </div>
             
