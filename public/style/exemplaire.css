@@ -209,7 +209,8 @@
     justify-content: center;
     vertical-align: middle;
     position: relative;
-    margin: 0 0 0 5px;
+    top: -5px;
+    margin: 0 0 0 3px;
     width: 13px;
     height: 13px;
     padding: 0;
@@ -226,7 +227,7 @@
     inset: -6px;
 }
 #info_collection summary .copy-help {
-    margin-left: -3px;
+    margin-left: -5px;
     flex: none;
 }
 #info_collection .copy-help:hover,
