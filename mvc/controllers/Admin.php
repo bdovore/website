@@ -260,16 +260,11 @@ class Admin extends Bdo_Controller {
             // Mettre à jour les informations
             if ($act == "insert") {
                 $this->guardAdminMutation();
-                $tri = substr(trim(clean_article(Bdo_Input::post('txtNomSerie'))), 0, 3);
-                $this->loadModel("Serie");
-                $this->Serie->set_dataPaste(array(
-                    "NOM" => Bdo_Input::post('txtNomSerie'),
-                    "ID_GENRE" => Bdo_Input::postInteger("txtGenreId"),
-                    "NOTE" => "0",
-                    "FLG_FINI" => "1",
-                    "TRI" => $tri
-                ));
-                $this->Serie->update();
+                $this->loadModel('AdminSerieService');
+                $this->AdminSerieService->quickAddSerie(
+                    Bdo_Input::post('txtNomSerie'),
+                    Bdo_Input::postInteger("txtGenreId")
+                );
 
                 // fichier à utiliser
                 $this->view->set_var(array(
@@ -2209,21 +2204,11 @@ class Admin extends Bdo_Controller {
             if (!is_scalar($id)) $this->refuseAdminMutation('Lien de série invalide.');
             $fields['idSerie[' . $index . ']'] = intval($id);
         }
+        $this->loadModel('AdminSerieService');
         $this->view->layout = 'iframe';
-        $this->renderAdminConfirmation(array(
-            'title' => 'Série sans EAN / ISBN',
-            'question' => 'Confirmer le réglage « Sans ean / isbn » pour cette série ?',
-            'warning' => 'Attention, tous les albums de cette série seront tagués « sans ean / isbn ».',
-            'details' => array(
-                ($impact ? intval($impact->NB_ALBUMS) : 0) . ' album(s), soit ' . ($impact ? intval($impact->NB_EDITIONS) : 0) . ' édition(s) concernée(s).',
-                'Toutes les éditions seront marquées, y compris les éditions en attente. Les ISBN/EAN déjà saisis seront conservés.',
-                'La case sera précochée pour les prochaines éditions ajoutées dans cette série.'
-            ),
-            'fields' => $fields,
-            'action' => BDO_URL . 'admin/editserie?act=' . $act,
-            'cancel' => BDO_URL . 'admin/editserie?' . ($serie_id ? 'serie_id=' . $serie_id : 'act=new'),
-            'button' => 'Confirmer et enregistrer'
-        ));
+        $this->renderAdminConfirmation(
+            $this->AdminSerieService->buildSansIsbnEanConfirmation($act, $serie_id, $impact, $fields)
+        );
     }
 
     public function editSerie() {
@@ -2242,40 +2227,35 @@ class Admin extends Bdo_Controller {
             $act = Bdo_Input::post("act", Bdo_Input::get("act"));
             $conf = Bdo_Input::post("conf", Bdo_Input::get("conf"));
             $idserie = Bdo_Input::get("idserie");
-            $this->loadModel("Serie");
-            $this->loadModel("Tome");
+            $this->loadModel('AdminSerieService');
+            $service = $this->AdminSerieService;
 // Mettre à jour les informations
             if ($act == "update") {
                 $this->guardAdminMutation();
                 $serie_id = Bdo_Input::postInteger('txtSerieId');
-                if ($serie_id <= 0 || !($impact = $this->Serie->getSansIsbnEanImpact($serie_id))) {
+                $impact = $serie_id > 0 ? $service->getSansIsbnEanImpact($serie_id) : null;
+                if ($serie_id <= 0 || !$impact) {
                     $this->refuseAdminMutation('Identifiant de série invalide.');
                 }
                 $sansIsbnEan = Bdo_Input::post('FLAG_SANS_ISBN_EAN') === '1';
-                $applyToEditions = $sansIsbnEan && intval($impact->FLAG_SANS_ISBN_EAN) !== 1;
+                $applyToEditions = $service->shouldApplySansIsbnEanToEditions($sansIsbnEan, $impact);
                 if ($applyToEditions) $this->confirmSerieSansIsbnEan('update', $serie_id, $impact);
-                $this->Serie->set_dataPaste(array(
-                    "ID_SERIE" => Bdo_Input::post("txtSerieId"),
-                    "NOM" => Bdo_Input::post("txtSerie"),
-                    "ID_GENRE" => Bdo_Input::post('txtGenreId'),
-                    "FLG_FINI" => Bdo_Input::post('chkFini'),
-                    "NB_TOME" => Bdo_Input::post('txtNbTome'),
-                    "TRI" => Bdo_Input::post('txtTri'),
-                    "HISTOIRE" => Bdo_Input::post("txtSerieHist")
+                $result = $service->updateSerie(array(
+                    'id_serie' => $serie_id,
+                    'id_serie_raw' => Bdo_Input::post("txtSerieId"),
+                    'nom' => Bdo_Input::post("txtSerie"),
+                    'id_genre' => Bdo_Input::post('txtGenreId'),
+                    'id_genre_int' => Bdo_Input::postInteger('txtGenreId'),
+                    'flg_fini' => Bdo_Input::post('chkFini'),
+                    'nb_tome' => Bdo_Input::post('txtNbTome'),
+                    'tri' => Bdo_Input::post('txtTri'),
+                    'histoire' => Bdo_Input::post("txtSerieHist"),
+                    'sans_isbn_ean' => $sansIsbnEan,
+                    'apply_to_editions' => $applyToEditions,
+                    'series_liees' => Bdo_Input::post("idSerie", [])
                 ));
-                $this->Serie->update();
-                if (issetNotEmpty($this->Serie->error)) {
+                if (issetNotEmpty($result['error'])) {
                     exit();
-                }
-                $this->Serie->setSansIsbnEan($serie_id, $sansIsbnEan, $applyToEditions);
-                $this->Tome->updateGenreForSerie(Bdo_Input::postInteger("txtSerieId"), Bdo_Input::postInteger('txtGenreId'));
-                
-                // mise à jour des liens entre séries
-                $this->loadModel("Groupeserie");
-                $this->Groupeserie->deleteLiens(Bdo_Input::post("txtSerieId"));
-                $listSerieLiee = Bdo_Input::post("idSerie",[]);
-                if (count($listSerieLiee) > 0 ) {
-                    $this->Groupeserie->addLiens(Bdo_Input::post("txtSerieId"),$listSerieLiee);
                 }
 
                 echo '<META http-equiv="refresh" content="1; URL=editserie?serie_id=' . Bdo_Input::post("txtSerieId") . '">' . "Mise &agrave; jour effectu&eacute;e";
@@ -2289,16 +2269,10 @@ class Admin extends Bdo_Controller {
                     if ($idserie <= 0) {
                         $this->refuseAdminMutation('Identifiant de s&eacute;rie invalide.');
                     }
-                    // echo "Recherche d'album pour série ". $idserie;
-                    $this->Tome->load("c", " WHERE bd_tome.id_serie = " . $idserie);
-                    // echo "Load tome : vérification avant suppression pour série ".$idserie;
-                    $nb_tome = $this->Tome->dbSelect->nbLineResult;
-                    if ($nb_tome > 0)
-                        exit('La s&eacute;rie contient encore ' . $nb_tome . ' album(s). Suppression interdite.');
-                    //echo "Tentatative de suppression";
-                    $this->Serie->set_dataPaste(array("ID_SERIE" => $idserie));
-                    $this->Serie->delete();
-                    if (issetNotEmpty($this->Serie->error)) {
+                    $result = $service->deleteSerie($idserie);
+                    if ($result['nb_albums'] > 0)
+                        exit('La s&eacute;rie contient encore ' . $result['nb_albums'] . ' album(s). Suppression interdite.');
+                    if (issetNotEmpty($result['error'])) {
                         exit();
                     }
                     echo 'La serie a &eacute;t&eacute; effac&eacute;e de la base.';
@@ -2363,77 +2337,58 @@ class Admin extends Bdo_Controller {
                 $this->guardAdminMutation();
                 $sansIsbnEan = Bdo_Input::post('FLAG_SANS_ISBN_EAN') === '1';
                 if ($sansIsbnEan) $this->confirmSerieSansIsbnEan('append', 0);
-                if (Bdo_Input::post('txtTri') == '') {
-                    $tri = substr(trim(clean_article(stripslashes(Bdo_Input::post('txtSerie')))), 0, 3);
-                } else {
-                    $tri = Bdo_Input::post('txtTri');
-                }
-                $this->Serie->set_dataPaste(array(
-                    "NOM" => Bdo_Input::post("txtSerie"),
-                    "ID_GENRE" => Bdo_Input::post('txtGenreId'),
-                    "FLG_FINI" => Bdo_Input::post('chkFini'),
-                    "NB_TOME" => Bdo_Input::post('txtNbTome'),
-                    "TRI" => $tri,
-                    "HISTOIRE" => Bdo_Input::post("txtSerieHist")
+                $result = $service->appendSerie(array(
+                    'nom' => Bdo_Input::post("txtSerie"),
+                    'id_genre' => Bdo_Input::post('txtGenreId'),
+                    'flg_fini' => Bdo_Input::post('chkFini'),
+                    'nb_tome' => Bdo_Input::post('txtNbTome'),
+                    'tri' => Bdo_Input::post('txtTri'),
+                    'histoire' => Bdo_Input::post("txtSerieHist"),
+                    'sans_isbn_ean' => $sansIsbnEan
                 ));
-                $this->Serie->update();
-                $lid = $this->Serie->ID_SERIE;
-                $this->Serie->setSansIsbnEan($lid, $sansIsbnEan);
-                echo GetMetaTag(2, "La s&eacute;rie a &eacute;t&eacute; ajout&eacute;e", (BDO_URL . "admin/editserie?serie_id=" . $lid));
+                echo GetMetaTag(2, "La s&eacute;rie a &eacute;t&eacute; ajout&eacute;e", (BDO_URL . "admin/editserie?serie_id=" . $result['id_serie']));
             }
 
 // AFFICHER UNE SERIE
             elseif ($act == "") {
                 $champ_form_style = 'champ_form_desactive';
                 $serie_id = Bdo_Input::get("serie_id");
-                // Selectionne les albums présents dans la série
-                $dbs_tome = $this->Tome->load("c", " WHERE bd_tome.ID_SERIE=" . $serie_id);
-
-                $nb_tome = $this->Tome->dbSelect->nbLineResult;
-
-
-                // Selectionne les auteurs ayant travaillé pour la série
-                $this->loadModel("Auteur");
-                $dbs_auteur = $this->Auteur->getAuteurForSerie($serie_id);
-                $nb_auteur = count($dbs_auteur);
-
-
-                //récupère les données dans la base
-                $this->Serie->set_dataPaste(array("ID_SERIE" => $serie_id));
-                $this->Serie->load();
+                $data = $service->getSeriePageData($serie_id);
+                $serie = $data['serie'];
+                $dbs_tome = $data['dbs_tome'];
+                $dbs_auteur = $data['dbs_auteur'];
+                $nb_auteur = $data['nb_auteur'];
+                $listSerieLiee = $data['series_liees'];
 
                 //affichage du message de notification de note/commentaire de membre sur la serie
                 $warning_note = "";
-                if ($this->Serie->NB_NOTE_SERIE == '0') {
+                if ($serie->NB_NOTE_SERIE == '0') {
                     $warning_note = '<div>Aucun membre n\'a not&eacute;/comment&eacute; la s&eacute;rie.</div>';
                 } else {
                     $warning_note = '<div class="b">Des membres ont not&eacute;/comment&eacute; la s&eacute;rie.</div>';
                 }
-                $this->loadModel("Groupeserie");
-                $listSerieLiee = $this->Groupeserie->getSerieLiee( $this->Serie->ID_SERIE);
-                
                 $this->view->set_var(array(
-                    "IDSERIE" => $this->Serie->ID_SERIE,
-                    "SERIE" => stripslashes($this->Serie->NOM_SERIE),
-                    "TRI" => $this->Serie->TRI_SERIE,
-                    "IDGENRE" => $this->Serie->ID_GENRE,
-                    "GENRE" => $this->Serie->NOM_GENRE,
-                    "NOTE" => $this->Serie->NB_NOTE_SERIE,
+                    "IDSERIE" => $serie->ID_SERIE,
+                    "SERIE" => stripslashes($serie->NOM_SERIE),
+                    "TRI" => $serie->TRI_SERIE,
+                    "IDGENRE" => $serie->ID_GENRE,
+                    "GENRE" => $serie->NOM_GENRE,
+                    "NOTE" => $serie->NB_NOTE_SERIE,
                     "WARNING_NOTE" => $warning_note,
-                    "HISTOIRE_SERIE" => $this->Serie->HISTOIRE_SERIE,
-                    "OPTSTATUS" => GetOptionValue($opt_status, $this->Serie->FLG_FINI_SERIE),
-                    "NBTOME" => $this->Serie->NB_TOME_FINAL,
-                    "NBALBUMS" => $this->Serie->NB_ALBUM,
+                    "HISTOIRE_SERIE" => $serie->HISTOIRE_SERIE,
+                    "OPTSTATUS" => GetOptionValue($opt_status, $serie->FLG_FINI_SERIE),
+                    "NBTOME" => $serie->NB_TOME_FINAL,
+                    "NBALBUMS" => $serie->NB_ALBUM,
                     "NBAUTEURS" => $nb_auteur,
-                    "URLDELETE" => BDO_URL . "admin/editserie?act=delete&idserie=" . $this->Serie->ID_SERIE,
+                    "URLDELETE" => BDO_URL . "admin/editserie?act=delete&idserie=" . $serie->ID_SERIE,
                     "ACTIONNAME" => "Valider les Modifications",
-                    "CHKFLAG_SANS_ISBN_EAN" => ($this->Serie->FLAG_SANS_ISBN_EAN == 1 ? 'checked' : ''),
-                    "URLEDITGENRE" => BDO_URL . "admin/editgenre?genre_id=" . $this->Serie->ID_GENRE,
-                    "URLMASSDETAIL" => BDO_URL . "admin/mudetail?serie=" . $this->Serie->ID_SERIE,
-                    "URLMASSUPDATE" => BDO_URL . "admin/muserie?serie=" . $this->Serie->ID_SERIE,
-                    "URLMASSRENAME" => BDO_URL . "admin/murenameserie?serie=" . $this->Serie->ID_SERIE,
-                    "URLMASSCOUV" => BDO_URL . "admin/mucouvserie?serie=" . $this->Serie->ID_SERIE,
-                    "URLAJOUTALB" => BDO_URL . "admin/editalbum?act=newfserie&id_serie=" . $this->Serie->ID_SERIE,
+                    "CHKFLAG_SANS_ISBN_EAN" => ($serie->FLAG_SANS_ISBN_EAN == 1 ? 'checked' : ''),
+                    "URLEDITGENRE" => BDO_URL . "admin/editgenre?genre_id=" . $serie->ID_GENRE,
+                    "URLMASSDETAIL" => BDO_URL . "admin/mudetail?serie=" . $serie->ID_SERIE,
+                    "URLMASSUPDATE" => BDO_URL . "admin/muserie?serie=" . $serie->ID_SERIE,
+                    "URLMASSRENAME" => BDO_URL . "admin/murenameserie?serie=" . $serie->ID_SERIE,
+                    "URLMASSCOUV" => BDO_URL . "admin/mucouvserie?serie=" . $serie->ID_SERIE,
+                    "URLAJOUTALB" => BDO_URL . "admin/editalbum?act=newfserie&id_serie=" . $serie->ID_SERIE,
                     "URLACTION" => BDO_URL . "admin/editserie?act=update",
                     "dbs_tome" => $dbs_tome,
                     "dbs_auteur" => $dbs_auteur,
