@@ -94,4 +94,25 @@ saveCopy(['etat'=>'','nb_tirage'=>'','etagere'=>'','flg_a_vendre'=>'N']);
 $row = copyRow();
 checkCopy($row->ETAT === null && $row->NB_TIRAGE === null && $row->ETAGERE === null &&
     $row->FLG_A_VENDRE === 'N' && $row->NUM_EXEMPLAIRE === '042', 'Effacement explicite');
+// Deux collections sur les mêmes éditions, dont une valeur répétée et un futur achat.
+$db->query("INSERT INTO users_album (user_id,id_edition,flg_achat,etagere,vendeur) VALUES
+    (1, 15000001, 'N', 'Salon', 'Librairie du centre'),
+    (1, 15000002, 'N', 'Salon', 'Librairie du centre'),
+    (1, 15000003, 'N', '  A2  ', '   '),
+    (1, 15000004, 'O', 'Wishlist', 'Futur vendeur'),
+    (2, 15000001, 'N', 'Bureau', 'Autre vendeur')");
+function suggestions($user, $field) {
+    $_SESSION['userConnect']->user_id = $user;
+    $_GET = ['data'=>'SuggestionsExemplaire', 'compress'=>0, 'champ'=>$field, 'user_id'=>$user === 1 ? 2 : 1];
+    $api = new GetJSON();
+    $api->view = $api;
+    $api->Index();
+    return json_decode($api->json, true, 512, JSON_THROW_ON_ERROR);
+}
+checkCopy(suggestions(1, 'etagere') === ['Salon', 'A2'], 'Étagères du premier membre');
+checkCopy(suggestions(1, 'vendeur') === ['Librairie du centre', "L'ami"], 'Vendeurs du premier membre');
+checkCopy(suggestions(2, 'etagere') === ['Bureau'], 'Étagères du second membre');
+checkCopy(suggestions(2, 'vendeur') === ['Autre vendeur'], 'Vendeurs du second membre');
+checkCopy(suggestions(1, 'comment') === [] && suggestions(1, ['etagere']) === [], 'Champs non autorisés');
+checkCopy(suggestions(0, 'etagere') === [] && suggestions(0, 'vendeur') === [], 'Hors connexion');
 echo "Exemplaire OK\n";

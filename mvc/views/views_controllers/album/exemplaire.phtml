@@ -9,7 +9,7 @@ $aide = static function ($champ, $libelle) { ?>
     <button type="button" class="copy-help" aria-label="Aide pour <?= $libelle ?>"
             aria-controls="aide-<?= $champ ?>" aria-expanded="false">i</button>
 <?php }; ?>
-<link rel="stylesheet" href="<?= BDO_URL ?>style/exemplaire.css?v=2">
+<link rel="stylesheet" href="<?= BDO_URL ?>style/exemplaire.css?v=3">
 <form method="post" id="info_collection" hidden data-edition="<?= (int)$edition_selected ?>">
     <div class="copy-heading">
         <i class="fas fa-lock" aria-hidden="true"></i>
@@ -73,4 +73,4 @@ $aide = static function ($champ, $libelle) { ?>
         <button type="submit">Enregistrer les modifications</button>
     </div>
 </form>
-<script src="<?= BDO_URL ?>script/exemplaire.js?v=2"></script>
+<script src="<?= BDO_URL ?>script/exemplaire.js?v=3"></script>

@@ -85,6 +85,18 @@ class Useralbum extends Bdo_Db_Line
         return $changes;
     }
 
+    /** Valeurs de la collection du membre connecté, hors futurs achats. */
+    public function suggestionsExemplaire(int $userId, $champ): array {
+        if ($userId <= 0 || !in_array($champ, ['etagere', 'vendeur'], true)) {
+            return [];
+        }
+        $result = Db_query("SELECT TRIM($champ) AS libelle
+            FROM users_album
+            WHERE user_id = $userId AND flg_achat = 'N' AND TRIM($champ) <> ''
+            GROUP BY libelle ORDER BY COUNT(*) DESC, libelle");
+        return array_column(Db_fetch_all_obj($result), 'libelle');
+    }
+
     public function select () {
         $select = "
                   SELECT

@@ -58,6 +58,9 @@ class GetJSON extends Bdo_Controller {
             case "Serie" :
                 $this->Serie();
                 break;
+            case "SuggestionsExemplaire":
+                $this->suggestionsExemplaire();
+                break;
             case "Useralbum" :
                 $this->Useralbum();
                 break;
@@ -570,6 +573,19 @@ class GetJSON extends Bdo_Controller {
         }
 
         $this->view->layout = "ajax";
+        $this->view->render();
+    }
+
+    private function suggestionsExemplaire() {
+        header('Cache-Control: private, no-store');
+        $suggestions = [];
+        $userId = (int)($_SESSION['userConnect']->user_id ?? 0);
+        if ($userId > 0 && Bdo_Cfg::user()->minAccesslevel(2)) {
+            $this->loadModel('Useralbum');
+            $suggestions = $this->Useralbum->suggestionsExemplaire($userId, Bdo_Input::get('champ'));
+        }
+        $this->view->layout = 'json';
+        $this->view->set_var('json', json_encode($suggestions));
         $this->view->render();
     }
 

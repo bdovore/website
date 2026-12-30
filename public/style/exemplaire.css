@@ -234,3 +234,18 @@
     font: 13px/1.4 Arial, sans-serif;
     box-shadow: 0 3px 8px #0002;
 }
+
+/* jQuery UI place la liste dans le body, hors du formulaire et de son overflow. */
+ul.ui-autocomplete.copy-suggestions {
+    height: auto !important;
+    max-height: min(185px, 40vh);
+    max-width: min(320px, 90vw);
+    overflow: auto;
+    font: 14px/1.4 Arial, sans-serif;
+    border-radius: 6px;
+    box-shadow: 0 3px 8px #0002;
+}
+ul.copy-suggestions .ui-menu-item a {
+    padding: 6px 9px;
+    overflow-wrap: anywhere;
+}
