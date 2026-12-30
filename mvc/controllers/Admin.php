@@ -121,6 +121,11 @@ class Admin extends Bdo_Controller {
         return new AdminUserService();
     }
 
+    protected function adminMassUpdateService() {
+        require_once dirname(__DIR__) . '/models/AdminMassUpdateService.php';
+        return new AdminMassUpdateService();
+    }
+
     private function adminUserUrl($params = array()) {
         $filtered = array();
         foreach ($params as $key => $value) {
@@ -3283,7 +3288,7 @@ class Admin extends Bdo_Controller {
             adminDenyAccess();
             return;
         }
-        $this->loadModel('AdminMassUpdateService');
+        $service = $this->adminMassUpdateService();
         $act = Bdo_Input::post('act', Bdo_Input::get('act', ''));
         $serieValue = Bdo_Input::request('serie', '');
         $serie = $serieValue === '' ? 0 : legacyPositiveId($serieValue);
@@ -3299,7 +3304,7 @@ class Admin extends Bdo_Controller {
             }
             $input['chkIntegrale'] = Bdo_Input::post('chkIntegrale', array());
             try {
-                $nb = $this->AdminMassUpdateService->applyDetailUpdates($serie, $input);
+                $nb = $service->applyDetailUpdates($serie, $input);
             } catch (AdminOperationException $e) {
                 $this->refuseAdminMutation($e->getMessage(), $e->httpStatus());
             }
@@ -3315,11 +3320,11 @@ class Admin extends Bdo_Controller {
         $serieName = '';
         if ($serie > 0) {
             try {
-                $serieName = $this->AdminMassUpdateService->getSerieName($serie);
+                $serieName = $service->getSerieName($serie);
             } catch (AdminOperationException $e) {
                 $this->refuseAdminMutation($e->getMessage(), $e->httpStatus());
             }
-            $albums = $this->AdminMassUpdateService->getDetailAlbums($serie);
+            $albums = $service->getDetailAlbums($serie);
         }
 
         $this->view->set_var(array(
@@ -3341,7 +3346,7 @@ class Admin extends Bdo_Controller {
             adminDenyAccess();
             return;
         }
-        $this->loadModel('AdminMassUpdateService');
+        $service = $this->adminMassUpdateService();
         $act = Bdo_Input::post('act', Bdo_Input::get('act', ''));
         $serieValue = Bdo_Input::request('serie', '');
         $serie = $serieValue === '' ? 0 : legacyPositiveId($serieValue);
@@ -3349,7 +3354,7 @@ class Admin extends Bdo_Controller {
         $serieName = '';
         if ($serie > 0) {
             try {
-                $serieName = $this->AdminMassUpdateService->getSerieName($serie);
+                $serieName = $service->getSerieName($serie);
             } catch (AdminOperationException $e) {
                 $this->refuseAdminMutation($e->getMessage(), $e->httpStatus());
             }
@@ -3365,7 +3370,7 @@ class Admin extends Bdo_Controller {
                 $rawFields[$field] = Bdo_Input::post($field, '');
             }
             try {
-                $counts = $this->AdminMassUpdateService->applySerieAssignments($serie, $rawFields);
+                $counts = $service->applySerieAssignments($serie, $rawFields);
             } catch (AdminOperationException $e) {
                 $this->refuseAdminMutation($e->getMessage(), $e->httpStatus());
             }
@@ -3379,7 +3384,7 @@ class Admin extends Bdo_Controller {
 
         $assignments = array('authors' => array(), 'editeurs' => array(), 'collections' => array());
         if ($serie > 0) {
-            $assignments = $this->AdminMassUpdateService->getAssignments($serie);
+            $assignments = $service->getAssignments($serie);
         }
         $this->view->set_var(array(
             'SERIE' => $serieName,
@@ -3423,7 +3428,7 @@ class Admin extends Bdo_Controller {
             adminDenyAccess();
             return;
         }
-        $this->loadModel('AdminMassUpdateService');
+        $service = $this->adminMassUpdateService();
         $act = Bdo_Input::post('act', Bdo_Input::get('act', ''));
         $serieValue = Bdo_Input::request('serie', '');
         $serie = $serieValue === '' ? 0 : legacyPositiveId($serieValue);
@@ -3431,7 +3436,7 @@ class Admin extends Bdo_Controller {
         $serieName = '';
         if ($serie > 0) {
             try {
-                $serieName = $this->AdminMassUpdateService->getSerieName($serie);
+                $serieName = $service->getSerieName($serie);
             } catch (AdminOperationException $e) {
                 $this->refuseAdminMutation($e->getMessage(), $e->httpStatus());
             }
@@ -3443,7 +3448,7 @@ class Admin extends Bdo_Controller {
                 $this->refuseAdminMutation('Identifiant de série invalide.');
             }
             try {
-                $nb = $this->AdminMassUpdateService->applyRenameSerie(
+                $nb = $service->applyRenameSerie(
                     $serie,
                     Bdo_Input::post('alb_id', array()),
                     Bdo_Input::post('num_tome', null),
@@ -3462,7 +3467,7 @@ class Admin extends Bdo_Controller {
 
         $dbsTome = null;
         if ($serie > 0) {
-            $dbsTome = $this->AdminMassUpdateService->getRenameTomes($serie);
+            $dbsTome = $service->getRenameTomes($serie);
         }
         $this->view->set_var(array(
             'SERIE' => $serieName,
@@ -3484,7 +3489,7 @@ class Admin extends Bdo_Controller {
             adminDenyAccess();
             return;
         }
-        $this->loadModel('AdminMassUpdateService');
+        $service = $this->adminMassUpdateService();
         $act = Bdo_Input::post('act', Bdo_Input::get('act', ''));
         $serieValue = Bdo_Input::request('serie', '');
         $serie = $serieValue === '' ? 0 : legacyPositiveId($serieValue);
@@ -3492,7 +3497,7 @@ class Admin extends Bdo_Controller {
         $serieName = '';
         if ($serie > 0) {
             try {
-                $serieName = $this->AdminMassUpdateService->getSerieName($serie);
+                $serieName = $service->getSerieName($serie);
             } catch (AdminOperationException $e) {
                 $this->refuseAdminMutation($e->getMessage(), $e->httpStatus());
             }
@@ -3504,7 +3509,7 @@ class Admin extends Bdo_Controller {
                 $this->refuseAdminMutation('Identifiant de série invalide.');
             }
             try {
-                $nb = $this->AdminMassUpdateService->applyCoverUpdates(
+                $nb = $service->applyCoverUpdates(
                     $serie,
                     Bdo_Input::post('alb_id', array()),
                     Bdo_Input::post('url_amz', null)
@@ -3522,7 +3527,7 @@ class Admin extends Bdo_Controller {
 
         $dbsTome = null;
         if ($serie > 0) {
-            $dbsTome = $this->AdminMassUpdateService->getCoverTomes($serie);
+            $dbsTome = $service->getCoverTomes($serie);
         }
         $this->view->set_var(array(
             'SERIE' => $serieName,

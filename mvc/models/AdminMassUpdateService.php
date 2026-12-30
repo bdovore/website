@@ -46,10 +46,28 @@ class AdminMassUpdateService
     );
 
     private $massUpdate;
+    private $serieFactory;
+    private $tomeFactory;
+    private $editionFactory;
 
-    public function __construct($massUpdate = null)
+    /**
+     * Modèles injectables (couture de test) : $massUpdate remplace le modèle
+     * AdminMassUpdate, $factories peut fournir des callables « serie »,
+     * « tome » et « edition » qui seront utilisés à la place des instanciations
+     * directes. Les défauts instancient les vrais modèles.
+     */
+    public function __construct($massUpdate = null, $factories = array())
     {
         $this->massUpdate = $massUpdate ?: new AdminMassUpdate();
+        $this->serieFactory = isset($factories['serie'])
+            ? $factories['serie']
+            : function () { return new Serie(); };
+        $this->tomeFactory = isset($factories['tome'])
+            ? $factories['tome']
+            : function ($id = null) { return new Tome($id); };
+        $this->editionFactory = isset($factories['edition'])
+            ? $factories['edition']
+            : function ($id = null) { return new Edition($id); };
     }
 
     /** Noms des champs du formulaire de détail, pour la lecture contrôleur. */
@@ -131,7 +149,7 @@ class AdminMassUpdateService
     public function getSerieName($serieId)
     {
         $serieId = intval($serieId);
-        $serie = new Serie();
+        $serie = call_user_func($this->serieFactory);
         $serie->set_dataPaste(array('ID_SERIE' => $serieId));
         $serie->load();
         if (intval($serie->ID_SERIE ?? 0) !== $serieId) {
@@ -306,7 +324,7 @@ class AdminMassUpdateService
     /** Albums renommables d'une série (hors intégrales) pour l'écran de renommage. */
     public function getRenameTomes($serieId)
     {
-        $tome = new Tome();
+        $tome = call_user_func($this->tomeFactory);
         return $tome->load('c', " WHERE bd_tome.id_serie = " . intval($serieId)
             . " AND bd_tome.flg_type = 0 AND bd_tome.flg_int = 'N' ORDER BY bd_tome.id_tome");
     }
@@ -333,7 +351,7 @@ class AdminMassUpdateService
             throw new AdminOperationException('Le nouveau titre est vide ou trop long.', 422);
         }
 
-        $tome = new Tome();
+        $tome = call_user_func($this->tomeFactory);
         $dbsTome = $tome->load('c', " WHERE bd_tome.id_serie = " . $serieId
             . " AND bd_tome.flg_type = 0 AND bd_tome.flg_int = 'N' ORDER BY bd_tome.id_tome");
         $allowed = array();
@@ -366,7 +384,7 @@ class AdminMassUpdateService
     /** Albums d'une série pour l'écran de contrôle des couvertures. */
     public function getCoverTomes($serieId)
     {
-        $tome = new Tome();
+        $tome = call_user_func($this->tomeFactory);
         return $tome->load('c', ' WHERE bd_tome.id_serie = ' . intval($serieId)
             . ' ORDER BY bd_tome.num_tome, bd_tome.id_tome');
     }
@@ -389,7 +407,7 @@ class AdminMassUpdateService
 
         $albums = array();
         foreach ($ids as $id) {
-            $tome = new Tome($id);
+            $tome = call_user_func($this->tomeFactory, $id);
             $tome->load();
             if (intval($tome->ID_TOME ?? 0) !== $id || intval($tome->ID_SERIE ?? 0) !== $serieId
                 || intval($tome->ID_EDITION ?? 0) <= 0) {
@@ -428,7 +446,7 @@ class AdminMassUpdateService
                 throw new AdminOperationException('La couverture ne peut pas être installée.', 500);
             }
 
-            $edition = new Edition($idEdition);
+            $edition = call_user_func($this->editionFactory, $idEdition);
             $edition->set_dataPaste(array('IMG_COUV' => $newFilename));
             $edition->update();
             if (issetNotEmpty($edition->error)) {

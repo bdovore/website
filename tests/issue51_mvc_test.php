@@ -107,7 +107,8 @@ issue51Assert(strpos($admin, 'admin/mu_detail.php') === false, 'Admin ne lie plu
 issue51Assert(strpos($admin, 'admin/mu_serie.php') === false, 'Admin ne lie plus mu_serie.php');
 issue51Assert(strpos($admin, 'admin/viewUserEdition.php') === false, 'Admin ne lie plus viewUserEdition.php');
 issue51Assert(strpos($admin, 'mysqli_connect') === false, 'Admin ne crée plus de connexion mysqli dédiée');
-issue51Assert(strpos($admin, "\$oldFile !== 'default.png'") !== false, 'muCouvSerie protège default.png contre la suppression');
+$massUpdateServiceSource = file_get_contents($root . '/mvc/models/AdminMassUpdateService.php');
+issue51Assert(strpos($massUpdateServiceSource, "\$oldFile !== 'default.png'") !== false, 'muCouvSerie protège default.png contre la suppression (garde portée par AdminMassUpdateService)');
 
 $editSerie = file_get_contents($root . '/mvc/views/views_controllers/admin/editserie.phtml');
 issue51Assert(strpos($editSerie, 'serieIdWarningRow') !== false, 'editserie affiche un indice visuel si txtSerieId change');
@@ -325,22 +326,15 @@ issue51Assert(strpos($detailQuery, 'GROUP BY ID_TOME') === false, 'getDetailBySe
 issue51Assert(strpos($detailQuery, 'WHERE e2.ID_TOME = t.ID_TOME') !== false, 'getDetailBySerie compte les éditions par tome indexé');
 
 require_once $root . '/inc/util.inc.php';
-if (!class_exists('Bdo_Controller', false)) {
-    class Bdo_Controller {}
-}
-require_once $root . '/mvc/controllers/Admin.php';
-$adminRef = new ReflectionClass('Admin');
-$adminInstance = $adminRef->newInstanceWithoutConstructor();
-$normalizeDate = $adminRef->getMethod('normalizeMassDetailDate');
-$normalizeDate->setAccessible(true);
-issue51Assert($normalizeDate->invoke($adminInstance, '15/03/2020') === '2020-03-15', 'date jj/mm/aaaa valide convertie');
-issue51Assert($normalizeDate->invoke($adminInstance, '03/2020') === '2020-03-01', 'date mm/aaaa valide convertie');
-issue51Assert($normalizeDate->invoke($adminInstance, '2020-03-15') === '2020-03-15', 'date ISO valide acceptée');
-issue51Assert($normalizeDate->invoke($adminInstance, '2020-03') === '2020-03-01', 'date aaaa-mm valide convertie');
-issue51Assert($normalizeDate->invoke($adminInstance, '31/02/2020') === false, 'date impossible 31/02/2020 refusée');
-issue51Assert($normalizeDate->invoke($adminInstance, '00/00/0000') === false, 'date 00/00/0000 refusée');
-issue51Assert($normalizeDate->invoke($adminInstance, '99/99/2020') === false, 'date 99/99/2020 refusée');
-issue51Assert($normalizeDate->invoke($adminInstance, 'abc') === false, 'date non numérique refusée');
+require_once $root . '/mvc/models/AdminMassUpdateService.php';
+issue51Assert(AdminMassUpdateService::normalizeDetailDate('15/03/2020') === '2020-03-15', 'date jj/mm/aaaa valide convertie');
+issue51Assert(AdminMassUpdateService::normalizeDetailDate('03/2020') === '2020-03-01', 'date mm/aaaa valide convertie');
+issue51Assert(AdminMassUpdateService::normalizeDetailDate('2020-03-15') === '2020-03-15', 'date ISO valide acceptée');
+issue51Assert(AdminMassUpdateService::normalizeDetailDate('2020-03') === '2020-03-01', 'date aaaa-mm valide convertie');
+issue51Assert(AdminMassUpdateService::normalizeDetailDate('31/02/2020') === false, 'date impossible 31/02/2020 refusée');
+issue51Assert(AdminMassUpdateService::normalizeDetailDate('00/00/0000') === false, 'date 00/00/0000 refusée');
+issue51Assert(AdminMassUpdateService::normalizeDetailDate('99/99/2020') === false, 'date 99/99/2020 refusée');
+issue51Assert(AdminMassUpdateService::normalizeDetailDate('abc') === false, 'date non numérique refusée');
 
 echo $checks . " contrôles, " . $failures . " échec(s).\n";
 exit($failures ? 1 : 0);
