@@ -1,0 +1,76 @@
+div.conteneuralb > #comment {
+    border: 1px solid #e1dcd8;
+    border-radius: 12px;
+    background: white;
+    color: #302827;
+    font: 14px/1.45 Arial, sans-serif;
+    overflow: hidden;
+}
+#comment [hidden] { display: none !important; }
+#comment .reviews-heading, #comment .review-line, #comment .review-buttons {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+#comment .reviews-heading {
+    background: #fbf4f2;
+    padding: 12px 16px;
+}
+#comment .reviews-heading i, #comment a, #comment button { color: #900; }
+#comment h2 {
+    color: inherit;
+    font: bold 17px/1.3 Arial, sans-serif;
+    margin: 0;
+    padding: 0;
+}
+#comment .reviews-heading span, #comment time, #comment .reviews-hint,
+#comment .review-score, #comment output {
+    color: #745955;
+    font-size: 12px;
+}
+#comment .reviews-heading span, #comment .review-edit { margin-left: auto; }
+#comment .album-review, #comment .reviews-hint {
+    margin: 0;
+    padding: 13px 16px;
+    border-top: 1px solid #ebe6e2;
+}
+#comment .review-line a { font-weight: bold; }
+#comment .review-stars, #commentRaty { white-space: nowrap; line-height: 1; }
+#comment .review-text { white-space: pre-wrap; margin: 9px 0; }
+#comment button {
+    background: transparent;
+    border: none;
+    border-radius: 7px;
+    padding: 7px 10px;
+    font: 600 13px Arial, sans-serif;
+    cursor: pointer;
+}
+#comment .review-edit, #comment button:hover { background: #f9eded; }
+#comment button[type=submit] { background: #970900; color: white; padding: 10px 14px; }
+#comment .review-buttons { justify-content: flex-end; }
+#review-editor .review-line { margin: 12px 0; }
+#comment textarea {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    margin: 6px 0 10px;
+    border: 1px solid #cfc8c4;
+    border-radius: 6px;
+    padding: 9px;
+    font: inherit;
+    resize: vertical;
+}
+#comment .review-social { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+#comment .review-social > div { width: 100%; }
+#comment .review-social button { padding: 5px 5px 5px 0; font-size: 12px; }
+#comment .review-social ul {
+    list-style: none;
+    order: 1;
+    margin: 0 0 0 auto;
+    padding: 0;
+    font-size: 12px;
+}
+#comment .review-social li { display: inline; margin-left: 8px; }
+#comment .review-social > div { order: 2; }
+#comment .review-social .listcomment { background: #faf8f6; padding: 8px 12px; border: 0; }

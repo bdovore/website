@@ -18,12 +18,15 @@ foreach (['Cfg','Input','Date','Security','Db/Schema','Db/Line','Db/Select'] as 
 require BDO_DIR.'mvc/models/Useralbum.php';
 require BDO_DIR.'mvc/controllers/Macollection.php';
 require BDO_DIR.'mvc/controllers/Export.php';
+require BDO_DIR.'mvc/controllers/Albumcomment.php';
+require BDO_DIR.'mvc/models/Comment.php';
+require BDO_DIR.'mvc/models/Notetome.php';
 require BDO_DIR.'mvc/controllers/Getjson.php';
 require BDO_DIR.'mvc/models/Edition.php';
 require BDO_DIR.'mvc/models/Users_exclusions.php';
 class Bdo_Cache { public function load() { return false; } public function save($data) {} }
 class Bdo_Controller {
-    public $view, $Useralbum, $User, $Edition, $Users_exclusions, $json, $layout;
+    public $view, $Comment, $Notetome, $Useralbum, $User, $Edition, $Users_exclusions, $json, $layout;
     public function loadModel($name) {
         $this->$name = $name !== 'User' ? new $name() : new class {
             public function set_dataPaste($data) {}
@@ -43,8 +46,10 @@ Bdo_Cfg::setVar('user', new class {
 });
 Bdo_Cfg::setVar('connexion', $db);
 Bdo_Cfg::setVar('schema', new Bdo_Db_Schema());
-$ddl = $db->query('SHOW CREATE TABLE users_album')->fetch_row()[1];
-$db->query(preg_replace('/^CREATE TABLE /', 'CREATE TEMPORARY TABLE ', $ddl));
+foreach (['users_album', 'users_comment', 'note_tome'] as $table) {
+    $ddl = $db->query("SHOW CREATE TABLE $table")->fetch_row()[1];
+    $db->query(preg_replace('/^CREATE TABLE /', 'CREATE TEMPORARY TABLE ', $ddl));
+}
 $id = $db->query('SELECT e.id_edition FROM bd_edition e JOIN bd_tome t USING(id_tome)
     JOIN bd_serie s ON s.id_serie=t.id_serie JOIN bd_genre g ON g.id_genre=s.id_genre LIMIT 1')->fetch_row()[0];
 function saveCopy($values, $valid = true) {
@@ -116,3 +121,25 @@ checkCopy(suggestions(2, 'vendeur') === ['Autre vendeur'], 'Vendeurs du second m
 checkCopy(suggestions(1, 'comment') === [] && suggestions(1, ['etagere']) === [], 'Champs non autorisés');
 checkCopy(suggestions(0, 'etagere') === [] && suggestions(0, 'vendeur') === [], 'Hors connexion');
 echo "Exemplaire OK\n";
+
+// Les avis publics portent sur le tome et ne modifient jamais le mémo privé.
+function saveReview($tome, $user, $score, $text) {
+    $_SESSION['userConnect']->user_id = $user;
+    $_GET = [];
+    $_POST = ['id_tome'=>$tome, 'user_id'=>123, 'note'=>$score, 'comment'=>$text];
+    $controller = new AlbumComment();
+    $controller->view = $controller;
+    $controller->writeComment();
+    checkCopy($controller->json === '[]', 'Enregistrement avis : ' . $controller->json);
+}
+$tome = (int)$row->ID_TOME;
+saveReview($tome, 1, 0, 'Un premier avis');
+saveReview($tome, 2, 8, '');
+saveReview($tome, 1, 9, "L’avis modifié & sa suite");
+$stats = $db->query("SELECT * FROM note_tome WHERE ID_TOME=$tome")->fetch_object();
+checkCopy($stats->MOYENNE_NOTE_TOME == 8.5 && $stats->NB_NOTE_TOME == 2, 'Deux membres, deux notes');
+saveReview($tome, 1, 0, 'Texte sans note');
+$stats = $db->query("SELECT * FROM note_tome WHERE ID_TOME=$tome")->fetch_object();
+checkCopy($stats->MOYENNE_NOTE_TOME == 8 && $stats->NB_NOTE_TOME == 1, 'Retrait de la note');
+checkCopy(copyRow()->comment === 'Mémo', 'Séparation du mémo et de l’avis');
+echo "Avis OK\n";

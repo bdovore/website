@@ -1,0 +1,89 @@
+<?php
+$tomeId = (int)$view->tome->ID_TOME;
+$reviews = $view->reviews;
+if ($view->reviewerId) {
+    array_unshift($reviews, $view->myReview);
+}
+?>
+<link rel="stylesheet" href="<?= BDO_URL ?>style/avis-album.css?v=1">
+<section class="comment" id="comment" data-tome="<?= $tomeId ?>" aria-labelledby="reviews-title">
+    <div class="reviews-heading">
+        <i class="fas fa-comments" aria-hidden="true"></i>
+        <h2 id="reviews-title">Avis de lecture</h2>
+        <span>Visibles par tous</span>
+    </div>
+    <?php if (!$view->reviewerId) { ?>
+        <p class="reviews-hint">Connectez-vous pour noter cet album ou écrire un avis.</p>
+    <?php } ?>
+    <?php foreach ($reviews as $review) {
+        $author = (int)($review->user_id ?? $view->reviewerId);
+        $mine = $author === $view->reviewerId;
+        $key = $author . '-' . $tomeId;
+        $score = (int)($review->NOTE ?? 0);
+        $text = preg_replace('~<br\s*/?>(?:\r\n|\r|\n)?~i', "\n", (string)($review->COMMENT ?? ''));
+        $hasReview = $score || $text !== '';
+        $date = substr($review->DTE_POST ?? '', 0, 10);
+        ?>
+        <article class="album-review" id="cmt-<?= $key ?>" data-author="<?= $author ?>"
+                 <?= $mine ? 'data-mine' : 'itemprop="review" itemscope itemtype="https://schema.org/Review"' ?>>
+            <div class="review-line">
+                <?php if ($mine) { ?>
+                    <strong>Mon avis</strong>
+                <?php } else { ?>
+                    <a itemprop="author" href="<?= BDO_URL ?>guest?user=<?= $author ?>" target="_parent"><?= echapper($review->username) ?></a>
+                <?php } ?>
+                <time itemprop="datePublished" datetime="<?= echapper($date) ?>"><?= echapper(Bdo_Date::frDate($date)) ?></time>
+                <?php if (!$mine && $score) { ?>
+                    <span itemprop="reviewRating" itemscope itemtype="https://schema.org/Rating">
+                        <meta itemprop="ratingValue" content="<?= $score / 2 ?>">
+                        <meta itemprop="bestRating" content="5">
+                        <meta itemprop="worstRating" content="0.5">
+                    </span>
+                <?php } ?>
+                <span class="review-stars" data-note="<?= $score ?>" <?= $score ? '' : 'hidden' ?>></span>
+                <?php if ($mine) { ?>
+                    <button type="button" class="review-edit" aria-controls="review-editor" aria-expanded="false">
+                        <i class="fas fa-pen" aria-hidden="true"></i>
+                        <span><?= $hasReview ? 'Modifier' : 'Donner mon avis' ?></span>
+                    </button>
+                <?php } ?>
+            </div>
+            <p class="review-text" itemprop="description" <?= $text === '' ? 'hidden' : '' ?>><?= echapper($text) ?></p>
+            <?php if ($mine) { ?>
+                <form id="review-editor" method="post" hidden>
+                    <div class="review-line">
+                        <strong>Ma note</strong>
+                        <span id="commentRaty" role="slider" tabindex="0" aria-label="Ma note sur cinq"
+                              aria-valuemin="0" aria-valuemax="5"></span>
+                        <span class="review-score"></span>
+                    </div>
+                    <label for="t_comment">Mon avis de lecture (facultatif)</label>
+                    <textarea id="t_comment" name="comment" rows="5" placeholder="Qu’avez-vous pensé de cet album ?"><?= echapperSaisie($text) ?></textarea>
+                    <div class="review-buttons">
+                        <button type="button" class="review-cancel">Annuler</button>
+                        <button type="submit"><?= $hasReview ? 'Enregistrer les modifications' : 'Publier' ?></button>
+                    </div>
+                </form>
+                <output role="status"></output>
+            <?php } ?>
+            <div class="review-social" id="social-<?= $key ?>" <?= $text === '' ? 'hidden' : '' ?>>
+                <ul style="display:none"><li></li><li></li></ul>
+                <button type="button" onclick="likeComment(<?= $author ?>, <?= $tomeId ?>)">
+                    <i class="far fa-thumbs-up" id="like-<?= $key ?>" aria-hidden="true"></i> J’aime
+                </button>
+                <button type="button" onclick="$('#writecmt-<?= $key ?>').toggle()">
+                    <i class="far fa-comment-alt" aria-hidden="true"></i> Commenter
+                </button>
+                <div id="writecmt-<?= $key ?>" style="display:none">
+                    <textarea id="txt-<?= $key ?>" rows="3" aria-label="Répondre à cet avis"></textarea>
+                    <button type="button" onclick="addCommentToReview(<?= $author ?>, <?= $tomeId ?>)">Publier la réponse</button>
+                </div>
+                <div id="lst-cmt-<?= $key ?>" style="display:none"></div>
+            </div>
+        </article>
+    <?php } ?>
+    <?php if (!$view->reviews && empty($view->myReview->COMMENT)) { ?>
+        <p class="reviews-hint reviews-empty">Aucun avis publié pour cet album.</p>
+    <?php } ?>
+</section>
+<script src="<?= BDO_URL ?>script/avis-album.js?v=1"></script>

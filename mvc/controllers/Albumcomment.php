@@ -78,7 +78,7 @@ class AlbumComment extends Bdo_Controller {
     }
 
     public function writeComment () {
-        $id_tome = Bdo_Input::getInteger('id_tome',0);
+        $id_tome = Bdo_Input::requestInteger('id_tome',0);
        /* Fonction pour écrire un commentaire
         *
         * seul le user connecté peut écrire un commentaire d'un album
@@ -87,11 +87,16 @@ class AlbumComment extends Bdo_Controller {
         */
         if (! empty($_SESSION['userConnect']->user_id)) {
             $user_id = intval($_SESSION['userConnect']->user_id);
-            $comment = Bdo_Input::get('comment','');
-            $note = Bdo_Input::getInteger("note",0);
+            $comment = Bdo_Input::request('comment','');
+            $note = Bdo_Input::requestInteger("note",0);
+            if (!is_int($id_tome) || $id_tome < 1 || !is_string($comment) ||
+                !is_int($note) || $note < 0 || $note > 10) {
+                http_response_code(400);
+                return;
+            }
             $this->loadModel('Comment');
             
-            if ($comment == "null") {
+            if (!isset($_POST['comment']) && $comment === "null") {
                 $comment = "";
             }
             $this->Comment->load("c"," WHERE c.user_id = ".$user_id . " and c.id_tome = ".$id_tome);
@@ -100,16 +105,17 @@ class AlbumComment extends Bdo_Controller {
                 array(
                    'ID_TOME' => $id_tome,
                    'USER_ID' => $user_id,
-                   'NOTE' => $note,
+                   'NOTE' => $note ?: '', // Sans note : NULL, exclu de la moyenne.
                    'COMMENT' => $comment, // ne pas ajouter un contrôle DB_escape_string : il est opéré lors de l'insertion
                    'DTE_POST' => date('d/m/Y H:i:s')
                 )
             );
 
             $this->Comment->update();
-            // maj des stats sur l'album
-            $this->loadModel("Notetome");
-            $this->Notetome->update_stat($id_tome);
+            if (empty($this->Comment->error)) {
+                $this->loadModel("Notetome");
+                $this->Notetome->update_stat($id_tome);
+            }
             $this->view->set_var('json', json_encode($this->Comment->error));
              $this->view->layout = "ajax";
             $this->view->render();

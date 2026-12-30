@@ -148,7 +148,7 @@ function getSocialInfo(user_id, id_tome ) {
              $("#social-"+user_id +"-"+ id_tome + " > ul:nth-child(1) > li:nth-child(1)").html("");
         }
         if (data.nbCmt > 0) {
-            $("#social-"+user_id +"-"+ id_tome + " > ul:nth-child(1) > li:nth-child(2)").html( "<a onclick='getCommentToReview("+ user_id + ","+ id_tome +")'>"+ data.nbCmt + " Commentaires</a>");
+            $("#social-"+user_id +"-"+ id_tome + " > ul:nth-child(1) > li:nth-child(2)").html( "<a onclick='getCommentToReview("+ user_id + ","+ id_tome +")'>"+ data.nbCmt + (data.nbCmt == 1 ? " commentaire" : " commentaires") + "</a>");
              $("#social-"+user_id +"-"+ id_tome + " > ul").show();
         }
         if (data.userLike > 0) {
