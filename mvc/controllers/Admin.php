@@ -943,8 +943,13 @@ protected function adminGenreService() {
 // AFFICHER UN AUTEUR
             elseif ($act == "") {
                 $service = $this->adminAuteurService();
-                $this->view->set_var($service->getEditData($auteur_id));
-                $this->view->render();
+                $data = $service->getEditData($auteur_id);
+                if ($data === null) {
+                    echo GetMetaTag(2, "L'auteur n'existe pas", (BDO_URL . "admin"));
+                } else {
+                    $this->view->set_var($data);
+                    $this->view->render();
+                }
             }
         } else {
             adminDenyAccess();

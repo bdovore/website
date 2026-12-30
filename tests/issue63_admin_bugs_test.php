@@ -38,6 +38,7 @@ function is_url_valid($url)
 
 require_once $root . '/mvc/models/AdminEditionService.php';
 require_once $root . '/mvc/models/AdminSerieService.php';
+require_once $root . '/mvc/models/AdminAuteurService.php';
 
 class Issue63FakeEdition
 {
@@ -139,6 +140,9 @@ class Issue63FakeSerie
 
 class Issue63FakeAuteur
 {
+    public function set_dataPaste($data) {}
+    public function load() {}
+    public function getNbAlbumForAuteur($id) { return 0; }
     public function getAuteurForSerie($id) { return array(); }
 }
 
@@ -194,6 +198,10 @@ issue63Assert(strpos($serieVars['WARNING_NOTE'], 'Aucun membre') !== false, 'WAR
 $fakeSerie->NB_NOTE_SERIE = '3';
 $serieVars = $serieService->getEditSerieViewData(7);
 issue63Assert(strpos($serieVars['WARNING_NOTE'], 'Des membres') !== false, 'WARNING_NOTE indique des membres quand NB_NOTE_SERIE > 0');
+
+// 5. AdminAuteurService::getEditData retourne null sans erreur quand l'auteur est introuvable
+$auteurService = new AdminAuteurService(new Issue63FakeAuteur());
+issue63Assert($auteurService->getEditData(999999) === null, 'getEditData retourne null pour un auteur inexistant');
 
 echo $checks . " contrôles, " . $failures . " échec(s).\n";
 exit($failures ? 1 : 0);

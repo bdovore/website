@@ -176,13 +176,18 @@ class AdminAuteurService
     /**
      * Données de la vue d'édition d'un auteur (editAuteur, act vide) :
      * auteur chargé, nombre d'albums et enrichissement Wikidata. Retourne le
-     * tableau de variables de vue, prêt pour set_var().
+     * tableau de variables de vue, prêt pour set_var(), ou null si l'auteur
+     * est introuvable.
      */
     public function getEditData($auteurId)
     {
         $auteur = $this->auteur;
         $auteur->set_dataPaste(array("ID_AUTEUR" => $auteurId));
         $auteur->load();
+
+        if (!isset($auteur->ID_AUTEUR)) {
+            return null;
+        }
 
         // Compte les albums pour lesquels les auteurs ont travaillé
         $nb_auteur = intval($auteur->getNbAlbumForAuteur($auteurId));
@@ -482,13 +487,29 @@ class AdminAuteurService
      */
     private function wikidataInfos($auteur)
     {
+        $pseudo = (string) ($auteur->PSEUDO ?? '');
+        $nom = (string) ($auteur->NOM ?? '');
+        $prenom = (string) ($auteur->PRENOM ?? '');
+        if ($pseudo == $nom . ", " . $prenom) {
+            $search_wiki = trim($prenom . " " . $nom);
+        } else {
+            $search_wiki = trim($pseudo);
+        }
+        if ($search_wiki === '') {
+            return array(
+                'search' => '',
+                'label' => null,
+                'description' => null,
+                'image' => null,
+                'website' => null,
+                'birth' => null,
+                'death' => null,
+                'nationality' => null,
+                'entity_id' => null
+            );
+        }
         $wikidata = new Wikidata();
         $wikidata->user_agent = "Bdovore/1.0 (tomlameche@bdovore.com)";
-        if ($auteur->PSEUDO == $auteur->NOM . ", " . $auteur->PRENOM) {
-            $search_wiki = $auteur->PRENOM . " " . $auteur->NOM;
-        } else {
-            $search_wiki = $auteur->PSEUDO;
-        }
         try {
             $result = $wikidata->search($search_wiki);
         }
