@@ -121,6 +121,11 @@ class Admin extends Bdo_Controller {
         return new AdminUserService();
     }
 
+    protected function adminSerieService() {
+        require_once dirname(__DIR__) . '/models/AdminSerieService.php';
+        return new AdminSerieService();
+    }
+
     private function adminUserUrl($params = array()) {
         $filtered = array();
         foreach ($params as $key => $value) {
@@ -260,8 +265,8 @@ class Admin extends Bdo_Controller {
             // Mettre à jour les informations
             if ($act == "insert") {
                 $this->guardAdminMutation();
-                $this->loadModel('AdminSerieService');
-                $this->AdminSerieService->quickAddSerie(
+                $service = $this->adminSerieService();
+                $service->quickAddSerie(
                     Bdo_Input::post('txtNomSerie'),
                     Bdo_Input::postInteger("txtGenreId")
                 );
@@ -2204,10 +2209,9 @@ class Admin extends Bdo_Controller {
             if (!is_scalar($id)) $this->refuseAdminMutation('Lien de série invalide.');
             $fields['idSerie[' . $index . ']'] = intval($id);
         }
-        $this->loadModel('AdminSerieService');
         $this->view->layout = 'iframe';
         $this->renderAdminConfirmation(
-            $this->AdminSerieService->buildSansIsbnEanConfirmation($act, $serie_id, $impact, $fields)
+            $this->adminSerieService()->buildSansIsbnEanConfirmation($act, $serie_id, $impact, $fields)
         );
     }
 
@@ -2227,8 +2231,7 @@ class Admin extends Bdo_Controller {
             $act = Bdo_Input::post("act", Bdo_Input::get("act"));
             $conf = Bdo_Input::post("conf", Bdo_Input::get("conf"));
             $idserie = Bdo_Input::get("idserie");
-            $this->loadModel('AdminSerieService');
-            $service = $this->AdminSerieService;
+            $service = $this->adminSerieService();
 // Mettre à jour les informations
             if ($act == "update") {
                 $this->guardAdminMutation();
