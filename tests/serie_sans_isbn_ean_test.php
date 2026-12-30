@@ -44,6 +44,7 @@ require_once BDO_DIR . '/inc/util.inc.php';
 require_once BDO_DIR . '/inc/mysql.inc.php';
 require_once BDO_DIR . '/library/Bdo/Db/Line.php';
 require_once BDO_DIR . '/mvc/models/Serie.php';
+require_once BDO_DIR . '/mvc/models/AdminSerieService.php';
 require_once BDO_DIR . '/mvc/controllers/Admin.php';
 class SerieTestModel extends Serie {
     public $updates = 0;
@@ -60,11 +61,15 @@ class SerieTestModel extends Serie {
 }
 #[AllowDynamicProperties]
 class SerieTestAdmin extends Admin {
+    private $serieStub;
+    private $tomeStub;
     public function __construct($serie) {
-        $this->Serie = $serie; $this->Tome = new SerieTestTome();
+        $this->serieStub = $serie; $this->tomeStub = new SerieTestTome();
         $this->Groupeserie = new SerieTestGroupeserie(); $this->view = new SerieTestView();
     }
-    public function loadModel($name) {}
+    protected function adminSerieService() {
+        return new AdminSerieService($this->serieStub, $this->tomeStub, $this->Groupeserie);
+    }
 }
 try {
     // CREATE refuses an existing database; this test never erases unrelated fixtures.

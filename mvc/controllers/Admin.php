@@ -130,6 +130,11 @@ protected function adminGenreService() {
         return new AdminMassUpdateService();
     }
 
+    protected function adminSerieService() {
+        require_once dirname(__DIR__) . '/models/AdminSerieService.php';
+        return new AdminSerieService();
+    }
+
     private function adminUserUrl($params = array()) {
         $filtered = array();
         foreach ($params as $key => $value) {
@@ -269,8 +274,8 @@ protected function adminGenreService() {
             // Mettre à jour les informations
             if ($act == "insert") {
                 $this->guardAdminMutation();
-                $this->loadModel('AdminSerieService');
-                $this->AdminSerieService->quickAddSerie(
+                $service = $this->adminSerieService();
+                $service->quickAddSerie(
                     Bdo_Input::post('txtNomSerie'),
                     Bdo_Input::postInteger("txtGenreId")
                 );
@@ -2111,10 +2116,9 @@ protected function adminGenreService() {
             if (!is_scalar($id)) $this->refuseAdminMutation('Lien de série invalide.');
             $fields['idSerie[' . $index . ']'] = intval($id);
         }
-        $this->loadModel('AdminSerieService');
         $this->view->layout = 'iframe';
         $this->renderAdminConfirmation(
-            $this->AdminSerieService->buildSansIsbnEanConfirmation($act, $serie_id, $impact, $fields)
+            $this->adminSerieService()->buildSansIsbnEanConfirmation($act, $serie_id, $impact, $fields)
         );
     }
 
@@ -2134,8 +2138,7 @@ protected function adminGenreService() {
             $act = Bdo_Input::post("act", Bdo_Input::get("act"));
             $conf = Bdo_Input::post("conf", Bdo_Input::get("conf"));
             $idserie = Bdo_Input::get("idserie");
-            $this->loadModel('AdminSerieService');
-            $service = $this->AdminSerieService;
+            $service = $this->adminSerieService();
 // Mettre à jour les informations
             if ($act == "update") {
                 $this->guardAdminMutation();

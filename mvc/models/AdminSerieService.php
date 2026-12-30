@@ -24,12 +24,42 @@ class AdminSerieService
     private $auteur;
     private $groupeserie;
 
-    public function __construct ()
+    /**
+     * Modèles injectables (couture de test, pattern AdminUserService) : un
+     * modèle non fourni (null) est remplacé par le vrai modèle à sa première
+     * utilisation, jamais avant — un chemin de code qui ne touche pas à un
+     * modèle ne l'instancie pas.
+     */
+    public function __construct ($serie = null, $tome = null, $groupeserie = null, $auteur = null)
     {
-        $this->serie = new Serie();
-        $this->tome = new Tome();
-        $this->auteur = new Auteur();
-        $this->groupeserie = new Groupeserie();
+        $this->serie = $serie;
+        $this->tome = $tome;
+        $this->groupeserie = $groupeserie;
+        $this->auteur = $auteur;
+    }
+
+    private function serieModel ()
+    {
+        if (!$this->serie) $this->serie = new Serie();
+        return $this->serie;
+    }
+
+    private function tomeModel ()
+    {
+        if (!$this->tome) $this->tome = new Tome();
+        return $this->tome;
+    }
+
+    private function groupeserieModel ()
+    {
+        if (!$this->groupeserie) $this->groupeserie = new Groupeserie();
+        return $this->groupeserie;
+    }
+
+    private function auteurModel ()
+    {
+        if (!$this->auteur) $this->auteur = new Auteur();
+        return $this->auteur;
     }
 
     /**
@@ -39,15 +69,16 @@ class AdminSerieService
     public function quickAddSerie ($nom, $genreId)
     {
         $tri = substr(trim(clean_article($nom)), 0, 3);
-        $this->serie->set_dataPaste(array(
+        $serie = $this->serieModel();
+        $serie->set_dataPaste(array(
             "NOM" => $nom,
             "ID_GENRE" => $genreId,
             "NOTE" => "0",
             "FLG_FINI" => "1",
             "TRI" => $tri
         ));
-        $this->serie->update();
-        return array('id_serie' => $this->serie->ID_SERIE, 'tri' => $tri);
+        $serie->update();
+        return array('id_serie' => $serie->ID_SERIE, 'tri' => $tri);
     }
 
     /**
@@ -56,7 +87,7 @@ class AdminSerieService
      */
     public function getSansIsbnEanImpact ($serieId)
     {
-        return $this->serie->getSansIsbnEanImpact($serieId);
+        return $this->serieModel()->getSansIsbnEanImpact($serieId);
     }
 
     /**
@@ -108,7 +139,8 @@ class AdminSerieService
      */
     public function updateSerie ($input)
     {
-        $this->serie->set_dataPaste(array(
+        $serie = $this->serieModel();
+        $serie->set_dataPaste(array(
             "ID_SERIE" => $input['id_serie_raw'],
             "NOM" => $input['nom'],
             "ID_GENRE" => $input['id_genre'],
@@ -117,20 +149,21 @@ class AdminSerieService
             "TRI" => $input['tri'],
             "HISTOIRE" => $input['histoire']
         ));
-        $this->serie->update();
-        if (issetNotEmpty($this->serie->error)) {
-            return array('error' => $this->serie->error);
+        $serie->update();
+        if (issetNotEmpty($serie->error)) {
+            return array('error' => $serie->error);
         }
-        $this->serie->setSansIsbnEan($input['id_serie'], $input['sans_isbn_ean'], $input['apply_to_editions']);
-        $this->tome->updateGenreForSerie($input['id_serie'], $input['id_genre_int']);
+        $serie->setSansIsbnEan($input['id_serie'], $input['sans_isbn_ean'], $input['apply_to_editions']);
+        $this->tomeModel()->updateGenreForSerie($input['id_serie'], $input['id_genre_int']);
 
         // mise à jour des liens entre séries
-        $this->groupeserie->deleteLiens($input['id_serie_raw']);
+        $groupeserie = $this->groupeserieModel();
+        $groupeserie->deleteLiens($input['id_serie_raw']);
         $listSerieLiee = $input['series_liees'];
         if (count($listSerieLiee) > 0) {
-            $this->groupeserie->addLiens($input['id_serie_raw'], $listSerieLiee);
+            $groupeserie->addLiens($input['id_serie_raw'], $listSerieLiee);
         }
-        return array('error' => $this->serie->error);
+        return array('error' => $serie->error);
     }
 
     /**
@@ -146,7 +179,8 @@ class AdminSerieService
         } else {
             $tri = $input['tri'];
         }
-        $this->serie->set_dataPaste(array(
+        $serie = $this->serieModel();
+        $serie->set_dataPaste(array(
             "NOM" => $input['nom'],
             "ID_GENRE" => $input['id_genre'],
             "FLG_FINI" => $input['flg_fini'],
@@ -154,9 +188,9 @@ class AdminSerieService
             "TRI" => $tri,
             "HISTOIRE" => $input['histoire']
         ));
-        $this->serie->update();
-        $lid = $this->serie->ID_SERIE;
-        $this->serie->setSansIsbnEan($lid, $input['sans_isbn_ean']);
+        $serie->update();
+        $lid = $serie->ID_SERIE;
+        $serie->setSansIsbnEan($lid, $input['sans_isbn_ean']);
         return array('id_serie' => $lid);
     }
 
@@ -168,14 +202,16 @@ class AdminSerieService
     public function deleteSerie ($idserie)
     {
         $idserie = intval($idserie);
-        $this->tome->load("c", " WHERE bd_tome.id_serie = " . $idserie);
-        $nb_tome = $this->tome->dbSelect->nbLineResult;
+        $tome = $this->tomeModel();
+        $tome->load("c", " WHERE bd_tome.id_serie = " . $idserie);
+        $nb_tome = $tome->dbSelect->nbLineResult;
         if ($nb_tome > 0) {
             return array('nb_albums' => $nb_tome, 'deleted' => false, 'error' => '');
         }
-        $this->serie->set_dataPaste(array("ID_SERIE" => $idserie));
-        $this->serie->delete();
-        return array('nb_albums' => 0, 'deleted' => true, 'error' => $this->serie->error);
+        $serie = $this->serieModel();
+        $serie->set_dataPaste(array("ID_SERIE" => $idserie));
+        $serie->delete();
+        return array('nb_albums' => 0, 'deleted' => true, 'error' => $serie->error);
     }
 
     /**
@@ -185,25 +221,27 @@ class AdminSerieService
     public function getSeriePageData ($serie_id)
     {
         // Selectionne les albums présents dans la série
-        $dbs_tome = $this->tome->load("c", " WHERE bd_tome.ID_SERIE=" . $serie_id);
-        $nb_tome = $this->tome->dbSelect->nbLineResult;
+        $tome = $this->tomeModel();
+        $dbs_tome = $tome->load("c", " WHERE bd_tome.ID_SERIE=" . $serie_id);
+        $nb_tome = $tome->dbSelect->nbLineResult;
 
         // Selectionne les auteurs ayant travaillé pour la série
-        $dbs_auteur = $this->auteur->getAuteurForSerie($serie_id);
+        $dbs_auteur = $this->auteurModel()->getAuteurForSerie($serie_id);
         $nb_auteur = count($dbs_auteur);
 
         //récupère les données dans la base
-        $this->serie->set_dataPaste(array("ID_SERIE" => $serie_id));
-        $this->serie->load();
+        $serie = $this->serieModel();
+        $serie->set_dataPaste(array("ID_SERIE" => $serie_id));
+        $serie->load();
 
-        $listSerieLiee = $this->groupeserie->getSerieLiee($this->serie->ID_SERIE);
+        $listSerieLiee = $this->groupeserieModel()->getSerieLiee($serie->ID_SERIE);
 
         return array(
             'dbs_tome' => $dbs_tome,
             'nb_tome' => $nb_tome,
             'dbs_auteur' => $dbs_auteur,
             'nb_auteur' => $nb_auteur,
-            'serie' => $this->serie,
+            'serie' => $serie,
             'series_liees' => $listSerieLiee
         );
     }
