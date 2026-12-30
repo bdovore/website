@@ -1347,30 +1347,13 @@ protected function adminGenreService() {
                     echo 'L\'auteur a &eacute;t&eacute; effac&eacute;e de la base.';
                     exit();
                 } else {// Affiche la demande de confirmation
-                    $this->renderAdminConfirmation(array(
-                        'title' => "Suppression d'un auteur",
-                        'question' => 'Etes-vous s&ucirc;r de vouloir effacer l\'auteur n. ' . $auteur_id . ' ?',
-                        'warning' => 'L\'auteur sera d&eacute;finitivement supprim&eacute; de la base.',
-                        'fields' => array(
-                            'conf' => 'ok',
-                            'auteur_id' => $auteur_id
-                        ),
-                        'action' => BDO_URL . "admin/editauteur?act=delete",
-                        'cancel' => BDO_URL . "admin/editauteur?auteur_id=" . $auteur_id,
-                        'button' => 'Supprimer'
-                    ));
+                    $this->renderAdminConfirmation($this->adminAuteurService()->buildDeleteConfirmation($auteur_id));
                 }
             }
 // AFFICHE UN FORMULAIRE VIDE
             elseif ($act == "new") {
 
-                $this->view->set_var(array
-                    ("NBALBUMS" => "0",
-                    "URLDELETE" => "javascript:alert('D&eacute;sactiv&eacute;');",
-                    "URLFUSION" => "javascript:alert('D&eacute;sactiv&eacute;');",
-                    "ACTIONNAME" => "Enregistrer",
-                    "URLACTION" => BDO_URL . "admin/editauteur?act=append"
-                ));
+                $this->view->set_var($this->adminAuteurService()->getNewViewData());
 
                 $this->view->render();
             }
@@ -1658,34 +1641,14 @@ protected function adminGenreService() {
                     exit();
                 } else {// Affiche la demande de confirmation
                     $this->view->layout = "iframe";
-                    $this->renderAdminConfirmation(array(
-                        'title' => "Suppression d'un genre",
-                        'question' => 'Etes-vous s&ucirc;r de vouloir effacer le genre n. ' . $genre_id . ' ?',
-                        'warning' => 'Le genre sera d&eacute;finitivement supprim&eacute; de la base.',
-                        'fields' => array(
-                            'conf' => 'ok',
-                            'genre_id' => $genre_id
-                        ),
-                        'action' => BDO_URL . "admin/editgenre?act=delete",
-                        'cancel' => BDO_URL . "admin/editgenre?genre_id=" . $genre_id,
-                        'button' => 'Supprimer'
-                    ));
+                    $this->renderAdminConfirmation($service->buildDeleteConfirmation($genre_id));
                 }
             }
             // AFFICHE UN FORMULAIRE VIDE
             elseif ($act == "new") {
                 // Creation d'un nouveau Template
 
-                $this->view->set_var(array(
-                    "NBSERIES" => "0",
-                    "URLDELETE" => "javascript:alert('D&eacute;sactiv&eacute;');",
-                    "URLFUSION" => "javascript:alert('D&eacute;sactiv&eacute;');",
-                    "ACTIONNAME" => "Enregistrer",
-                    "URLACTION" => BDO_URL . "admin/editgenre?act=append",
-                    "IDGENRE" => "",
-                    "GENRE" => "",
-                    "ORIGINE" => ""
-                ));
+                $this->view->set_var($service->getNewViewData());
                 $this->view->layout = "iframe";
                 $this->view->render();
             }
@@ -1704,17 +1667,7 @@ protected function adminGenreService() {
                 $genre_id = Bdo_Input::getInteger("genre_id");
 
                 //récupère les données utilisateur dans la base de données
-                $data = $service->getDisplayData($genre_id);
-                $this->view->set_var(array(
-                    "IDGENRE" => $data['IDGENRE'],
-                    "GENRE" => $data['GENRE'],
-                    "ORIGINE" => $data['ORIGINE'],
-                    "NBSERIES" => $data['NBSERIES'],
-                    "URLDELETE" => BDO_URL . "admin/editgenre?act=delete&genre_id=" . $genre_id,
-                    "URLFUSION" => BDO_URL . "admin/mergegenre?source_id=" . $genre_id,
-                    "ACTIONNAME" => "Valider les Modifications",
-                    "URLACTION" => BDO_URL . "admin/editgenre?act=update"
-                ));
+                $this->view->set_var($service->getEditViewData($genre_id));
                 $this->view->layout = "iframe";
                 $this->view->render();
             }
@@ -1757,34 +1710,13 @@ protected function adminGenreService() {
                     exit();
                 } else {// Affiche la demande de confirmation
                     $this->view->layout = "iframe";
-                    $this->renderAdminConfirmation(array(
-                        'title' => "Suppression d'un &eacute;diteur",
-                        'question' => 'Etes-vous sur de vouloir effacer l\'&eacutediteur n. ' . $editeur_id . ' ?',
-                        'warning' => 'L\'&eacute;diteur sera d&eacute;finitivement supprim&eacute; de la base.',
-                        'fields' => array(
-                            'conf' => 'ok',
-                            'editeur_id' => $editeur_id
-                        ),
-                        'action' => BDO_URL . "admin/editediteur?act=delete",
-                        'cancel' => BDO_URL . "admin/editediteur?editeur_id=" . $editeur_id,
-                        'button' => 'Supprimer'
-                    ));
+                    $this->renderAdminConfirmation($service->buildDeleteConfirmation($editeur_id));
                 }
             }
 // AFFICHE UN FORMULAIRE VIDE
             elseif ($act == "new") {
 
-                $this->view->set_var(array
-                    ("NBCOLLEC" => "0",
-                    "URLDELETE" => "javascript:alert('D&eacutesactiv&eacute');",
-                    "URLADDCOLLEC" => "javascript:alert('D&eacutesactiv&eacute');",
-                    "URLFUSION" => "javascript:alert('D&eacutesactiv&eacute');",
-                    "ACTIONNAME" => "Enregistrer",
-                    "URLACTION" => BDO_URL . "admin/editediteur?act=append",
-                     "ID_EDITEUR" => "",
-                    "NOM" => "",
-                    "URLWEBSITE" => ""
-                ));
+                $this->view->set_var($service->getNewViewData());
                 $this->view->layout = "iframe";
                 $this->view->render();
             }
@@ -1801,18 +1733,7 @@ protected function adminGenreService() {
             elseif ($act == "") {
 
                 //récupère les données editeur et ses collections dans la base de données
-                $data = $service->getDisplayData($editeur_id);
-                $this->view->set_var(array
-                    ("IDEDITEUR" => $data['IDEDITEUR'],
-                    "NOM" => $data['NOM'],
-                    "URLWEBSITE" => $data['URLWEBSITE'],
-                    "NBCOLLEC" => $data['NBCOLLEC'],
-                    "URLDELETE" => BDO_URL . "admin/editediteur?act=delete&editeur_id=" . $editeur_id,
-                    "URLFUSION" => BDO_URL . "admin/mergeediteurs?source_id=" . $editeur_id,
-                    "URLADDCOLLEC" => BDO_URL . "admin/editcollection?act=new&editeur_id=" . $editeur_id,
-                    "ACTIONNAME" => "Valider les Modifications",
-                    "dbs_collection" => $data['dbs_collection'],
-                    "URLACTION" => BDO_URL . "admin/editediteur?act=update"));
+                $this->view->set_var($service->getEditViewData($editeur_id));
                 $this->view->layout = "iframe";
                 $this->view->render();
             }
@@ -1826,9 +1747,6 @@ protected function adminGenreService() {
             adminDenyAccess();
 
 
-        $error_msg[0] = "Editeur à supprimer non défini";
-        $error_msg[1] = "Editeur à garder non défini";
-        $error_msg[2] = "Editeur à garder et album à supprimer identiques";
         $act = Bdo_Input::post("act", Bdo_Input::get("act"));
         $conf = Bdo_Input::post("conf", Bdo_Input::get("conf"));
         $dest_id = Bdo_Input::getInteger("dest_id", 0);
@@ -1871,19 +1789,7 @@ protected function adminGenreService() {
                     exit();
                 }
 
-                $this->renderAdminConfirmation(array(
-                    'title' => 'Fusion d\'&eacute;diteurs',
-                    'question' => 'Fusionner l\'&eacute;diteur n&deg;' . $source_id . ' (supprim&eacute;) dans l\'&eacute;diteur n&deg;' . $dest_id . ' (conserv&eacute;) ?',
-                    'warning' => 'L\'&eacute;diteur n&deg;' . $source_id . ' sera supprim&eacute; et ses collections et &eacute;ditions rattach&eacute;es &agrave; l\'&eacute;diteur n&deg;' . $dest_id . '. Cette op&eacute;ration est irr&eacute;versible.',
-                    'fields' => array(
-                        'conf' => 'ok',
-                        'source_id' => $source_id,
-                        'dest_id' => $dest_id
-                    ),
-                    'action' => BDO_URL . "admin/mergeediteurs?act=merge",
-                    'cancel' => BDO_URL . "admin/mergeediteurs?source_id=$source_id&dest_id=$dest_id",
-                    'button' => 'Fusionner'
-                ));
+                $this->renderAdminConfirmation($service->buildMergeConfirmation($source_id, $dest_id));
             }
         }
 
@@ -1891,56 +1797,7 @@ protected function adminGenreService() {
 
 // AFFICHER
         elseif ($act == "") {
-            $data = $service->getMergeDisplayData($source_id, $dest_id);
-
-            // valeurs par défaut, utilisées quand un éditeur n'est pas renseigné ou introuvable
-            $this->view->set_var(array(
-                "EDITEURID1" => "", "EDITEURID2" => "",
-                "EDITEUR1" => "", "EDITEUR2" => "",
-                "URLEDITEDIT1" => "javascript:alert('D&eacute;sactiv&eacute;')",
-                "URLEDITEDIT2" => "javascript:alert('D&eacute;sactiv&eacute;')",
-                "URLSITE1" => "", "URLSITE2" => "",
-                "SOURCEID" => "", "DESTID" => "",
-                "NBUSERS1" => "0", "NBUSERS2" => "0",
-                "ERRORMESSAGE" => ""
-            ));
-
-            // REMPLISSAGE PARTIE GAUCHE
-            if ($data['source']['loaded']) {
-                $this->view->set_var(array
-                    ("EDITEURID1" => $data['source']['id'],
-                    "URLEDITEDIT1" => BDO_URL . "admin/adminediteurs?editeur_id=" . $data['source']['id'],
-                    "EDITEUR1" => $data['source']['nom'],
-                    "URLSITE1" => $data['source']['url_site'],
-                    "SOURCEID" => $data['source']['id'],
-                    "NBUSERS1" => $data['source']['nb_users']
-                ));
-            }
-
-            //REMPLISSAGE DE LA PARTIE DROITE
-            if ($data['dest']['loaded']) {
-                $this->view->set_var(array
-                    ("EDITEURID2" => $data['dest']['id'],
-                    "URLEDITEDIT2" => BDO_URL . "admin/adminediteurs?editeur_id=" . $data['dest']['id'],
-                    "EDITEUR2" => $data['dest']['nom'],
-                    "URLSITE2" => $data['dest']['url_site'],
-                    "DESTID" => $data['dest']['id'],
-                    "NBUSERS2" => $data['dest']['nb_users']
-                ));
-            }
-            $error = Bdo_Input::get("error", "");
-            // Message d'erreur
-            if (isset($error_msg[$error])) {
-                $this->view->set_var("ERRORMESSAGE", $error_msg[$error]);
-            }
-
-
-            // variables mises� jour dans tous les cas
-            $this->view->set_var(array
-                ("URLREFRESH" => BDO_URL . "admin/mergeediteurs",
-                "URLECHANGE" => BDO_URL . "admin/mergeediteurs?source_id=$dest_id&dest_id=$source_id",
-                "URLFUSION" => BDO_URL . "admin/mergeediteurs?act=merge&source_id=$source_id&dest_id=$dest_id"
-            ));
+            $this->view->set_var($service->getMergeViewData($source_id, $dest_id, Bdo_Input::get("error", "")));
 
             $this->view->render();
         }
@@ -1992,19 +1849,7 @@ protected function adminGenreService() {
                     exit();
                 }
 
-                $this->renderAdminConfirmation(array(
-                    'title' => 'Fusion d\'auteurs',
-                    'question' => 'Fusionner l\'auteur n&deg;' . $source_id . ' (supprim&eacute;) dans l\'auteur n&deg;' . $dest_id . ' (conserv&eacute;) ?',
-                    'warning' => 'L\'auteur n&deg;' . $source_id . ' sera supprim&eacute; et ses albums rattach&eacute;s &agrave; l\'auteur n&deg;' . $dest_id . '. Cette op&eacute;ration est irr&eacute;versible.',
-                    'fields' => array(
-                        'conf' => 'ok',
-                        'source_id' => $source_id,
-                        'dest_id' => $dest_id
-                    ),
-                    'action' => BDO_URL . "admin/mergeauteurs?act=merge",
-                    'cancel' => BDO_URL . "admin/mergeauteurs?source_id=$source_id&dest_id=$dest_id",
-                    'button' => 'Fusionner'
-                ));
+                $this->renderAdminConfirmation($this->adminAuteurService()->buildMergeConfirmation($source_id, $dest_id));
             }
         }
 
@@ -2047,41 +1892,12 @@ protected function adminGenreService() {
                 } else {
                     // Affiche la demande de confirmation
                     $this->view->layout = "iframe";
-                    $this->renderAdminConfirmation(array(
-                        'title' => "Suppression d'une collection",
-                        'question' => 'Etes-vous s&ucirc;r de vouloir effacer la collection  n. ' . $collec_id . ' ?',
-                        'warning' => 'La collection sera d&eacute;finitivement supprim&eacute;e de la base.',
-                        'fields' => array(
-                            'conf' => 'ok',
-                            'collec_id' => $collec_id
-                        ),
-                        'action' => BDO_URL . "admin/editcollection?act=delete",
-                        'cancel' => BDO_URL . "admin/editcollection?collec_id=" . $collec_id,
-                        'button' => 'Supprimer'
-                    ));
+                    $this->renderAdminConfirmation($service->buildDeleteConfirmation($collec_id));
                 }
             }
 // AFFICHE UN FORMULAIRE VIDE
             elseif ($act == "new") {
-                $editeur_id = Bdo_Input::getInteger("editeur_id", 0);
-                if ($editeur_id) {// Un éditeur a été passé dans l'URL
-                    $data = $service->getEditeurDisplayData($editeur_id);
-
-                    $this->view->set_var(array(
-                        "IDEDITEUR" => $data['IDEDITEUR'],
-                        "EDITEUR" => $data['EDITEUR'],
-                    ));
-                }
-
-                $this->view->set_var(array(
-                    "NBCOLALB" => "0",
-                    "URLDELETE" => "javascript:alert('D&eacute;sactiv&eacute;');",
-                    "ACTIONNAME" => "Enregistrer",
-                    "URLEDITEDIT" => "javascript:alert('Veuillez d\'abord enregistrer vos modifications');",
-                    "URLACTION" => BDO_URL . "admin/editcollection?act=append",
-                    "NOM" => "",
-                    "EDITEUR" => ""
-                ));
+                $this->view->set_var($service->getNewViewData(Bdo_Input::getInteger("editeur_id", 0)));
                 $this->view->layout = "iframe";
                 $this->view->render();
             }
@@ -2098,18 +1914,7 @@ protected function adminGenreService() {
             elseif ($act == "") {
                 // on compte le nombre d'albums dans la collection
                 // et récupère les données dans la base de données
-                $data = $service->getDisplayData($collec_id);
-                $this->view->set_var(array(
-                    "IDCOLL" => $data['IDCOLL'],
-                    "NOM" => $data['NOM'],
-                    "IDEDITEUR" => $data['IDEDITEUR'],
-                    "EDITEUR" => $data['EDITEUR'],
-                    "NBCOLALB" => $data['NBCOLALB'],
-                    "URLDELETE" => BDO_URL . "admin/editcollection?act=delete&collec_id=" . $data['IDCOLL'],
-                    "ACTIONNAME" => "Valider les Modifications",
-                    "URLEDITEDIT" => BDO_URL . "admin/editediteur?editeur_id=" . $data['IDEDITEUR'],
-                    "URLACTION" => BDO_URL . "admin/editcollection?act=update"
-                ));
+                $this->view->set_var($service->getEditViewData($collec_id));
                 $this->view->layout = "iframe";
                 $this->view->render();
             }

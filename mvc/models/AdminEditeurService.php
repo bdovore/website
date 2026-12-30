@@ -147,6 +147,151 @@ class AdminEditeurService
     }
 
     /**
+     * Variables de la vue « nouvel éditeur » (editEditeur, act=new) :
+     * formulaire vide, suppression, ajout de collection et fusion
+     * désactivés. Les coquilles d'entités HTML d'origine sont conservées.
+     */
+    public function getNewViewData()
+    {
+        return array(
+            "NBCOLLEC" => "0",
+            "URLDELETE" => "javascript:alert('D&eacutesactiv&eacute');",
+            "URLADDCOLLEC" => "javascript:alert('D&eacutesactiv&eacute');",
+            "URLFUSION" => "javascript:alert('D&eacutesactiv&eacute');",
+            "ACTIONNAME" => "Enregistrer",
+            "URLACTION" => BDO_URL . "admin/editediteur?act=append",
+            "ID_EDITEUR" => "",
+            "NOM" => "",
+            "URLWEBSITE" => ""
+        );
+    }
+
+    /**
+     * Variables complètes de la vue d'édition d'un éditeur (editEditeur, act
+     * vide) : données du référentiel et de ses collections puis URL d'action
+     * construites sur l'identifiant demandé. Prêt pour set_var().
+     */
+    public function getEditViewData($idEditeur)
+    {
+        $data = $this->getDisplayData($idEditeur);
+        return array(
+            "IDEDITEUR" => $data['IDEDITEUR'],
+            "NOM" => $data['NOM'],
+            "URLWEBSITE" => $data['URLWEBSITE'],
+            "NBCOLLEC" => $data['NBCOLLEC'],
+            "URLDELETE" => BDO_URL . "admin/editediteur?act=delete&editeur_id=" . $idEditeur,
+            "URLFUSION" => BDO_URL . "admin/mergeediteurs?source_id=" . $idEditeur,
+            "URLADDCOLLEC" => BDO_URL . "admin/editcollection?act=new&editeur_id=" . $idEditeur,
+            "ACTIONNAME" => "Valider les Modifications",
+            "dbs_collection" => $data['dbs_collection'],
+            "URLACTION" => BDO_URL . "admin/editediteur?act=update"
+        );
+    }
+
+    /**
+     * Variables complètes de l'écran de fusion (mergeEditeurs, act vide) :
+     * valeurs par défaut puis, pour chaque éditeur renseigné et trouvé, ses
+     * données ; message d'erreur éventuel et URL d'action dans tous les cas.
+     * Reproduit le comportement final des set_var successifs d'origine.
+     */
+    public function getMergeViewData($sourceId, $destId, $error)
+    {
+        $error_msg = array(
+            0 => "Editeur à supprimer non défini",
+            1 => "Editeur à garder non défini",
+            2 => "Editeur à garder et album à supprimer identiques"
+        );
+
+        $data = $this->getMergeDisplayData($sourceId, $destId);
+
+        // valeurs par défaut, utilisées quand un éditeur n'est pas renseigné ou introuvable
+        $vars = array(
+            "EDITEURID1" => "", "EDITEURID2" => "",
+            "EDITEUR1" => "", "EDITEUR2" => "",
+            "URLEDITEDIT1" => "javascript:alert('D&eacute;sactiv&eacute;')",
+            "URLEDITEDIT2" => "javascript:alert('D&eacute;sactiv&eacute;')",
+            "URLSITE1" => "", "URLSITE2" => "",
+            "SOURCEID" => "", "DESTID" => "",
+            "NBUSERS1" => "0", "NBUSERS2" => "0",
+            "ERRORMESSAGE" => ""
+        );
+
+        // REMPLISSAGE PARTIE GAUCHE
+        if ($data['source']['loaded']) {
+            $vars["EDITEURID1"] = $data['source']['id'];
+            $vars["URLEDITEDIT1"] = BDO_URL . "admin/adminediteurs?editeur_id=" . $data['source']['id'];
+            $vars["EDITEUR1"] = $data['source']['nom'];
+            $vars["URLSITE1"] = $data['source']['url_site'];
+            $vars["SOURCEID"] = $data['source']['id'];
+            $vars["NBUSERS1"] = $data['source']['nb_users'];
+        }
+
+        //REMPLISSAGE DE LA PARTIE DROITE
+        if ($data['dest']['loaded']) {
+            $vars["EDITEURID2"] = $data['dest']['id'];
+            $vars["URLEDITEDIT2"] = BDO_URL . "admin/adminediteurs?editeur_id=" . $data['dest']['id'];
+            $vars["EDITEUR2"] = $data['dest']['nom'];
+            $vars["URLSITE2"] = $data['dest']['url_site'];
+            $vars["DESTID"] = $data['dest']['id'];
+            $vars["NBUSERS2"] = $data['dest']['nb_users'];
+        }
+
+        // Message d'erreur
+        if (isset($error_msg[$error])) {
+            $vars["ERRORMESSAGE"] = $error_msg[$error];
+        }
+
+        // variables mises à jour dans tous les cas
+        $vars["URLREFRESH"] = BDO_URL . "admin/mergeediteurs";
+        $vars["URLECHANGE"] = BDO_URL . "admin/mergeediteurs?source_id=$destId&dest_id=$sourceId";
+        $vars["URLFUSION"] = BDO_URL . "admin/mergeediteurs?act=merge&source_id=$sourceId&dest_id=$destId";
+
+        return $vars;
+    }
+
+    /**
+     * Payload de la confirmation de suppression (editEditeur, act=delete non
+     * confirmée), passé tel quel à renderAdminConfirmation par le contrôleur.
+     * Les coquilles d'entités HTML d'origine sont conservées.
+     */
+    public function buildDeleteConfirmation($editeurId)
+    {
+        return array(
+            'title' => "Suppression d'un &eacute;diteur",
+            'question' => 'Etes-vous sur de vouloir effacer l\'&eacutediteur n. ' . $editeurId . ' ?',
+            'warning' => 'L\'&eacute;diteur sera d&eacute;finitivement supprim&eacute; de la base.',
+            'fields' => array(
+                'conf' => 'ok',
+                'editeur_id' => $editeurId
+            ),
+            'action' => BDO_URL . "admin/editediteur?act=delete",
+            'cancel' => BDO_URL . "admin/editediteur?editeur_id=" . $editeurId,
+            'button' => 'Supprimer'
+        );
+    }
+
+    /**
+     * Payload de la confirmation de fusion (mergeEditeurs, act=merge non
+     * confirmée), passé tel quel à renderAdminConfirmation par le contrôleur.
+     */
+    public function buildMergeConfirmation($sourceId, $destId)
+    {
+        return array(
+            'title' => 'Fusion d\'&eacute;diteurs',
+            'question' => 'Fusionner l\'&eacute;diteur n&deg;' . $sourceId . ' (supprim&eacute;) dans l\'&eacute;diteur n&deg;' . $destId . ' (conserv&eacute;) ?',
+            'warning' => 'L\'&eacute;diteur n&deg;' . $sourceId . ' sera supprim&eacute; et ses collections et &eacute;ditions rattach&eacute;es &agrave; l\'&eacute;diteur n&deg;' . $destId . '. Cette op&eacute;ration est irr&eacute;versible.',
+            'fields' => array(
+                'conf' => 'ok',
+                'source_id' => $sourceId,
+                'dest_id' => $destId
+            ),
+            'action' => BDO_URL . "admin/mergeediteurs?act=merge",
+            'cancel' => BDO_URL . "admin/mergeediteurs?source_id=$sourceId&dest_id=$destId",
+            'button' => 'Fusionner'
+        );
+    }
+
+    /**
      * Résumé d'un éditeur pour l'écran de fusion : loaded indique si
      * l'identifiant est renseigné et correspond à une ligne existante.
      */

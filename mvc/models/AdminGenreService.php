@@ -79,4 +79,62 @@ class AdminGenreService
             'NBSERIES' => $nbSerie,
         );
     }
+
+    /**
+     * Variables de la vue « nouveau genre » (editGenre, act=new) :
+     * formulaire vide, suppression et fusion désactivées.
+     */
+    public function getNewViewData()
+    {
+        return array(
+            "NBSERIES" => "0",
+            "URLDELETE" => "javascript:alert('D&eacute;sactiv&eacute;');",
+            "URLFUSION" => "javascript:alert('D&eacute;sactiv&eacute;');",
+            "ACTIONNAME" => "Enregistrer",
+            "URLACTION" => BDO_URL . "admin/editgenre?act=append",
+            "IDGENRE" => "",
+            "GENRE" => "",
+            "ORIGINE" => ""
+        );
+    }
+
+    /**
+     * Variables complètes de la vue d'édition d'un genre (editGenre, act
+     * vide) : données du référentiel puis URL d'action construites sur
+     * l'identifiant demandé. Prêt pour set_var().
+     */
+    public function getEditViewData($idGenre)
+    {
+        $data = $this->getDisplayData($idGenre);
+        return array(
+            "IDGENRE" => $data['IDGENRE'],
+            "GENRE" => $data['GENRE'],
+            "ORIGINE" => $data['ORIGINE'],
+            "NBSERIES" => $data['NBSERIES'],
+            "URLDELETE" => BDO_URL . "admin/editgenre?act=delete&genre_id=" . $idGenre,
+            "URLFUSION" => BDO_URL . "admin/mergegenre?source_id=" . $idGenre,
+            "ACTIONNAME" => "Valider les Modifications",
+            "URLACTION" => BDO_URL . "admin/editgenre?act=update"
+        );
+    }
+
+    /**
+     * Payload de la confirmation de suppression (editGenre, act=delete non
+     * confirmée), passé tel quel à renderAdminConfirmation par le contrôleur.
+     */
+    public function buildDeleteConfirmation($genreId)
+    {
+        return array(
+            'title' => "Suppression d'un genre",
+            'question' => 'Etes-vous s&ucirc;r de vouloir effacer le genre n. ' . $genreId . ' ?',
+            'warning' => 'Le genre sera d&eacute;finitivement supprim&eacute; de la base.',
+            'fields' => array(
+                'conf' => 'ok',
+                'genre_id' => $genreId
+            ),
+            'action' => BDO_URL . "admin/editgenre?act=delete",
+            'cancel' => BDO_URL . "admin/editgenre?genre_id=" . $genreId,
+            'button' => 'Supprimer'
+        );
+    }
 }
