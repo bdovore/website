@@ -21,14 +21,41 @@
         return '/';
     }
 
-    function dispatchFieldEvents(el) {
-        if (!el) return;
+    function closeAutocomplete(el) {
+        if (!el || !window.jQuery) return;
+        var $el = window.jQuery(el);
+        var ac = $el.data('ui-autocomplete') || $el.data('autocomplete');
+        if (!ac) return;
+        if (ac.searching) {
+            clearTimeout(ac.searching);
+            ac.searching = null;
+        }
+        if (typeof ac.requestIndex === 'number') {
+            ac.requestIndex++;
+        }
+        ac.term = el.value;
         try {
-            el.dispatchEvent(new Event('input', { bubbles: true }));
+            $el.autocomplete('close');
+        } catch (err) {
+            // Ignore if widget is not initialized
+        }
+    }
+
+    function dispatchFieldEvents(el, includeInput) {
+        if (!el) return;
+        var fireInput = includeInput !== false;
+        try {
+            if (fireInput) {
+                el.dispatchEvent(new Event('input', { bubbles: true }));
+            }
             el.dispatchEvent(new Event('change', { bubbles: true }));
         } catch (err) {
             if (window.jQuery) {
-                window.jQuery(el).trigger('input').trigger('change');
+                var $el = window.jQuery(el);
+                if (fireInput) {
+                    $el.trigger('input');
+                }
+                $el.trigger('change');
             }
         }
     }
@@ -56,7 +83,7 @@
 
         if (targets.idEl) {
             targets.idEl.value = idValue;
-            dispatchFieldEvents(targets.idEl);
+            dispatchFieldEvents(targets.idEl, true);
         }
         if (targets.labelEl) {
             if (targets.labelEl.tagName === 'SELECT') {
@@ -74,10 +101,12 @@
                     targets.labelEl.appendChild(opt);
                 }
                 targets.labelEl.value = idValue;
+                dispatchFieldEvents(targets.labelEl, true);
             } else {
                 targets.labelEl.value = labelValue;
+                closeAutocomplete(targets.labelEl);
+                dispatchFieldEvents(targets.labelEl, false);
             }
-            dispatchFieldEvents(targets.labelEl);
         }
         if (pickupDialog && pickupDialog.open) {
             pickupDialog.close();
@@ -304,6 +333,9 @@
             alert("Veuillez saisir l'éditeur en premier");
             return;
         }
+
+        var initialTargets = resolveTargets(myForm, myElement);
+        closeAutocomplete(initialTargets.labelEl);
 
         var dialog = ensureDialog();
         pickupState = {

@@ -24,6 +24,9 @@
 .admin-catalogue .tableaux_admin td { border: 0; overflow-wrap: anywhere; padding: .4rem; }
 .admin-catalogue .tableaux_admin td.entete,
 .admin-catalogue .tableaux_admin td.data:not(.original):not(.to_be_corrected):not(.has_changed) { background: #f6f3ef; }
+.admin-catalogue .tableaux_admin td.entete { overflow-wrap: normal; }
+.admin-catalogue .admin-editions-table { border-collapse: collapse; table-layout: auto; width: 100%; }
+.admin-catalogue .admin-editions-table td.entete { overflow-wrap: normal; white-space: nowrap; }
 .admin-catalogue input[size="5"], .admin-catalogue input[size="4"] { font-size: .85rem; padding: .35rem .2rem; }
 .admin-catalogue .tableaux_admin td > input[size="5"],
 .admin-catalogue .tableaux_admin td > div > input[size="5"] { width: 100%; }

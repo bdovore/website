@@ -1,4 +1,4 @@
-<link rel="stylesheet" href="<?php echo BDO_URL; ?>style/admin-catalogue.css?v=20261014a" />
+<link rel="stylesheet" href="<?php echo BDO_URL; ?>style/admin-catalogue.css?v=20261230a" />
 <script src="<?php echo BDO_URL;?>jquery/jquery.mask.min.js" type="text/javascript"></script>
 <script src="<?php echo BDO_URL;?>script/genautocomplete.js" type="text/javascript"></script>
 <div class="admin-catalogue">
@@ -12,17 +12,17 @@
                 <table class="tableaux_admin">
                     <!--DWLayoutTable-->
                     <tr bordercolor="#FFFFCC">
-                        <td width="10%" class="label">
+                        <td width="12%" class="label">
                             <div align="center">
                                 Album
                             </div>
                         </td>
-                        <td width="10%">
+                        <td width="14%">
                             <div align="left">
                                 <input name="txtTomeId" type="text" id="txtTomeId" value="<?php echo $view->IDTOME ?? "";?>" size="5" class="champ_form_desactive" />
                             </div>
                         </td>
-                        <td colspan="2" width="80%">
+                        <td colspan="2" width="74%">
                             <input name="txtTome" type="text" id="txtTome" value="<?php echo echapper($view->TITRE ?? "");?>" class="champ_form_desactive" style="width: 100%;" />
                         </td>
                     </tr>
@@ -52,11 +52,11 @@
                 <tr>
                     <td align="center">
                         ISBN-13 (EAN) :
-                        <input name="txtEAN" type="text" value="<?php echo echapper($view->EAN ?? "");?>" size="14" />
+                        <input name="txtEAN" type="text" value="<?php echo echapper($view->EAN ?? "");?>" size="15" />
                     </td>
                     <td align="center">
                         ISBN-10 :
-                        <input name="txtISBN" type="text" value="<?php echo echapper($view->ISBN ?? "");?>" size="10" />
+                        <input name="txtISBN" type="text" value="<?php echo echapper($view->ISBN ?? "");?>" size="12" />
                     </td>
                 </tr>
                 <tr>
@@ -76,7 +76,7 @@
         <td colspan="4" class="label">
             <table class="tableaux_admin_sans-bord">
                 <tr>
-                    <td width="22%" align="center" title="si 0000-00-00 apparaît, cela signifie que le membre a mal saisi la date">
+                    <td width="24%" align="center" title="si 0000-00-00 apparaît, cela signifie que le membre a mal saisi la date">
                         Date Parution
                         <div class="petite_police" style="margin-bottom: 10px;">(aaaa-mm-jj)</div>
                         <input name="txtDateParution" type="text" id="txtDateParution" value="<?php echo echapper($view->DTPAR ?? "");?>" size="10" class="<?php echo $view->PARUTION_0 ?? "";?>" />
@@ -84,12 +84,12 @@
                         <label for="FLAG_DTE_PARUTION">Introuvable <input name="FLAG_DTE_PARUTION" type="checkbox" id="FLAG_DTE_PARUTION" value="1" <?php echo $view->CHKFLAG_DTE_PARUTION ?? "";?> /></label>
                     </td>
                     <td width="1%" align="center"></td>
-                    <td width="8%" align="center">
+                    <td width="14%" align="center">
                         <div>Tirage de t&ecirc;te</div>
                         <input type="checkbox" name="chkTT" value="checkbox" <?php echo $view->ISTT ?? "";?> />
                     </td>
                     <td width="1%" align="center"></td>
-                    <td width="68%" align="center">
+                    <td width="60%" align="center">
                         Description de l'édition<br />
                         <textarea name="txtComment" class="textarea_description_edition"><?php echo echapper($view->COMMENT ?? "");?></textarea>
                     </td>

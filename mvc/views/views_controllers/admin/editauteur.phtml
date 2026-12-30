@@ -44,12 +44,12 @@ function valider(){
                   Image :
               </td>
               <td colspan="4">
-                  <img src="<?php echo BDO_URL_IMAGE."auteur/". $view->IMG_AUT; ?>" class="couvBig" id="imgAut">
+                  <img src="<?php echo BDO_URL_IMAGE."auteur/". $view->IMG_AUT; ?>" class="couvBig" id="imgAut" alt="" style="max-width: 180px;" onerror="this.style.display='none';" />
                 <br /> Envoyer depuis un fichier local :
-                <br /><input name="txtFileLoc" type="file" id="txtFileLoc" style="width: 100%;" />
+                <br /><input name="txtFileLoc" type="file" id="txtFileLoc" style="width: 100%; box-sizing: border-box;" />
                 <br>
                  Envoyer depuis une URL :
-                 <br /><input name="txtFileURL" type="text" id="txtFileURL" style="width: 100%;" /> 
+                 <br /><input name="txtFileURL" type="text" id="txtFileURL" style="width: 100%; box-sizing: border-box;" /> 
                  <?php if (isset($view->WIKIIMAGE)) echo "<a href='https://commons.wikimedia.org/w/thumb.php?width=200&f=".$view->WIKIIMAGE[0]."'>".$view->WIKIIMAGE[0]."</a>"; ?>
               </td>
 
@@ -66,7 +66,7 @@ function valider(){
             <?php if (isset($view->WIKIDEATH)) echo $view->WIKIDEATH[0]->time; ?> </td>
           </tr>
           <tr bordercolor="#FFFFCC">
-            <td height="28">Nationalite</td>
+            <td height="28">Nationalit&eacute;</td>
             <td colspan="4"><input name="txtNation" type="text" id="txtNation" value="<?php echo $view->DTNATION;?>" size="15">
             <?php if (isset($view->WIKINATIONALITY)) echo $view->WIKINATIONALITY[0]; ?> </td>
           </tr>
@@ -141,7 +141,7 @@ function readURL(input) {
         var reader = new FileReader();
 
         reader.onload = function (e) {
-            $('#imgAut').attr('src', e.target.result);
+            $('#imgAut').show().attr('src', e.target.result);
         }
 
         reader.readAsDataURL(input.files[0]);
@@ -151,8 +151,11 @@ function readURL(input) {
 $("#txtFileLoc").change(function(){
     readURL(this);
 });
-$("#txtFileUrl").change(function(){
-    $('#imgAut').attr('src',$("#txtFileUrl").val());
+$("#txtFileURL").change(function(){
+    var url = $("#txtFileURL").val().trim();
+    if (url) {
+        $('#imgAut').show().attr('src', url);
+    }
 });
 
 function getWikiText() {

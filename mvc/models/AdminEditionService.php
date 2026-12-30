@@ -662,7 +662,7 @@ class AdminEditionService
             "CHKFLAG_SANS_ISBN_EAN" => (($edition->FLAG_SANS_ISBN_EAN == 1) ? 'CHECKED' : ''),
             "CHKFLAG_EAN_ISBN_IDENTIQUE" => (($edition->FLAG_EAN_ISBN_IDENTIQUE == 1) ? 'CHECKED' : ''),
             "COMMENT" => stripslashes($edition->COMMENT_EDITION),
-            "ISTT" => isset($edition->FLG_TT) ? "" : (($edition->FLG_TT == 'O') ? 'checked' : ''),
+            "ISTT" => (isset($edition->FLG_TT) && $edition->FLG_TT == 'O') ? 'checked' : '',
             "FLGDEF" => (($edition->ID_EDITION == $edition->ID_EDITION_DEFAULT ? 'O' : '')),
             "EAN" => $edition->EAN_EDITION,
             "URLEAN" => "http://www.bdnet.com/" . $edition->EAN_EDITION . "/alb.htm",
@@ -968,10 +968,13 @@ class AdminEditionService
             "URLSERIE" => "javascript:alert('D&eacute;sactiv&eacute;');",
             "URLDELETE" => "javascript:alert('D&eacute;sactiv&eacute;');",
             "URLFUSION" => "javascript:alert('D&eacute;sactiv&eacute;');",
+            "URLFUSIONDELETE" => "javascript:alert('D&eacute;sactiv&eacute;');",
+            "URLSPLIT" => "javascript:alert('D&eacute;sactiv&eacute;');",
             "ACTIONNAME" => "Enregistrer",
             "URLEDITSERIE" => "javascript:alert('Veuillez d\'abord enregistrer vos modifications');",
             "URLEDITGENRE" => "javascript:alert('Veuillez d\'abord enregistrer vos modifications');",
             "URLEDITSCEN" => "javascript:alert('Veuillez d\'abord enregistrer vos modifications');",
+            "URLEDITSCENALT" => "javascript:alert('Veuillez d\'abord enregistrer vos modifications');",
             "URLEDITDESS" => "javascript:alert('Veuillez d\'abord enregistrer vos modifications');",
             "URLEDITDESSALT" => "javascript:alert('Veuillez d\'abord enregistrer vos modifications');",
             "URLEDITCOLOR" => "javascript:alert('Veuillez d\'abord enregistrer vos modifications');",
@@ -1062,6 +1065,8 @@ class AdminEditionService
             "URLSERIE" => "javascript:alert('D&eacute;sactiv&eacute;');",
             "URLDELETE" => "javascript:alert('D&eacute;sactiv&eacute;');",
             "URLFUSION" => "javascript:alert('D&eacute;sactiv&eacute;');",
+            "URLFUSIONDELETE" => "javascript:alert('D&eacute;sactiv&eacute;');",
+            "URLSPLIT" => "javascript:alert('D&eacute;sactiv&eacute;');",
             "ACTIONNAME" => "Enregistrer",
             "URLEDITSERIE" => BDO_URL . "admin/editserie?serie_id=" . $tome->ID_SERIE,
             "URLEDITGENRE" => BDO_URL . "admin/editgenre?genre_id=" . $tome->ID_GENRE,
@@ -1096,13 +1101,13 @@ class AdminEditionService
             return array('found' => false, 'vars' => array());
         }
 
-        $nb_users = $tome->NBR_USER_ID_TOME;
-        $nb_comments = $tome->NB_NOTE_TOME;
+        $nb_users = intval($tome->NBR_USER_ID_TOME);
+        $nb_comments = intval($tome->NB_NOTE_TOME);
 
         $champ_form_style = 'champ_form_desactive';
 
         // détermine s'il est possible d'effacer cet album
-        if (($nb_users == 0) & ($nb_comments == 0)) {
+        if (($nb_users == 0) && ($nb_comments == 0)) {
             $url_delete = BDO_URL . "admin/editalbum?act=delete&idtome=" . $tome->ID_TOME;
         } else {
             $url_delete = "javascript:alert('Impossible');";

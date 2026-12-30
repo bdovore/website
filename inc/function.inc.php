@@ -101,7 +101,14 @@ function GetOption1Value ($myarray, $val)
  */
 function GetMetaTag ($temps, $message, $URLCible)
 {
-    $answer = '<META http-equiv="refresh" content="' . $temps . '; URL=' . $URLCible . '">' . $message;
+    $delay = intval($temps);
+    $safeUrl = htmlspecialchars((string) $URLCible, ENT_QUOTES, 'UTF-8');
+    $answer = '<meta charset="utf-8">'
+        . '<meta http-equiv="refresh" content="' . $delay . '; URL=' . $safeUrl . '">'
+        . '<div style="font-family:Arial,sans-serif;max-width:520px;margin:2rem auto;background:#fff;border:1px solid #ddd;border-radius:6px;padding:1.25rem 1.5rem;color:#333;">'
+        . '<p style="margin:0 0 .75rem;">' . $message . '</p>'
+        . '<p style="margin:0;"><a href="' . $safeUrl . '" style="color:#900;font-weight:bold;">Continuer</a></p>'
+        . '</div>';
     return $answer;
 }
 

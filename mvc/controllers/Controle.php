@@ -275,8 +275,9 @@ class Controle extends Bdo_Controller
                 <div>
                 Controle :
                 <select name="id_queryRegle">';
+            $selectedQueryRegle = Bdo_Input::post('id_queryRegle', '');
             foreach ($a_queryRegle as $id_queryRegle => $queryRegle) {
-                $selected = ($id_queryRegle == $_POST['id_queryRegle'] ?? "") ? 'SELECTED' : '';
+                $selected = ($selectedQueryRegle !== '' && (string) $id_queryRegle === (string) $selectedQueryRegle) ? 'selected' : '';
                 echo '<option value="' . $id_queryRegle . '" ' . $selected . ' >' . $queryRegle['title'] . '</option>';
             };
             echo '</select><br />

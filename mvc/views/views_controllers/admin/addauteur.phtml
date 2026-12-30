@@ -1,3 +1,16 @@
+<script type="text/javascript">
+function valider(){
+  if(document.forms['input_form'].elements['txtPseudo'].value.trim() != "") {
+    return true;
+  }
+  if(document.forms['input_form'].elements['txtNom'].value.trim() != "" &&
+     document.forms['input_form'].elements['txtPrenom'].value.trim() != "") {
+    return true;
+  }
+  alert("Si l'auteur signe sous un pseudonyme, vous devez le saisir, dans le cas contraire saisissez nom et prénom !");
+  return false;
+}
+</script>
 <form action="<?php echo $view->URLACTION;?>" method="post" name="input_form" onSubmit="return valider()">
   <?php echo adminCsrfField(); ?>
   <table width="100%" border="1" bgcolor="#FFFFCC">
