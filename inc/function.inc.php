@@ -141,12 +141,6 @@ function check_image_type (&$type, &$error)
     return false;
 }
 
-/** @deprecated alias de transition vers Bdo_Date::cvDate() (issue #57). */
-function cv_date ($text)
-{
-    return Bdo_Date::cvDate($text);
-}
-
 /**
  * Fonction qui retourne les deux éléments les plus significatif dune chaine.
  *

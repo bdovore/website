@@ -61,7 +61,7 @@ Models commonly use `set_dataPaste()`, `load()`, `update()`, and custom query me
 
 Input helpers live in `Bdo_Input` (`Bdo_Input::get()`, `Bdo_Input::getInteger()`, `Bdo_Input::post()`, `Bdo_Input::postInteger()`, `Bdo_Input::request()`, `Bdo_Input::requestInteger()`). Prefer `Bdo_Input::*` over the deprecated global aliases (`getVal*`, `postVal*`, `requestVal*`) in `inc/util.inc.php`.
 
-Date helpers live in `Bdo_Date` (`Bdo_Date::frDate()`, `verifDate()`, `verifTime()`, `verifDateHeure()`, `prepaDate()`, `prepaTime()`, `timestampDate()`, `translateDate()`, `completeDate()`, `validateDate()`, `cvDate()`, `monthToText()`, `isDateFr()`, `dateParution()`). Prefer `Bdo_Date::*` over the deprecated global aliases (`fr_date`, `Verif_*`, `Prepa*`, `TimestampDate`, `translate_date`, `completeDate`, `validateDate`, `cv_date`, `month_to_text`, `is_dateFr`) in `inc/util.inc.php` and `inc/function.inc.php`.
+Date helpers live in `Bdo_Date` (`Bdo_Date::frDate()`, `verifDate()`, `verifTime()`, `verifDateHeure()`, `prepaDate()`, `prepaTime()`, `timestampDate()`, `translateDate()`, `completeDate()`, `validateDate()`, `monthToText()`, `isDateFr()`, `dateParution()`). Prefer `Bdo_Date::*` over the deprecated global aliases (`fr_date`, `Verif_*`, `Prepa*`, `TimestampDate`, `translate_date`, `completeDate`, `validateDate`, `month_to_text`, `is_dateFr`) in `inc/util.inc.php` and `inc/function.inc.php`.
 
 Authentication and access checks are typically done with `User::minAccesslevel(...)` or session data in `$_SESSION['userConnect']`. Match the controller's existing access-control pattern.
 

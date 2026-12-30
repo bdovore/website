@@ -6,7 +6,7 @@
  * Extrait de inc/util.inc.php et inc/function.inc.php (issue #57) : la logique
  * des fonctions globales fr_date, Verif_Time, Verif_Date, Verif_DateHeure,
  * explodeDate, PrepaDate, PrepaTime, TimestampDate, translate_date,
- * completeDate, validateDate, zeroFill, cv_date, month_to_text, is_dateFr et
+ * completeDate, validateDate, zeroFill, month_to_text, is_dateFr et
  * dateParution vit ici. Les fonctions globales restent en alias de transition
  * et délèguent à cette classe (dateParution globale, morte, a été supprimée :
  * seul le helper de vue fichealbum l'utilisait, via sa propre copie).
@@ -378,41 +378,6 @@ class Bdo_Date {
         }
 
         return $date;
-    }
-
-    /**
-     * Convertit une date en toutes lettres ("janvier 2024") en date SQL
-     * (AAAA-MM-01). Retourne null si le mois n'est pas reconnu.
-     */
-    public static function cvDate ($text)
-    {
-        $date = explode(" ", $text);
-        switch ($date[0]) {
-            case 'janvier':
-                return $date[1] . "-01-01";
-            case 'février':
-                return $date[1] . "-02-01";
-            case 'mars':
-                return $date[1] . "-03-01";
-            case 'avril':
-                return $date[1] . "-04-01";
-            case 'mai':
-                return $date[1] . "-05-01";
-            case 'juin':
-                return $date[1] . "-06-01";
-            case 'juillet':
-                return $date[1] . "-07-01";
-            case 'août':
-                return $date[1] . "-08-01";
-            case 'septembre':
-                return $date[1] . "-09-01";
-            case 'octobre':
-                return $date[1] . "-10-01";
-            case 'novembre':
-                return $date[1] . "-11-01";
-            case 'décembre':
-                return $date[1] . "-12-01";
-        }
     }
 
     /**

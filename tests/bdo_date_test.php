@@ -74,9 +74,7 @@ bdoDateAssert(Bdo_Date::frDate('2024-12-25 14:30:00') === '25/12/2024 14:30:00',
 $_SESSION['ID_LANG'] = '_EN';
 bdoDateAssert(Bdo_Date::frDate('2024-12-25 14:30:00', 'date') === '2024-12-25', 'frDate() tronque à la date hors français');
 
-// cvDate / monthToText / isDateFr
-bdoDateAssert(Bdo_Date::cvDate('janvier 2024') === '2024-01-01', 'cvDate() convertit un mois en toutes lettres');
-bdoDateAssert(Bdo_Date::cvDate('décembre 2023') === '2023-12-01', 'cvDate() décembre');
+// monthToText / isDateFr
 bdoDateAssert(Bdo_Date::monthToText(1) === 'Janvier', 'monthToText() janvier');
 bdoDateAssert(Bdo_Date::monthToText(12) === 'Décembre', 'monthToText() décembre');
 bdoDateAssert(Bdo_Date::isDateFr('25/12/2024') === 1, 'isDateFr() accepte JJ/MM/AAAA');
@@ -103,7 +101,6 @@ bdoDateAssert(PrepaTime('14:30') === Bdo_Date::prepaTime('14:30'), 'alias PrepaT
 bdoDateAssert(TimestampDate('25/12/2024') === Bdo_Date::timestampDate('25/12/2024'), 'alias TimestampDate()');
 bdoDateAssert(completeDate('2024-12') === Bdo_Date::completeDate('2024-12'), 'alias completeDate()');
 bdoDateAssert(validateDate('2024-02-29') === Bdo_Date::validateDate('2024-02-29'), 'alias validateDate()');
-bdoDateAssert(cv_date('mai 2024') === Bdo_Date::cvDate('mai 2024'), 'alias cv_date()');
 bdoDateAssert(month_to_text(3) === Bdo_Date::monthToText(3), 'alias month_to_text()');
 bdoDateAssert(is_dateFr('25/12/2024') === Bdo_Date::isDateFr('25/12/2024'), 'alias is_dateFr()');
 $_SESSION['ID_LANG'] = 'fr';
