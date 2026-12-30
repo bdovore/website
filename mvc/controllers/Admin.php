@@ -121,6 +121,21 @@ class Admin extends Bdo_Controller {
         return new AdminUserService();
     }
 
+    protected function adminGenreService() {
+        require_once dirname(__DIR__) . '/models/AdminGenreService.php';
+        return new AdminGenreService();
+    }
+
+    protected function adminEditeurService() {
+        require_once dirname(__DIR__) . '/models/AdminEditeurService.php';
+        return new AdminEditeurService();
+    }
+
+    protected function adminCollectionService() {
+        require_once dirname(__DIR__) . '/models/AdminCollectionService.php';
+        return new AdminCollectionService();
+    }
+
     private function adminUserUrl($params = array()) {
         $filtered = array();
         foreach ($params as $key => $value) {
@@ -2450,16 +2465,13 @@ class Admin extends Bdo_Controller {
 
     public function editGenre() {
         if (User::minAccesslevel(1)) {
-            $this->loadModel("Genre");
+            $service = $this->adminGenreService();
             $act = Bdo_Input::post("act", Bdo_Input::get("act", ""));
             $genre_id = Bdo_Input::getInteger("genre_id");
             if ($act == "update") {
                 $this->guardAdminMutation();
-                $this->Genre->set_dataPaste(array("ID_GENRE" => Bdo_Input::postInteger("txtIdGenre")));
-                $this->Genre->load();
-                $this->Genre->set_dataPaste(array("LIBELLE" => Bdo_Input::post('txtGenre'), "ORIGINE" => Bdo_Input::post('origine')));
-                $this->Genre->update();
-                if (issetNotEmpty($this->Genre->error)) {
+                $result = $service->update(Bdo_Input::postInteger("txtIdGenre"), Bdo_Input::post('txtGenre'), Bdo_Input::post('origine'));
+                if (issetNotEmpty($result['error'])) {
                     /*
                      * Erreur : on envoit les infos
                      */
@@ -2483,9 +2495,7 @@ class Admin extends Bdo_Controller {
                     }
 
 
-                    $this->Genre->set_dataPaste(array("ID_GENRE" => $genre_id));
-                    $this->Genre->load();
-                    $this->Genre->delete();
+                    $service->delete($genre_id);
                     $redirection = BDO_URL . "admin";
                     echo 'Le genre a &eacute;t&eacute; effac&eacute; de la base.<script>window.close();</script>';
                     exit();
@@ -2526,9 +2536,7 @@ class Admin extends Bdo_Controller {
 // INSERE UN NOUVEAU GENRE DANS LA BASE
             elseif ($act == "append") {
                 $this->guardAdminMutation();
-                $this->Genre->set_dataPaste(array("LIBELLE" => Bdo_Input::post('txtGenre'), "ORIGINE" => Bdo_Input::post('origine')));
-                $this->Genre->update();
-                $lid = $this->Genre->ID_GENRE;
+                $lid = $service->append(Bdo_Input::post('txtGenre'), Bdo_Input::post('origine'));
                 echo GetMetaTag(2, "Le nouveau genre a &eacute;t&eacute; ajout&eacute;", (BDO_URL . "admin/editgenre?genre_id=" . $lid));
             }
 
@@ -2537,16 +2545,14 @@ class Admin extends Bdo_Controller {
 
                 // Compte les albums pour lesquels les auteurs ont travaillé
                 $genre_id = Bdo_Input::getInteger("genre_id");
-                $nb_serie = $this->Genre->getNbSerieForGenre($genre_id);
 
                 //récupère les données utilisateur dans la base de données
-                $this->Genre->set_dataPaste(array("ID_GENRE" => $genre_id));
-                $this->Genre->load();
+                $data = $service->getDisplayData($genre_id);
                 $this->view->set_var(array(
-                    "IDGENRE" => $this->Genre->ID_GENRE,
-                    "GENRE" => stripslashes($this->Genre->LIBELLE),
-                    "ORIGINE" => $this->Genre->ORIGINE,
-                    "NBSERIES" => $nb_serie,
+                    "IDGENRE" => $data['IDGENRE'],
+                    "GENRE" => $data['GENRE'],
+                    "ORIGINE" => $data['ORIGINE'],
+                    "NBSERIES" => $data['NBSERIES'],
                     "URLDELETE" => BDO_URL . "admin/editgenre?act=delete&genre_id=" . $genre_id,
                     "URLFUSION" => BDO_URL . "admin/mergegenre?source_id=" . $genre_id,
                     "ACTIONNAME" => "Valider les Modifications",
@@ -2562,19 +2568,14 @@ class Admin extends Bdo_Controller {
 
     public function editEditeur() {
         if (User::minAccesslevel(1)) {
-            $this->loadModel("Editeur");
+            $service = $this->adminEditeurService();
             $act = Bdo_Input::post("act", Bdo_Input::get("act", ""));
             $editeur_id = Bdo_Input::getInteger("editeur_id");
             // Mettre à jour les informations
             if ($act == "update") {
                 $this->guardAdminMutation();
-                $this->Editeur->set_dataPaste(array(
-                    "ID_EDITEUR" => Bdo_Input::postInteger("txtIdEditeur"),
-                    "NOM" => Bdo_Input::post('txtNomEditeur'),
-                    "URL_SITE" => Bdo_Input::post('txtUrlSite')
-                ));
-                $this->Editeur->update();
-                if (notIssetOrEmpty($this->Editeur->error)) {
+                $result = $service->update(Bdo_Input::postInteger("txtIdEditeur"), Bdo_Input::post('txtNomEditeur'), Bdo_Input::post('txtUrlSite'));
+                if (notIssetOrEmpty($result['error'])) {
                     exit;
                 }
                 $this->view->addAlertPage("Mise &agrave; jour effectu&eacute;e");
@@ -2593,9 +2594,7 @@ class Admin extends Bdo_Controller {
                     if ($editeur_id <= 0) {
                         $this->refuseAdminMutation('Identifiant d\'&eacute;diteur invalide.');
                     }
-                    $this->Editeur->set_dataPaste(array("ID_EDITEUR" => $editeur_id));
-                    $this->Editeur->load();
-                    $this->Editeur->delete();
+                    $service->delete($editeur_id);
 
                     echo 'L\'&eacutediteur a &eacutet&eacute effac&eacute de la base.';
                     exit();
@@ -2635,21 +2634,8 @@ class Admin extends Bdo_Controller {
 // INSERE UN NOUVEL EDITEUR DANS LA BASE
             elseif ($act == "append") {
                 $this->guardAdminMutation();
-                $this->Editeur->set_dataPaste(array(
-                    "NOM" => Bdo_Input::post("txtNomEditeur"),
-                    "URL_SITE" => Bdo_Input::post("txtUrlSite")
-                ));
-                $this->Editeur->update();
-                $lid = $this->Editeur->ID_EDITEUR;
-
-                // on ajpute la collection par défaut
-                // Insère un collection <N/A> pour cet éditeur
-                $this->loadModel("Collection");
-                $this->Collection->set_dataPaste(array(
-                    "ID_EDITEUR" => $lid,
-                    "NOM" => "<N/A>"
-                ));
-                $this->Collection->update();
+                // Crée l'éditeur ainsi que sa collection <N/A> par défaut
+                $lid = $service->append(Bdo_Input::post("txtNomEditeur"), Bdo_Input::post("txtUrlSite"));
 
                 echo GetMetaTag(2, "L'&eacute;diteur a &eacute;t&eacute; ajout&eacute;", (BDO_URL . "admin/editediteur?editeur_id=" . $lid));
             }
@@ -2657,25 +2643,18 @@ class Admin extends Bdo_Controller {
 // AFFICHER UN EDITEUR
             elseif ($act == "") {
 
-                $this->loadModel("Collection");
-                $dbs_collection = $this->Collection->load("c", " WHERE bd_editeur.id_editeur=" . $editeur_id);
-
-
-                $nb_collec = $this->Collection->dbSelect->nbLineResult;
-
-                //récupère les données editeur dans la base de données
-                $this->Editeur->set_dataPaste(array("ID_EDITEUR" => $editeur_id));
-                $this->Editeur->load();
+                //récupère les données editeur et ses collections dans la base de données
+                $data = $service->getDisplayData($editeur_id);
                 $this->view->set_var(array
-                    ("IDEDITEUR" => $this->Editeur->ID_EDITEUR,
-                    "NOM" => $this->Editeur->NOM,
-                    "URLWEBSITE" => $this->Editeur->URL_SITE,
-                    "NBCOLLEC" => $nb_collec,
+                    ("IDEDITEUR" => $data['IDEDITEUR'],
+                    "NOM" => $data['NOM'],
+                    "URLWEBSITE" => $data['URLWEBSITE'],
+                    "NBCOLLEC" => $data['NBCOLLEC'],
                     "URLDELETE" => BDO_URL . "admin/editediteur?act=delete&editeur_id=" . $editeur_id,
                     "URLFUSION" => BDO_URL . "admin/mergeediteurs?source_id=" . $editeur_id,
                     "URLADDCOLLEC" => BDO_URL . "admin/editcollection?act=new&editeur_id=" . $editeur_id,
                     "ACTIONNAME" => "Valider les Modifications",
-                    "dbs_collection" => $dbs_collection,
+                    "dbs_collection" => $data['dbs_collection'],
                     "URLACTION" => BDO_URL . "admin/editediteur?act=update"));
                 $this->view->layout = "iframe";
                 $this->view->render();
@@ -2697,7 +2676,7 @@ class Admin extends Bdo_Controller {
         $conf = Bdo_Input::post("conf", Bdo_Input::get("conf"));
         $dest_id = Bdo_Input::getInteger("dest_id", 0);
         $source_id = Bdo_Input::getInteger("source_id", 0);
-        $this->loadModel("Editeur");
+        $service = $this->adminEditeurService();
         if ($act == "merge") {
             if ($conf == "ok") {
                 $this->guardAdminMutation();
@@ -2710,19 +2689,11 @@ class Admin extends Bdo_Controller {
                     $this->refuseAdminMutation('Editeur &agrave; garder et editeur &agrave; supprimer identiques.');
                 }
 
-                $this->loadModel("Edition");
-                $this->loadModel("Collection");
-                // Met � jour l'information contenue dans la base de donn�es
-                $nb = $this->Edition->replaceIdEditeur($source_id, $dest_id);
-                echo "Nombre de records modifi&eacute;es dans la table bd_edition : " . $nb . "<br />";
-
-                // Met � jour la table collection
-                $nb = $this->Collection->replaceIdEditeur($source_id, $dest_id);
-                echo "Nombre de records modifi&eacute;es dans la table bd_collection : " . $nb . "<br />";
-
-                // Supprime l'ancien editeur
-                $this->Editeur->add_dataPaste("ID_EDITEUR", $source_id);
-                $this->Editeur->delete();
+                // Fusion : rattache les éditions et les collections à l'éditeur
+                // conservé, puis supprime l'éditeur source
+                $nb = $service->merge($source_id, $dest_id);
+                echo "Nombre de records modifi&eacute;es dans la table bd_edition : " . $nb['nb_editions'] . "<br />";
+                echo "Nombre de records modifi&eacute;es dans la table bd_collection : " . $nb['nb_collections'] . "<br />";
                 echo "Nombre de records modifi&eacute;es dans la table bd_editeur : " . 1 . "<br />";
 
                 $redirection = BDO_URL . "admin";
@@ -2763,7 +2734,7 @@ class Admin extends Bdo_Controller {
 
 // AFFICHER
         elseif ($act == "") {
-            $this->loadModel("User");
+            $data = $service->getMergeDisplayData($source_id, $dest_id);
 
             // valeurs par défaut, utilisées quand un éditeur n'est pas renseigné ou introuvable
             $this->view->set_var(array(
@@ -2778,48 +2749,26 @@ class Admin extends Bdo_Controller {
             ));
 
             // REMPLISSAGE PARTIE GAUCHE
-            $editeur1_loaded = false;
-            if ($source_id > 0) {
-                // r�cup�re le nombre d'utilisateurs
-                $nb_users1 = $this->User->countUserBy("editeur", $source_id);
-
-                // r�cup�re les donn�es principales
-                $this->Editeur->add_dataPaste("ID_EDITEUR", intval($source_id));
-                $this->Editeur->load();
-                $editeur1_loaded = (1 == $this->Editeur->dbSelect->nbLineResult);
-            }
-
-            if ($editeur1_loaded) {
+            if ($data['source']['loaded']) {
                 $this->view->set_var(array
-                    ("EDITEURID1" => $this->Editeur->ID_EDITEUR,
-                    "URLEDITEDIT1" => BDO_URL . "admin/adminediteurs?editeur_id=" . $this->Editeur->ID_EDITEUR,
-                    "EDITEUR1" => $this->Editeur->NOM,
-                    "URLSITE1" => $this->Editeur->URL_SITE,
-                    "SOURCEID" => $this->Editeur->ID_EDITEUR,
-                    "NBUSERS1" => $nb_users1
+                    ("EDITEURID1" => $data['source']['id'],
+                    "URLEDITEDIT1" => BDO_URL . "admin/adminediteurs?editeur_id=" . $data['source']['id'],
+                    "EDITEUR1" => $data['source']['nom'],
+                    "URLSITE1" => $data['source']['url_site'],
+                    "SOURCEID" => $data['source']['id'],
+                    "NBUSERS1" => $data['source']['nb_users']
                 ));
             }
 
             //REMPLISSAGE DE LA PARTIE DROITE
-            $editeur2_loaded = false;
-            if ($dest_id > 0) {
-                // r�cup�re le nombre d'utilisateurs
-                $nb_users2 = $this->User->countUserBy("editeur", $dest_id);
-
-                // r�cup�re les donn�es principales
-                $this->Editeur->add_dataPaste("ID_EDITEUR", intval($dest_id));
-                $this->Editeur->load();
-                $editeur2_loaded = (1 == $this->Editeur->dbSelect->nbLineResult);
-            }
-
-            if ($editeur2_loaded) {
+            if ($data['dest']['loaded']) {
                 $this->view->set_var(array
-                    ("EDITEURID2" => $this->Editeur->ID_EDITEUR,
-                    "URLEDITEDIT2" => BDO_URL . "admin/adminediteurs?editeur_id=" . $this->Editeur->ID_EDITEUR,
-                    "EDITEUR2" => $this->Editeur->NOM,
-                    "URLSITE2" => $this->Editeur->URL_SITE,
-                    "DESTID" => $this->Editeur->ID_EDITEUR,
-                    "NBUSERS2" => $nb_users2
+                    ("EDITEURID2" => $data['dest']['id'],
+                    "URLEDITEDIT2" => BDO_URL . "admin/adminediteurs?editeur_id=" . $data['dest']['id'],
+                    "EDITEUR2" => $data['dest']['nom'],
+                    "URLSITE2" => $data['dest']['url_site'],
+                    "DESTID" => $data['dest']['id'],
+                    "NBUSERS2" => $data['dest']['nb_users']
                 ));
             }
             $error = Bdo_Input::get("error", "");
@@ -2993,19 +2942,14 @@ class Admin extends Bdo_Controller {
          * Methode d'ajout / suppression / modification d'une collection
          */
         if (User::minAccesslevel(1)) {
+            $service = $this->adminCollectionService();
             $act = Bdo_Input::post("act", Bdo_Input::get("act", ""));
             $conf = Bdo_Input::post("conf", Bdo_Input::get("conf", ""));
             $collec_id = Bdo_Input::getInteger("collec_id");
-            $this->loadModel("Collection");
             // Mettre à jour les informations
             if ($act == "update") {
                 $this->guardAdminMutation();
-                $this->Collection->set_dataPaste(array(
-                    "NOM" => Bdo_Input::post('txtNomColl'),
-                    "ID_EDITEUR" => Bdo_Input::post('txtEditeurId'),
-                    "ID_COLLECTION" => Bdo_Input::postInteger("txtIdColl")
-                ));
-                $this->Collection->update();
+                $service->update(Bdo_Input::postInteger("txtIdColl"), Bdo_Input::post('txtNomColl'), Bdo_Input::post('txtEditeurId'));
                 echo '<META http-equiv="refresh" content="2; URL=javascript:history.go(-1)">' . "Mise &agrave; jour effectu&eacute;e";
             }
 
@@ -3017,8 +2961,7 @@ class Admin extends Bdo_Controller {
                     if ($collec_id <= 0) {
                         $this->refuseAdminMutation('Identifiant de collection invalide.');
                     }
-                    $this->Collection->set_dataPaste(array("ID_COLLECTION" => $collec_id));
-                    $this->Collection->delete();
+                    $service->delete($collec_id);
 
                     echo 'La collection a &eacute;t&eacute; effac&eacute;e de la base.';
                     exit();
@@ -3043,13 +2986,11 @@ class Admin extends Bdo_Controller {
             elseif ($act == "new") {
                 $editeur_id = Bdo_Input::getInteger("editeur_id", 0);
                 if ($editeur_id) {// Un éditeur a été passé dans l'URL
-                    $this->loadModel("Editeur");
-                    $this->Editeur->set_dataPaste(array("ID_EDITEUR" => $editeur_id));
-                    $this->Editeur->load();
+                    $data = $service->getEditeurDisplayData($editeur_id);
 
                     $this->view->set_var(array(
-                        "IDEDITEUR" => $this->Editeur->ID_EDITEUR,
-                        "EDITEUR" => htmlentities(stripslashes($this->Editeur->NOM)),
+                        "IDEDITEUR" => $data['IDEDITEUR'],
+                        "EDITEUR" => $data['EDITEUR'],
                     ));
                 }
 
@@ -3069,12 +3010,7 @@ class Admin extends Bdo_Controller {
 // INSERE UNE NOUVELLE COLLECTION DANS LA BASE
             elseif ($act == "append") {
                 $this->guardAdminMutation();
-                $this->Collection->set_dataPaste(array(
-                    'NOM' => Bdo_Input::post('txtNomColl'),
-                    'ID_EDITEUR' => Bdo_Input::postInteger("txtEditeurId")
-                ));
-                $this->Collection->update();
-                $lid = $this->Collection->ID_COLLECTION;
+                $lid = $service->append(Bdo_Input::post('txtNomColl'), Bdo_Input::postInteger("txtEditeurId"));
                 echo GetMetaTag(2, "La collection a &eacute;t&eacute; ajout&eacute", (BDO_URL . "admin/editcollection?collec_id=" . $lid));
                 exit();
             }
@@ -3082,22 +3018,17 @@ class Admin extends Bdo_Controller {
 // AFFICHER UNE COLLECTION
             elseif ($act == "") {
                 // on compte le nombre d'albums dans la collection
-                $nb_albums = $this->Collection->getNbAlbumForCollection($collec_id);
-                $this->Collection->set_dataPaste(array("ID_COLLECTION" => $collec_id));
-                $this->Collection->load();
-                //récupère les données
-
-
-
+                // et récupère les données dans la base de données
+                $data = $service->getDisplayData($collec_id);
                 $this->view->set_var(array(
-                    "IDCOLL" => $this->Collection->ID_COLLECTION,
-                    "NOM" => htmlentities(stripslashes($this->Collection->NOM)),
-                    "IDEDITEUR" => $this->Collection->ID_EDITEUR,
-                    "EDITEUR" => htmlentities(stripslashes($this->Collection->NOM_EDITEUR)),
-                    "NBCOLALB" => $nb_albums,
-                    "URLDELETE" => BDO_URL . "admin/editcollection?act=delete&collec_id=" . $this->Collection->ID_COLLECTION,
+                    "IDCOLL" => $data['IDCOLL'],
+                    "NOM" => $data['NOM'],
+                    "IDEDITEUR" => $data['IDEDITEUR'],
+                    "EDITEUR" => $data['EDITEUR'],
+                    "NBCOLALB" => $data['NBCOLALB'],
+                    "URLDELETE" => BDO_URL . "admin/editcollection?act=delete&collec_id=" . $data['IDCOLL'],
                     "ACTIONNAME" => "Valider les Modifications",
-                    "URLEDITEDIT" => BDO_URL . "admin/editediteur?editeur_id=" . $this->Collection->ID_EDITEUR,
+                    "URLEDITEDIT" => BDO_URL . "admin/editediteur?editeur_id=" . $data['IDEDITEUR'],
                     "URLACTION" => BDO_URL . "admin/editcollection?act=update"
                 ));
                 $this->view->layout = "iframe";
