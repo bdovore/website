@@ -1,20 +1,4 @@
 <?php
-spl_autoload_register(function ($class) {
-    // Préfixe du namespace de ta lib
-    $prefix = 'Wikidata\\';
-    $base_dir = BDO_DIR . '/library/wikidata/src/';
-
-    // Vérifie si la classe commence par le namespace de la lib
-    if (strpos($class, $prefix) === 0) {
-        $relative_class = substr($class, strlen($prefix));
-        $file = $base_dir . str_replace('\\', '/', $relative_class) . '.php';
-        if (file_exists($file)) {
-            require $file;
-        }
-    }
-});
-
-use Wikidata\Wikidata;
 /**
  * @author Tom
  *
@@ -119,6 +103,11 @@ class Admin extends Bdo_Controller {
     protected function adminUserService() {
         require_once dirname(__DIR__) . '/models/AdminUserService.php';
         return new AdminUserService();
+    }
+
+    protected function adminAuteurService() {
+        require_once dirname(__DIR__) . '/models/AdminAuteurService.php';
+        return new AdminAuteurService();
     }
 
     private function adminUserUrl($params = array()) {
@@ -295,19 +284,12 @@ class Admin extends Bdo_Controller {
             $act = Bdo_Input::post("act", Bdo_Input::get("act", ""));
             if ($act == "insert") {
                 $this->guardAdminMutation();
-                if (Bdo_Input::post('txtPrenom') != '')
-                    $long_name = Bdo_Input::post('txtNom') . ", " . Bdo_Input::post('txtPrenom');
-                else
-                    $long_name = Bdo_Input::post('txtNom');
-                $pseudo = Bdo_Input::post('txtPseudo');
-                $pseudo = notIssetOrEmpty($pseudo) ? $long_name : $pseudo;
-                $this->loadModel("Auteur");
-                $this->Auteur->set_dataPaste(array(
-                    "PSEUDO" => $pseudo,
-                    "NOM" => Bdo_Input::post('txtNom'),
-                    "PRENOM" => Bdo_Input::post('txtPrenom')
-                ));
-                $this->Auteur->update();
+                $service = $this->adminAuteurService();
+                $service->quickAdd(
+                    Bdo_Input::post('txtNom'),
+                    Bdo_Input::post('txtPrenom'),
+                    Bdo_Input::post('txtPseudo')
+                );
                 $this->view->set_var(array
                     (
                     "BODYONLOAD" => "parent.$.fancybox.close();"
@@ -1992,47 +1974,34 @@ class Admin extends Bdo_Controller {
             $conf = Bdo_Input::post("conf", Bdo_Input::get("conf"));
             $auteur_id = Bdo_Input::get("auteur_id");
             $this->view->layout = "iframe";
-            $this->loadModel("Auteur");
             // Mettre à jour les informations
             if ($act == "update") {
                 $this->guardAdminMutation();
-                $nom = Bdo_Input::post('txtNomAuteur');
-                $prenom = Bdo_Input::post('txtPrenomAuteur');
-                $pseudo = (Bdo_Input::post('txtPseudoAuteur') == '' ? Bdo_Input::post('txtNomAuteur') . ", " .
-                                Bdo_Input::post('txtPrenomAuteur') : Bdo_Input::post('txtPseudoAuteur') );
-                $auteur_id = Bdo_Input::post("txtIdAuteur");
-                $this->Auteur->set_dataPaste(array("ID_AUTEUR" => $auteur_id));
-                $this->Auteur->load();
-                if ($_FILES['txtFileLoc']['size'] > 0) {// un fichier à uploader
-                    $img_aut = imgAutFromForm($auteur_id);
-                } else if (preg_match('/^(http:\/\/)?([\w\-\.]+)\:?([0-9]*)\/(.*)$/', Bdo_Input::post('txtFileURL'), $url_ary)) { // un fichier à télécharger
-                    $img_aut = imgAutFromUrl($url_ary, $auteur_id);
-                } else {
-                    $img_aut = '';
-                }
-                if (issetNotEmpty($this->Auteur->IMG_AUT) and $img_aut == "")
-                    $img_aut = $this->Auteur->IMG_AUT;
-                $this->Auteur->set_dataPaste(array(
-                    "ID_AUTEUR" => Bdo_Input::post("txtIdAuteur"),
-                    "PRENOM" => $prenom,
-                    "NOM" => $nom,
-                    "PSEUDO" => $pseudo,
-                    "FLG_SCENAR" => Bdo_Input::post('chkScen') == 'checked' ? 1 : 0,
-                    "FLG_DESSIN" => Bdo_Input::post('chkDess') == 'checked' ? 1 : 0,
-                    "FLG_COLOR" => (Bdo_Input::post('chkColor') == 'checked' ? 1 : 0),
-                    "FLG_SCULPT" => Bdo_Input::post('chkSculpt') == 'checked' ? 1 : 0,
-                    "FLG_DESIGN" => Bdo_Input::post('chkDesign') == 'checked' ? 1 : 0,
-                    "FLG_PEINT" => Bdo_Input::post('chkPeint') == 'checked' ? 1 : 0,
-                    "COMMENT" => Bdo_Input::post('txtCommentaire'),
-                    "DTE_NAIS" => Bdo_Input::post('txtDateNaiss'),
-                    "DTE_DECES" => Bdo_Input::post('txtDateDeces'),
-                    "NATIONALITE" => Bdo_Input::post('txtNation'),
-                    "VALIDATOR" => $_SESSION["userConnect"]->user_id,
-                    "VALID_DTE" => date('d/m/Y H:i:s'),
-                    "IMG_AUT" => $img_aut
+                $service = $this->adminAuteurService();
+                $result = $service->updateAuteur(array(
+                    'auteur_id' => Bdo_Input::post("txtIdAuteur"),
+                    'nom' => Bdo_Input::post('txtNomAuteur'),
+                    'prenom' => Bdo_Input::post('txtPrenomAuteur'),
+                    'pseudo' => Bdo_Input::post('txtPseudoAuteur'),
+                    'scenar' => Bdo_Input::post('chkScen'),
+                    'dessin' => Bdo_Input::post('chkDess'),
+                    'color' => Bdo_Input::post('chkColor'),
+                    'sculpt' => Bdo_Input::post('chkSculpt'),
+                    'design' => Bdo_Input::post('chkDesign'),
+                    'peint' => Bdo_Input::post('chkPeint'),
+                    'commentaire' => Bdo_Input::post('txtCommentaire'),
+                    'date_naiss' => Bdo_Input::post('txtDateNaiss'),
+                    'date_deces' => Bdo_Input::post('txtDateDeces'),
+                    'nation' => Bdo_Input::post('txtNation'),
+                    'validator_id' => $_SESSION["userConnect"]->user_id,
+                    'file' => isset($_FILES['txtFileLoc']) ? $_FILES['txtFileLoc'] : null,
+                    'file_url' => Bdo_Input::post('txtFileURL')
                 ));
-                $this->Auteur->update();
-                if (issetNotEmpty($this->Auteur->error)) {
+                if ($result['image_error'] !== null) {
+                    echo $result['image_error'];
+                    exit();
+                }
+                if ($result['save_error']) {
                     exit();
                 }
                 echo GetMetaTag(2, "Mise &agrave; jour effectu&eacute;e", (BDO_URL . "admin/editauteur?auteur_id=" . Bdo_Input::post("txtIdAuteur")));
@@ -2046,8 +2015,8 @@ class Admin extends Bdo_Controller {
                     if ($auteur_id <= 0) {
                         $this->refuseAdminMutation('Identifiant d\'auteur invalide.');
                     }
-                    $this->Auteur->set_dataPaste(array("ID_AUTEUR" => $auteur_id));
-                    $this->Auteur->delete();
+                    $service = $this->adminAuteurService();
+                    $service->deleteAuteur($auteur_id);
                     echo 'L\'auteur a &eacute;t&eacute; effac&eacute;e de la base.';
                     exit();
                 } else {// Affiche la demande de confirmation
@@ -2082,112 +2051,30 @@ class Admin extends Bdo_Controller {
 // INSERE UN NOUVEL ALBUM DANS LA BASE
             elseif ($act == "append") {
                 $this->guardAdminMutation();
-                $nom = Bdo_Input::post('txtNomAuteur');
-                $prenom = Bdo_Input::post('txtPrenomAuteur');
-                $pseudo = (Bdo_Input::post('txtPseudoAuteur') == '' ? Bdo_Input::post('txtNomAuteur') . ", " .
-                                Bdo_Input::post('txtPrenomAuteur') . "'" : "'" . Bdo_Input::post('txtPseudoAuteur') );
-
-                $this->Auteur->set_dataPaste(array(
-                    "PRENOM" => $prenom,
-                    "NOM" => $nom,
-                    "FLG_SCENAR" => Bdo_Input::post('chkScen') == 'checked' ? 1 : 0,
-                    "FLG_DESSIN" => Bdo_Input::post('chkDess') == 'checked' ? 1 : 0,
-                    "FLG_COLOR" => (Bdo_Input::post('chkColor') == 'checked' ? 1 : 0),
-                    "FLG_SCULPT" => Bdo_Input::post('chkSculpt') == 'checked' ? 1 : 0,
-                    "FLG_DESIGN" => Bdo_Input::post('chkDesign') == 'checked' ? 1 : 0,
-                    "FLG_PEINT" => Bdo_Input::post('chkPeint') == 'checked' ? 1 : 0,
-                    "COMMENT" => Bdo_Input::post('txtCommentaire'),
-                    "DTE_NAIS" => Bdo_Input::post('txtDateNaiss'),
-                    "DTE_DECES" => Bdo_Input::post('txtDateDeces'),
-                    "NATIONALITE" => Bdo_Input::post('txtNation'),
-                    "VALIDATOR" => $_SESSION["userConnect"]->user_id,
-                    "VALID_DTE" => date('d/m/Y H:i:s')
+                $service = $this->adminAuteurService();
+                $lid = $service->appendAuteur(array(
+                    'nom' => Bdo_Input::post('txtNomAuteur'),
+                    'prenom' => Bdo_Input::post('txtPrenomAuteur'),
+                    'pseudo' => Bdo_Input::post('txtPseudoAuteur'),
+                    'scenar' => Bdo_Input::post('chkScen'),
+                    'dessin' => Bdo_Input::post('chkDess'),
+                    'color' => Bdo_Input::post('chkColor'),
+                    'sculpt' => Bdo_Input::post('chkSculpt'),
+                    'design' => Bdo_Input::post('chkDesign'),
+                    'peint' => Bdo_Input::post('chkPeint'),
+                    'commentaire' => Bdo_Input::post('txtCommentaire'),
+                    'date_naiss' => Bdo_Input::post('txtDateNaiss'),
+                    'date_deces' => Bdo_Input::post('txtDateDeces'),
+                    'nation' => Bdo_Input::post('txtNation'),
+                    'validator_id' => $_SESSION["userConnect"]->user_id
                 ));
-                $this->Auteur->update();
-                $lid = $this->Auteur->ID_AUTEUR;
                 //echo GetMetaTag(2, "L'auteur a &eacute;t&eacute; ajout&eacute;", (BDO_URL . "admin/editauteur?auteur_id=" . $lid));
             }
 
 // AFFICHER UN AUTEUR
             elseif ($act == "") {
-
-                // Compte les albums pour lesquels les auteurs ont travaillé
-                $this->Auteur->set_dataPaste(array("ID_AUTEUR" => $auteur_id));
-                $this->Auteur->load();
-                $nb_auteur = intval($this->Auteur->getNbAlbumForAuteur($auteur_id));
-                
-                $wikidata = new Wikidata();
-                $wikidata->user_agent = "Bdovore/1.0 (tomlameche@bdovore.com)";
-                if ($this->Auteur->PSEUDO == $this->Auteur->NOM.", ".$this->Auteur->PRENOM) {
-                    $search_wiki = $this->Auteur->PRENOM." ".$this->Auteur->NOM;
-                } else {
-                    $search_wiki = $this->Auteur->PSEUDO;
-                }
-                try {
-                    $result = $wikidata->search($search_wiki);
-                } 
-                catch (\Exception $e) {
-                        // En cas d'erreur, crée un objet anonyme avec isEmpty()
-                        $result = new class {
-                            public function isEmpty() {
-                                return true;
-                            }
-                        };
-                }
-                if(!$result->isEmpty()) {
-                       $singleResult = $result->first();
-                       $entityId = $singleResult->getEntityId();
-                       $entities = $wikidata->entities($entityId, 'fr');
-                       $entity = $entities->first();
-                       $wikilabel = $entity->getLabel(); // Steve Jobs
-                       $wikidescription = $entity->getDescription('fr'); // US-amerikanischer Unternehmer, Mitbegründer von Apple Computer
-                       $wikiimage = $entity->getPropertyValues('P18');
-                       
-                       $wikiwebsite = $entity->getPropertyValues('P856');
-                       $wikibirth = $entity->getPropertyValues('P569');
-                       $wikideath = $entity->getPropertyValues('P570');
-                       $wikinationality = $entity->getPropertyValues('P27');
-                       
-                } else {
-                    $wikilabel = null;
-                    $wikidescription = null;
-                    $wikiimage =  null;
-                    $wikiwebsite = null;
-                    $wikibirth = null;
-                    $wikideath = null;
-                    $wikinationality =  null;
-                    $entityId = null;
-                }
-                $this->view->set_var(array
-                    ("IDAUTEUR" => $this->Auteur->ID_AUTEUR,
-                    "PSEUDO" => stripslashes($this->Auteur->PSEUDO),
-                    "NOM" => (stripslashes($this->Auteur->NOM)),
-                    "PRENOM" => (stripslashes($this->Auteur->PRENOM)),
-                    "ISSCENAR" => $this->Auteur->FLG_SCENAR == 1 ? "checked" : '',
-                    "ISDESSIN" => $this->Auteur->FLG_DESSIN == 1 ? "checked" : '',
-                    "ISCOLOR" => $this->Auteur->FLG_COLOR == 1 ? "checked" : '',
-                    "ISSCULPT" => $this->Auteur->FLG_SCULPT == 1 ? "checked" : '',
-                    "ISDESIGN" => $this->Auteur->FLG_DESIGN == 1 ? "checked" : '',
-                    "ISPEINT" => $this->Auteur->FLG_PEINT == 1 ? "checked" : '',
-                    "COMMENT" => (stripslashes(if_null_quote($this->Auteur->COMMENT))),
-                    "DTNAIS" => $this->Auteur->DTE_NAIS,
-                    "DTDECES" => $this->Auteur->DTE_DECES,
-                    "DTNATION" => $this->Auteur->NATIONALITE,
-                    "NBALBUMS" => $nb_auteur,
-                    "URLDELETE" => BDO_URL . "admin/editauteur?act=delete&auteur_id=" . $this->Auteur->ID_AUTEUR,
-                    "URLFUSION" => BDO_URL . "admin/mergeauteurs?source_id=" . $this->Auteur->ID_AUTEUR,
-                    "ACTIONNAME" => "Valider les Modifications",
-                    "URLACTION" => BDO_URL . "admin/editauteur?act=update",
-                    "IMG_AUT" => ($this->Auteur->IMG_AUT ? $this->Auteur->IMG_AUT : "default_auteur.png"),
-                    "WIKISEARCH" => $search_wiki,
-                    "WIKILABEL" => $wikilabel,
-                    "WIKIDESCRIPTION" => $wikidescription,
-                    "WIKIIMAGE" => $wikiimage,
-                    "WIKIBIRTH" => $wikibirth,
-                    "WIKIWEBSITE" => $wikiwebsite,
-                    "WIKIDEATH" => $wikideath,
-                    "WIKINATIONALITY" => $wikinationality,
-                    "WIKIENTITY" => $entityId));
+                $service = $this->adminAuteurService();
+                $this->view->set_var($service->getEditData($auteur_id));
                 $this->view->render();
             }
         } else {
@@ -2841,9 +2728,6 @@ class Admin extends Bdo_Controller {
     }
 
     public function mergeAuteurs() {
-        $error_msg[0] = "Auteur à supprimer non défini";
-        $error_msg[1] = "Auteur à garder non défini";
-        $error_msg[2] = "Auteur à garder et auteur à fusionner identiques";
         if (!User::minAccesslevel(1))
             adminDenyAccess();
 
@@ -2851,7 +2735,6 @@ class Admin extends Bdo_Controller {
         $dest_id = Bdo_Input::getInteger("dest_id");
         $act = Bdo_Input::post("act", Bdo_Input::get("act",""));
         $conf = Bdo_Input::post("conf", Bdo_Input::get("conf"));
-        $this->loadModel("Auteur");
 
         if ($act == "merge") {
             if ($conf == "ok") {
@@ -2865,13 +2748,10 @@ class Admin extends Bdo_Controller {
                     $this->refuseAdminMutation('Auteur &agrave; garder et auteur &agrave; supprimer identiques.');
                 }
 
-                $modif = $this->Auteur->replaceAuteur($source_id, $dest_id);
+                $service = $this->adminAuteurService();
+                $modif = $service->merge($source_id, $dest_id);
 
                 echo "Nombre de records modifiées dans la table bd_tome : " . $modif . "<br>";
-
-                // Supprime l'ancien auteur
-                $this->Auteur->set_dataPaste(array("ID_AUTEUR" => $source_id));
-                 $this->Auteur->delete();
 
                 echo "Auteur supprim&eacute; <br>";
 
@@ -2911,79 +2791,8 @@ class Admin extends Bdo_Controller {
 
         // AFFICHER
         elseif ($act == "") {
-
-            // valeurs par défaut, utilisées quand un auteur n'est pas renseigné ou introuvable
-            $this->view->set_var(array(
-                "AUTEUR1" => null,
-                "AUTEUR2" => null,
-                "NBALBUM1" => "0",
-                "NBALBUM2" => "0",
-                "URLEDIT1" => "javascript:alert('Désactivé')",
-                "URLEDIT2" => "javascript:alert('Désactivé')",
-                "ERRORMESSAGE" => ""
-            ));
-
-            // REMPLISSAGE PARTIE GAUCHE
-            $auteur1_loaded = false;
-            if ($source_id > 0) {
-                // récupère le nombre d'utilisateurs
-                $nb_album = $this->Auteur->getNbAlbumForAuteur($source_id);
-
-                // récupère les données principales
-                $this->Auteur->set_dataPaste(array(
-                    "ID_AUTEUR" => $source_id
-                ));
-                $auteur1 = $this->Auteur->load();
-                $auteur1_loaded = (1 == $auteur1->nbLineResult);
-            }
-
-            if ($auteur1_loaded) {
-                $this->view->set_var(array
-                    (
-                    "AUTEUR1" => $auteur1->a_dataQuery[0],
-                    "NBALBUM1" => $nb_album,
-                    "URLEDIT1" => BDO_URL."admin/editauteur?auteur_id=".$source_id
-                ));
-            }
-
-            //REMPLISSAGE DE LA PARTIE DROITE
-            $auteur2_loaded = false;
-            if ($dest_id > 0) {
-                // récupère le nombre d'utilisateurs
-                $nb_album2 = $this->Auteur->getNbAlbumForAuteur($dest_id);
-
-                // récupère les données principales
-                $this->Auteur->set_dataPaste(array(
-                    "ID_AUTEUR" => $dest_id
-                ));
-                $auteur2 = $this->Auteur->load();
-                $auteur2_loaded = (1 == $auteur2->nbLineResult);
-            }
-
-            if ($auteur2_loaded) {
-                $this->view->set_var(array
-                    (
-                    "AUTEUR2" => $auteur2->a_dataQuery[0],
-                    "NBALBUM2" => $nb_album2,
-                    "URLEDIT2" => BDO_URL."admin/editauteur?auteur_id=".$dest_id
-                ));
-            }
-            $error = Bdo_Input::get("error", "");
-            // Message d'erreur
-            if (isset($error_msg[$error])) {
-                $this->view->set_var("ERRORMESSAGE", $error_msg[$error]);
-            }
-
-
-            // variables misesà jour dans tous les cas
-            $this->view->set_var(array
-                ("URLREFRESH" => BDO_URL . "admin/mergeauteurs",
-                "URLECHANGE" => BDO_URL . "admin/mergeauteurs?source_id=$dest_id&dest_id=$source_id",
-                "URLFUSION" => BDO_URL . "admin/mergeauteurs?act=merge&source_id=$source_id&dest_id=$dest_id"
-            ));
-
-            // assigne la barre de login
-
+            $service = $this->adminAuteurService();
+            $this->view->set_var($service->getMergeData($source_id, $dest_id, Bdo_Input::get("error", "")));
         }
         $this->view->render();
     }
