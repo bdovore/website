@@ -80,7 +80,7 @@ class FicheSerie {
       return $url;
     }
 
-    public function big($o_serie,$o_auteur,$sep=true,$incomplet=false,$exclu=false) {
+    public function big($o_serie,$o_auteur,$sep=true,$incomplet=false,$exclu=false,$rangement=null) {
       if (is_array($o_serie)) {
         $o_serie = (object) $o_serie;
       }
@@ -136,6 +136,16 @@ class FicheSerie {
       if ($o_serie->NB_USER_ALBUM) {
         $html .= 'Dans ma collection : ';
         $html .= '<a href="'.BDO_URL.'macollection/mesetageres?l_search=Série%3A'.  htmlspecialchars( $o_serie->NOM_SERIE) .'"><i>' . $o_serie->NB_USER_ALBUM . '</i></a><br>';
+        if ($rangement) {
+            $shelf = $rangement->ranges == $rangement->total ? $rangement->etagere : '';
+            $html .= '<span class="shelf-control">
+                <button type="button" class="shelf-open" aria-haspopup="dialog" aria-controls="series-shelf"
+                    data-id="' . (int)$o_serie->ID_SERIE . '" data-name="' . echapperSaisie($o_serie->NOM_SERIE) . '"
+                    data-total="' . (int)$rangement->total . '" data-assigned="' . (int)$rangement->ranges . '"
+                    data-shelf="' . echapperSaisie($shelf) . '">Ranger les albums</button>
+                <button type="button" class="shelf-help" aria-label="Aide au rangement" aria-describedby="shelf-tip">i</button>
+            </span>';
+        }
       }
 
       // Nb Tome
