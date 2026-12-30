@@ -1,33 +1,101 @@
+<link rel="stylesheet" href="<?php echo BDO_URL; ?>style/admin-catalogue.css?v=20261230b" />
+<div class="admin-catalogue admin-author admin-quick-author">
+    <header class="admin-heading">
+        <div>
+            <h1 id="quick-author-title">Ajout rapide d'un auteur</h1>
+            <p class="admin-help">Renseignez un pseudonyme, ou nom et prénom.</p>
+        </div>
+    </header>
+
+    <div id="quickAuthorError" class="admin-form-error" role="alert" hidden></div>
+
+    <form id="quick_author_form" action="<?php echo $view->URLACTION; ?>" method="post" name="input_form" aria-labelledby="quick-author-title" novalidate>
+        <?php echo adminCsrfField(); ?>
+        <div class="admin-field-stack">
+            <div class="admin-field">
+                <label for="txtPseudo">Pseudonyme</label>
+                <input name="txtPseudo" type="text" id="txtPseudo" autocomplete="off">
+            </div>
+            <div class="admin-field-row">
+                <div class="admin-field">
+                    <label for="txtNom">Nom</label>
+                    <input name="txtNom" type="text" id="txtNom" autocomplete="off">
+                </div>
+                <div class="admin-field">
+                    <label for="txtPrenom">Prénom</label>
+                    <input name="txtPrenom" type="text" id="txtPrenom" autocomplete="off">
+                </div>
+            </div>
+        </div>
+        <div class="admin-quick-author-actions">
+            <button type="submit" name="Submit" class="admin-button admin-button-primary">
+                <span class="fa fa-plus" aria-hidden="true"></span> Ajouter l'auteur
+            </button>
+        </div>
+    </form>
+</div>
 <script type="text/javascript">
-function valider(){
-  if(document.forms['input_form'].elements['txtPseudo'].value.trim() != "") {
-    return true;
-  }
-  if(document.forms['input_form'].elements['txtNom'].value.trim() != "" &&
-     document.forms['input_form'].elements['txtPrenom'].value.trim() != "") {
-    return true;
-  }
-  alert("Si l'auteur signe sous un pseudonyme, vous devez le saisir, dans le cas contraire saisissez nom et prénom !");
-  return false;
+function valider() {
+    var form = document.forms['input_form'];
+    var pseudoEl = form.elements['txtPseudo'];
+    var nomEl = form.elements['txtNom'];
+    var prenomEl = form.elements['txtPrenom'];
+    var errorBox = document.getElementById('quickAuthorError');
+
+    var hasPseudo = pseudoEl.value.trim() !== "";
+    var hasFullName = nomEl.value.trim() !== "" && prenomEl.value.trim() !== "";
+
+    pseudoEl.removeAttribute('aria-invalid');
+    nomEl.removeAttribute('aria-invalid');
+    prenomEl.removeAttribute('aria-invalid');
+
+    if (hasPseudo || hasFullName) {
+        if (errorBox) {
+            errorBox.textContent = "";
+            errorBox.hidden = true;
+        }
+        return true;
+    }
+
+    var msg = "Si l'auteur signe sous un pseudonyme, vous devez le saisir, dans le cas contraire saisissez nom et prénom.";
+    if (errorBox) {
+        errorBox.textContent = msg;
+        errorBox.hidden = false;
+        errorBox.scrollIntoView({ block: 'nearest' });
+    } else {
+        alert(msg);
+    }
+    pseudoEl.setAttribute('aria-invalid', 'true');
+    if (nomEl.value.trim() === "") nomEl.setAttribute('aria-invalid', 'true');
+    if (prenomEl.value.trim() === "") prenomEl.setAttribute('aria-invalid', 'true');
+    pseudoEl.focus();
+    return false;
 }
+
+(function() {
+    var form = document.getElementById('quick_author_form');
+    if (form) {
+        form.addEventListener('submit', function(e) {
+            if (!valider()) {
+                e.preventDefault();
+            }
+        });
+        ['txtPseudo', 'txtNom', 'txtPrenom'].forEach(function(id) {
+            var el = document.getElementById(id);
+            if (!el) return;
+            el.addEventListener('input', function() {
+                el.removeAttribute('aria-invalid');
+                var errorBox = document.getElementById('quickAuthorError');
+                if (errorBox && !errorBox.hidden) {
+                    var hasPseudo = document.getElementById('txtPseudo').value.trim() !== "";
+                    var hasFullName = document.getElementById('txtNom').value.trim() !== "" && document.getElementById('txtPrenom').value.trim() !== "";
+                    if (hasPseudo || hasFullName) {
+                        errorBox.textContent = "";
+                        errorBox.hidden = true;
+                    }
+                }
+            });
+        });
+    }
+})();
 </script>
-<form action="<?php echo $view->URLACTION;?>" method="post" name="input_form" onSubmit="return valider()">
-  <?php echo adminCsrfField(); ?>
-  <table width="100%" border="1" bgcolor="#FFFFCC">
-    <tr bordercolor="#FFFFCC">
-      <td width="7%">Pseudo</td>
-      <td width="93%"> <input name="txtPseudo" type="text" id="txtPseudo" size="40"></td>
-    </tr>
-    <tr bordercolor="#FFFFCC">
-      <td>Nom</td>
-      <td><input name="txtNom" type="text" id="txtNom" size="40"></td>
-    </tr>
-    <tr bordercolor="#FFFFCC">
-      <td>Prenom</td>
-      <td> <input name="txtPrenom" type="text" id="txtPrenom" size="40"> </td>
-    </tr>
-    <tr bordercolor="#FFFFCC">
-      <td colspan="2"> <input type="submit" name="Submit" value="Envoyer"></td>
-    </tr>
-  </table>
-</form>

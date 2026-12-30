@@ -1,157 +1,284 @@
+<link rel="stylesheet" href="<?php echo BDO_URL; ?>style/admin-catalogue.css?v=20261230b" />
 <script src="<?php echo BDO_URL; ?>jquery/jQuery-TE_v.1.4.0/jquery-te-1.4.0.min.js" type="text/javascript"></script>
-<link rel="stylesheet" type="text/css" href="<?php echo BDO_URL;?>jquery/jQuery-TE_v.1.4.0/jquery-te-1.4.0.css" />
+<link rel="stylesheet" type="text/css" href="<?php echo BDO_URL; ?>jquery/jQuery-TE_v.1.4.0/jquery-te-1.4.0.css" />
+<?php
+    $auteurId = $view->IDAUTEUR ?? "";
+    $pseudo = $view->PSEUDO ?? "";
+    $nom = $view->NOM ?? "";
+    $prenom = $view->PRENOM ?? "";
+    $imgAut = $view->IMG_AUT ?? "default_auteur.png";
+    $displayTitle = trim($pseudo !== "" ? $pseudo : trim($prenom . " " . $nom));
+    if ($displayTitle === "") {
+        $displayTitle = "Nouvel auteur";
+    }
+    $actionName = $view->ACTIONNAME ?? "Valider les Modifications";
+?>
+<div class="admin-catalogue admin-author">
+    <header class="admin-heading">
+        <div>
+            <h1 id="author-form-title">
+                <?php echo echapper($displayTitle); ?>
+                <?php if ($auteurId !== "") { ?>
+                    <span class="admin-author-id">#<?php echo echapper($auteurId); ?></span>
+                <?php } ?>
+            </h1>
+            <p class="admin-help">Fiche auteur — identité, rôles, portrait et biographie</p>
+        </div>
+        <div class="admin-heading-actions">
+            <button type="submit" form="author_edit_form" name="Submit" class="admin-button admin-button-primary">
+                <span class="fa fa-save" aria-hidden="true"></span> <?php echo echapper($actionName); ?>
+            </button>
+        </div>
+    </header>
+
+    <div id="authorFormError" class="admin-form-error" role="alert" hidden></div>
+
+    <form id="author_edit_form" action="<?php echo $view->URLACTION; ?>" method="post" name="input_form" enctype="multipart/form-data" aria-labelledby="author-form-title" novalidate>
+        <?php echo adminCsrfField(); ?>
+        <input name="txtIdAuteur" type="hidden" value="<?php echo echapper($auteurId); ?>">
+
+        <div class="admin-author-layout">
+            <div class="admin-author-main">
+                <fieldset class="admin-author-section">
+                    <legend>Identité</legend>
+                    <div class="admin-field-stack">
+                        <div class="admin-field">
+                            <label for="txtPseudoAuteur">Pseudonyme</label>
+                            <input name="txtPseudoAuteur" type="text" id="txtPseudoAuteur" value="<?php echo echapper($pseudo); ?>" aria-describedby="pseudo-help" autocomplete="off">
+                            <p id="pseudo-help" class="admin-field-hint">À renseigner uniquement si l'auteur signe sous un pseudonyme ; sinon, saisissez le nom et le prénom.</p>
+                        </div>
+                        <div class="admin-field-row">
+                            <div class="admin-field">
+                                <label for="txtNomAuteur">Nom</label>
+                                <input name="txtNomAuteur" type="text" id="txtNomAuteur" value="<?php echo echapper($nom); ?>" autocomplete="off">
+                            </div>
+                            <div class="admin-field">
+                                <label for="txtPrenomAuteur">Prénom</label>
+                                <input name="txtPrenomAuteur" type="text" id="txtPrenomAuteur" value="<?php echo echapper($prenom); ?>" autocomplete="off">
+                            </div>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="admin-author-section">
+                    <legend>Dates &amp; Nationalité</legend>
+                    <div class="admin-field-row">
+                        <div class="admin-field">
+                            <label for="txtDateNaiss">Date de naissance</label>
+                            <input name="txtDateNaiss" type="date" id="txtDateNaiss" value="<?php echo echapper($view->DTNAIS ?? ""); ?>">
+                            <?php if (!empty($view->WIKIBIRTH[0]->time)) { ?>
+                                <span class="admin-wiki-hint">Wikidata : <?php echo echapper($view->WIKIBIRTH[0]->time); ?></span>
+                            <?php } ?>
+                        </div>
+                        <div class="admin-field">
+                            <label for="txtDateDeces">Date de décès</label>
+                            <input name="txtDateDeces" type="date" id="txtDateDeces" value="<?php echo echapper($view->DTDECES ?? ""); ?>">
+                            <?php if (!empty($view->WIKIDEATH[0]->time)) { ?>
+                                <span class="admin-wiki-hint">Wikidata : <?php echo echapper($view->WIKIDEATH[0]->time); ?></span>
+                            <?php } ?>
+                        </div>
+                        <div class="admin-field">
+                            <label for="txtNation">Nationalité</label>
+                            <input name="txtNation" type="text" id="txtNation" value="<?php echo echapper($view->DTNATION ?? ""); ?>">
+                            <?php if (!empty($view->WIKINATIONALITY[0])) { ?>
+                                <span class="admin-wiki-hint">Wikidata : <?php echo echapper($view->WIKINATIONALITY[0]); ?></span>
+                            <?php } ?>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="admin-author-section">
+                    <legend>Rôles</legend>
+                    <div class="admin-roles-groups">
+                        <div>
+                            <p class="admin-roles-subhead">BD</p>
+                            <div class="admin-roles-grid">
+                                <label class="admin-role-chip" for="chkScen">
+                                    <input name="chkScen" type="checkbox" id="chkScen" value="checked" <?php echo $view->ISSCENAR ?? ""; ?>>
+                                    <span>Scénariste</span>
+                                </label>
+                                <label class="admin-role-chip" for="chkDess">
+                                    <input name="chkDess" type="checkbox" id="chkDess" value="checked" <?php echo $view->ISDESSIN ?? ""; ?>>
+                                    <span>Dessinateur</span>
+                                </label>
+                                <label class="admin-role-chip" for="chkColor">
+                                    <input name="chkColor" type="checkbox" id="chkColor" value="checked" <?php echo $view->ISCOLOR ?? ""; ?>>
+                                    <span>Coloriste</span>
+                                </label>
+                            </div>
+                        </div>
+                        <div>
+                            <p class="admin-roles-subhead">Para-BD</p>
+                            <div class="admin-roles-grid">
+                                <label class="admin-role-chip" for="chkSculpt">
+                                    <input name="chkSculpt" type="checkbox" id="chkSculpt" value="checked" <?php echo $view->ISSCULPT ?? ""; ?>>
+                                    <span>Sculpteur</span>
+                                </label>
+                                <label class="admin-role-chip" for="chkDesign">
+                                    <input name="chkDesign" type="checkbox" id="chkDesign" value="checked" <?php echo $view->ISDESIGN ?? ""; ?>>
+                                    <span>Designer</span>
+                                </label>
+                                <label class="admin-role-chip" for="chkPeint">
+                                    <input name="chkPeint" type="checkbox" id="chkPeint" value="checked" <?php echo $view->ISPEINT ?? ""; ?>>
+                                    <span>Peintre</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="admin-author-section">
+                    <legend>Biographie</legend>
+                    <div class="admin-author-bio-bar">
+                        <label for="txtCommentaire" class="admin-field-hint">Texte affiché sur la fiche auteur</label>
+                        <?php if (!empty($view->WIKIENTITY)) { ?>
+                            <button type="button" id="btnGetWiki" class="admin-button">
+                                <span class="fab fa-wikipedia-w" aria-hidden="true"></span> Importer depuis Wikipédia
+                            </button>
+                        <?php } ?>
+                    </div>
+                    <textarea name="txtCommentaire" id="txtCommentaire" cols="40" rows="12"><?php echo $view->COMMENT ?? ""; ?></textarea>
+                </fieldset>
+            </div>
+
+            <aside class="admin-author-side">
+                <fieldset class="admin-author-section">
+                    <legend>Portrait</legend>
+                    <div class="admin-author-portrait">
+                        <img src="<?php echo BDO_URL_IMAGE . "auteur/" . echapper($imgAut); ?>" class="couvBig" id="imgAut" alt="Portrait de <?php echo echapper($displayTitle); ?>" onerror="this.style.display='none';">
+                    </div>
+                    <div class="admin-field-stack" style="margin-top: .75rem;">
+                        <div class="admin-field">
+                            <label for="txtFileLoc">Depuis un fichier local</label>
+                            <input name="txtFileLoc" type="file" id="txtFileLoc" accept="image/*">
+                        </div>
+                        <div class="admin-field">
+                            <label for="txtFileURL">Depuis une URL</label>
+                            <input name="txtFileURL" type="url" id="txtFileURL" placeholder="https://..." autocorrect="off" autocapitalize="none" spellcheck="false">
+                        </div>
+                        <?php if (!empty($view->WIKIIMAGE[0])) { ?>
+                            <p class="admin-wiki-hint">
+                                Commons : <a href="https://commons.wikimedia.org/w/thumb.php?width=200&amp;f=<?php echo rawurlencode($view->WIKIIMAGE[0]); ?>" target="_blank" rel="noopener"><?php echo echapper($view->WIKIIMAGE[0]); ?></a>
+                            </p>
+                        <?php } ?>
+                    </div>
+                </fieldset>
+
+                <?php if ($auteurId !== "") { ?>
+                <section class="admin-author-section" aria-label="Statistiques et actions">
+                    <div class="admin-field-stack">
+                        <div class="admin-author-stat">
+                            <span>Albums référencés</span>
+                            <strong><?php echo intval($view->NBALBUMS ?? 0); ?></strong>
+                        </div>
+                        <div class="admin-author-links">
+                            <a href="<?php echo $view->URLFUSION ?? ""; ?>" target="_parent" class="admin-button">
+                                <span class="fa fa-compress" aria-hidden="true"></span> Fusionner cet auteur
+                            </a>
+                            <a href="<?php echo $view->URLDELETE ?? ""; ?>" class="admin-button admin-button-danger">
+                                <span class="fa fa-trash-alt" aria-hidden="true"></span> Supprimer cet auteur
+                            </a>
+                        </div>
+                    </div>
+                </section>
+                <?php } ?>
+            </aside>
+        </div>
+
+        <div class="admin-savebar">
+            <span class="admin-help">Enregistrer les modifications de la fiche auteur</span>
+            <button type="submit" name="Submit" class="admin-button admin-button-primary">
+                <span class="fa fa-check" aria-hidden="true"></span> <?php echo echapper($actionName); ?>
+            </button>
+        </div>
+    </form>
+</div>
+
 <script type="text/javascript">
-function valider(){
-  // si la valeur du champ prenom est non vide
-  if(document.forms['input_form'].elements['txtPseudoAuteur'].value != "") {
-    // les données sont ok, on peut envoyer le formulaire
-    return true;
-  }
-  else {
-    // renseigner alors nom et prenom
-    if (document.forms['input_form'].elements['txtNomAuteur'].value != "" &&
-            document.forms['input_form'].elements['txtPrenomAuteur'].value != "" ) {
-            // sinon on affiche un message
-            return true;
+function valider() {
+    var form = document.forms['input_form'];
+    var pseudoEl = form.elements['txtPseudoAuteur'];
+    var nomEl = form.elements['txtNomAuteur'];
+    var prenomEl = form.elements['txtPrenomAuteur'];
+    var errorBox = document.getElementById('authorFormError');
+
+    var hasPseudo = pseudoEl.value.trim() !== "";
+    var hasFullName = nomEl.value.trim() !== "" && prenomEl.value.trim() !== "";
+
+    pseudoEl.removeAttribute('aria-invalid');
+    nomEl.removeAttribute('aria-invalid');
+    prenomEl.removeAttribute('aria-invalid');
+
+    if (hasPseudo || hasFullName) {
+        if (errorBox) {
+            errorBox.textContent = "";
+            errorBox.hidden = true;
+        }
+        return true;
     }
-    else {
-        alert("Si l'auteur signe sous un pseudonyme, vous devez le saisir, dans le cas contraire saisissez nom et prénom !");
-        // et on indique de ne pas envoyer le formulaire
-         return false;
+
+    var msg = "Si l'auteur signe sous un pseudonyme, vous devez le saisir, dans le cas contraire saisissez nom et prénom.";
+    if (errorBox) {
+        errorBox.textContent = msg;
+        errorBox.hidden = false;
+    } else {
+        alert(msg);
     }
-  }
+    pseudoEl.setAttribute('aria-invalid', 'true');
+    if (nomEl.value.trim() === "") nomEl.setAttribute('aria-invalid', 'true');
+    if (prenomEl.value.trim() === "") prenomEl.setAttribute('aria-invalid', 'true');
+    pseudoEl.focus();
+    return false;
 }
-</script>
 
-<form action="<?php echo $view->URLACTION;?>" method="post" name="input_form" enctype="multipart/form-data" onSubmit="return valider()">
-    <?php echo adminCsrfField(); ?>
+(function() {
+    var form = document.getElementById('author_edit_form');
+    if (form) {
+        form.addEventListener('submit', function(e) {
+            if (!valider()) {
+                e.preventDefault();
+            }
+        });
+        ['txtPseudoAuteur', 'txtNomAuteur', 'txtPrenomAuteur'].forEach(function(id) {
+            var el = document.getElementById(id);
+            if (!el) return;
+            el.addEventListener('input', function() {
+                el.removeAttribute('aria-invalid');
+                var errorBox = document.getElementById('authorFormError');
+                if (errorBox && !errorBox.hidden) {
+                    var hasPseudo = document.getElementById('txtPseudoAuteur').value.trim() !== "";
+                    var hasFullName = document.getElementById('txtNomAuteur').value.trim() !== "" && document.getElementById('txtPrenomAuteur').value.trim() !== "";
+                    if (hasPseudo || hasFullName) {
+                        errorBox.textContent = "";
+                        errorBox.hidden = true;
+                    }
+                }
+            });
+        });
+    }
 
-    <table width="100%" border="1" bgcolor="#FFFFCC">
-          <tr bordercolor="#FFFFCC">
-            <td width="25%" height="27">Pseudo</td>
-            <td colspan="4"><input name="txtIdAuteur" type="hidden" value="<?php echo $view->IDAUTEUR;?>">
-              <input name="txtPseudoAuteur" type="text" id="txtPseudoAuteur" value="<?php echo $view->PSEUDO;?>" size="38"></td>
-          </tr>
-          <tr bordercolor="#FFFFCC">
-            <td height="28">Nom - Pr&eacute;nom</td>
-            <td colspan="4">
-              <input name="txtNomAuteur" type="text" id="txtNomAuteur" value="<?php echo $view->NOM;?>" size="20">
-              ,
-              <input name="txtPrenomAuteur" type="text" id="txtPrenomAuteur" value="<?php echo $view->PRENOM;?>" size="20"></td>
-          </tr>
-          <tr>
-              <td height="28">
-                  Image :
-              </td>
-              <td colspan="4">
-                  <img src="<?php echo BDO_URL_IMAGE."auteur/". $view->IMG_AUT; ?>" class="couvBig" id="imgAut" alt="" style="max-width: 180px;" onerror="this.style.display='none';" />
-                <br /> Envoyer depuis un fichier local :
-                <br /><input name="txtFileLoc" type="file" id="txtFileLoc" style="width: 100%; box-sizing: border-box;" />
-                <br>
-                 Envoyer depuis une URL :
-                 <br /><input name="txtFileURL" type="text" id="txtFileURL" style="width: 100%; box-sizing: border-box;" /> 
-                 <?php if (isset($view->WIKIIMAGE)) echo "<a href='https://commons.wikimedia.org/w/thumb.php?width=200&f=".$view->WIKIIMAGE[0]."'>".$view->WIKIIMAGE[0]."</a>"; ?>
-              </td>
+    var wikiBtn = document.getElementById('btnGetWiki');
+    if (wikiBtn) {
+        wikiBtn.addEventListener('click', getWikiText);
+    }
+})();
 
-          </tr>
-          <tr bordercolor="#FFFFCC">
-            <td height="28">Date Naissance</td>
-            <td colspan="4"><input name="txtDateNaiss" type="date" id="txtDateNaiss" value="<?php echo $view->DTNAIS;?>" size="10">
-                <?php if (isset($view->WIKIBIRTH)) echo $view->WIKIBIRTH[0]->time; ?> 
-            </td>
-          </tr>
-          <tr bordercolor="#FFFFCC">
-            <td height="28">Date d&eacute;c&egrave;s</td>
-            <td colspan="4"><input name="txtDateDeces" type="date" id="txtDateDeces" value="<?php echo $view->DTDECES;?>" size="10">
-            <?php if (isset($view->WIKIDEATH)) echo $view->WIKIDEATH[0]->time; ?> </td>
-          </tr>
-          <tr bordercolor="#FFFFCC">
-            <td height="28">Nationalit&eacute;</td>
-            <td colspan="4"><input name="txtNation" type="text" id="txtNation" value="<?php echo $view->DTNATION;?>" size="15">
-            <?php if (isset($view->WIKINATIONALITY)) echo $view->WIKINATIONALITY[0]; ?> </td>
-          </tr>
-          <tr bordercolor="#FFFFCC">
-            <td height="28">R&ocirc;les BD</td>
-            <td width="12%"> <div align="center">Sc&eacute;nariste</div></td>
-            <td width="16%"> <div align="center">Dessinateur</div></td>
-            <td width="13%"> <div align="center">Coloriste</div></td>
-            <td width="34%">&nbsp;</td>
-          </tr>
-          <tr bordercolor="#FFFFCC">
-            <td height="28">&nbsp;</td>
-            <td> <div align="center">
-                <input name="chkScen" type="checkbox" id="chkScen" value="checked" <?php echo $view->ISSCENAR;?>>
-              </div></td>
-            <td> <div align="center">
-                <input name="chkDess" type="checkbox" id="chkDess" value="checked" <?php echo $view->ISDESSIN;?>>
-              </div></td>
-            <td> <div align="center">
-                <input name="chkColor" type="checkbox" id="chkColor" value="checked" <?php echo $view->ISCOLOR;?>>
-              </div></td>
-            <td>&nbsp;</td>
-          </tr>
-          <tr bordercolor="#FFFFCC">
-            <td height="28">R&ocirc;les Para-BD</td>
-            <td><div align="center">Sculpteur</div></td>
-            <td><div align="center">Designer</div></td>
-            <td><div align="center">Peintre</div></td>
-            <td>&nbsp;</td>
-          </tr>
-          <tr bordercolor="#FFFFCC">
-            <td height="28">&nbsp;</td>
-            <td><div align="center">
-                <input name="chkSculpt" type="checkbox" id="chkSculpt" value="checked" <?php echo $view->ISSCULPT;?>>
-              </div></td>
-            <td><div align="center">
-                <input name="chkDesign" type="checkbox" id="chkDesign" value="checked" <?php echo $view->ISDESIGN;?>>
-              </div></td>
-            <td><div align="center">
-                <input name="chkPeint" type="checkbox" id="chkPeint" value="checked" <?php echo $view->ISPEINT;?>>
-              </div></td>
-            <td>&nbsp;</td>
-          </tr>
-          <tr bordercolor="#FFFFCC">
-            <td height="28">Biographie</td>
-            <td colspan="4"><textarea name="txtCommentaire" id="txtCommentaire"cols="40" rows="20"><?php echo $view->COMMENT;?></textarea>
-           <?php if (isset($view->WIKIENTITY)) { ?><input type="button" value="Get Wiki !" onclick="getWikiText();"/> <?php } ?> 
-            </td>
-          </tr>
-          <tr bordercolor="#FFFFCC">
-            <td colspan="5"> <input type="submit" name="Submit" value="<?php echo $view->ACTIONNAME;?>"></td>
-          </tr>
-        </table>
-   <p><strong>Statistiques</strong></p>
-        <p>Cet auteur a travaill&eacute; sur <?php echo $view->NBALBUMS;?> albums.</p>
-        <p><strong>Menu Express</strong></p>
-        <p><a href="<?php echo $view->URLDELETE;?>">Supprimer cet auteur</a><br>
-          <a href="<?php echo $view->URLFUSION;?>" target="_parent">Fusionner cet auteur</a></p>
-        <p><strong>Aide</strong></p>
-        <p>Le pseudo ne doit &ecirc;tre renseign&eacute; que si l'auteur signe
-          sous un pseudonyme. Dans le cas contraire, les champs nom et pr&eacute;nom
-          sont obligatoires.</p>
-
-
-
-</form>
-<script>$("#txtCommentaire").jqte();
+$("#txtCommentaire").jqte();
 
 function readURL(input) {
-
     if (input.files && input.files[0]) {
         var reader = new FileReader();
-
         reader.onload = function (e) {
             $('#imgAut').show().attr('src', e.target.result);
-        }
-
+        };
         reader.readAsDataURL(input.files[0]);
     }
 }
 
-$("#txtFileLoc").change(function(){
+$("#txtFileLoc").change(function() {
     readURL(this);
 });
-$("#txtFileURL").change(function(){
+$("#txtFileURL").change(function() {
     var url = $("#txtFileURL").val().trim();
     if (url) {
         $('#imgAut').show().attr('src', url);
@@ -159,31 +286,25 @@ $("#txtFileURL").change(function(){
 });
 
 function getWikiText() {
-    //Get Leading paragraphs (section 0)
-    $.getJSON("<?php echo BDO_URL; ?>Wikipediainfo/Extract?search_item=<?php echo $view->WIKISEARCH;?>", function (data) {
+    var wikiSearch = <?php echo json_encode((string) ($view->WIKISEARCH ?? "")); ?>;
+    if (!wikiSearch) return;
+    $.getJSON("<?php echo BDO_URL; ?>Wikipediainfo/Extract?search_item=" + encodeURIComponent(wikiSearch), function (data) {
         var pText = "";
-        //console.log(Object.values(data.parse.text)); 
-        for (var key in data.query.pages) {
-            var  p = data.query.pages[key];
-            pText += p.extract;
+        if (data && data.query && data.query.pages) {
+            for (var key in data.query.pages) {
+                var p = data.query.pages[key];
+                if (p && p.extract) pText += p.extract;
+            }
         }
-       
-        //pText = Object.values(data.query.pages[0].extract);
-       
-        
         var find1 = pText.search(/<h2><span .+>Notes et références<\/span><\/h2>/);
         if (find1 > 0) {
-            pText = pText.substring(0,find1);
+            pText = pText.substring(0, find1);
         }
-            pText = pText.replace(/\[\d+\]/g, ""); //Remove reference tags (e.x. [1], [4], etc)
-             pText = pText.replace(/<h2>/g,"<h4>");
-             pText = pText.replace(/<h3>/g,"<h5>");
-            pText += "<a href='http://creativecommons.org/licenses/by-sa/3.0/deed.fr' target='blank'>Contenu soumis à la licence CC-BY-SA.</a> Source : <a href='https://fr.wikipedia.org/wiki/<?php echo $view->WIKISEARCH;?>' target='_blank'>Wikipédia</a>"
-            $('#txtCommentaire').jqteVal(pText);;
-            console.log(pText);
-            
-           
-        
+        pText = pText.replace(/\[\d+\]/g, "");
+        pText = pText.replace(/<h2>/g, "<h4>");
+        pText = pText.replace(/<h3>/g, "<h5>");
+        pText += "<a href='http://creativecommons.org/licenses/by-sa/3.0/deed.fr' target='_blank' rel='noopener'>Contenu soumis à la licence CC-BY-SA.</a> Source : <a href='https://fr.wikipedia.org/wiki/" + encodeURIComponent(wikiSearch) + "' target='_blank' rel='noopener'>Wikipédia</a>";
+        $('#txtCommentaire').jqteVal(pText);
     });
-    }
+}
 </script>
