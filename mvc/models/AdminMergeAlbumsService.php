@@ -247,6 +247,355 @@ class AdminMergeAlbumsService
         return $this->operationModel->getById(intval($operationId));
     }
 
+    // --------------------------------------------- execution sous verrou
+
+    /**
+     * Execute la fusion sous verrou applicatif : acquisition, execution puis
+     * liberation garantie par finally. Un verrou indisponible leve une
+     * AdminOperationException 409 sans identifiant d'operation ; les erreurs
+     * de l'operation journalisee sont propagatees telles quelles.
+     */
+    public function executeWithLock ($sourceId, $destId, $userId)
+    {
+        if (!$this->acquireLock()) {
+            throw new AdminOperationException("Une autre op&eacute;ration administrative est en cours.", 409, 'LOCK_UNAVAILABLE');
+        }
+        try {
+            return $this->execute($sourceId, $destId, $userId);
+        }
+        finally {
+            $this->releaseLock();
+        }
+    }
+
+    /**
+     * Reprise explicite d'une operation en echec sous verrou applicatif,
+     * meme garantie de liberation que executeWithLock.
+     */
+    public function resumeWithLock ($operationId, $userId)
+    {
+        if (!$this->acquireLock()) {
+            throw new AdminOperationException("Une autre op&eacute;ration administrative est en cours.", 409, 'LOCK_UNAVAILABLE');
+        }
+        try {
+            return $this->resume($operationId, $userId);
+        }
+        finally {
+            $this->releaseLock();
+        }
+    }
+
+    // --------------------------------------------- ecrans
+
+    /**
+     * Lignes d'impacts affichees avant confirmation, calculees par le preflight.
+     * Transformation pure du tableau descriptif retourne par preflight().
+     */
+    public static function impactLines ($preflight)
+    {
+        $impacts = $preflight['impacts'];
+        $conflicts = $preflight['conflicts'];
+        $a_lines = array(
+            '&Eacute;ditions &agrave; d&eacute;placer : ' . intval($impacts['editions']),
+            'Commentaires &agrave; d&eacute;placer : ' . intval($impacts['comments'])
+            . ' (dont ' . intval($conflicts['comments']) . ' en doublon, l\'album conserv&eacute; prime)',
+            'S&eacute;lections &agrave; d&eacute;placer : ' . intval($impacts['selections'])
+            . ' (dont ' . intval($conflicts['selections']) . ' en doublon)',
+            'Exclusions &agrave; d&eacute;placer : ' . intval($impacts['exclusions'])
+            . ' (dont ' . intval($conflicts['exclusions']) . ' en doublon)',
+            'R&eacute;f&eacute;rences dans les collections : ' . intval($impacts['collection_refs'])
+            . ' (les &eacute;ditions conserv&eacute;es gardent leur identifiant)',
+            '&Eacute;dition par d&eacute;faut de l\'album conserv&eacute; : n&deg;' . intval($preflight['default_edition'])
+        );
+        return $a_lines;
+    }
+
+    /**
+     * Donnees de l'ecran de comparaison de deux albums (branche affichage de
+     * mergeAlbums) : valeurs par defaut, remplissage des deux cotes et impacts
+     * annonces (preflight informatif, refusal le cas echeant). Les cles sont
+     * celles attendues par la vue ; les URL de navigation et le message
+     * d'erreur restent ajoutes par le controleur.
+     */
+    public function getComparisonViewData ($source_id, $dest_id)
+    {
+        require_once __DIR__ . '/Tome.php';
+
+        // valeurs par défaut, utilisées quand un album n'est pas renseigné ou introuvable
+        $data = array(
+            "TOMEID1" => "", "TOMEID2" => "",
+            "TITRE1" => "", "TITRE2" => "",
+            "IDSERIE1" => "", "IDSERIE2" => "",
+            "SERIE1" => "", "SERIE2" => "",
+            "TOME1" => "", "TOME2" => "",
+            "IDGENRE1" => "", "IDGENRE2" => "",
+            "GENRE1" => "", "GENRE2" => "",
+            "IDSCENAR1" => "", "IDSCENAR2" => "",
+            "SCENAR1" => "", "SCENAR2" => "",
+            "IDSCENARALT1" => "", "IDSCENARALT2" => "",
+            "SCENARALT1" => "", "SCENARALT2" => "",
+            "IDEDIT1" => "", "IDEDIT2" => "",
+            "EDIT1" => "", "EDIT2" => "",
+            "IDDESS1" => "", "IDDESS2" => "",
+            "DESS1" => "", "DESS2" => "",
+            "IDDESSALT1" => "", "IDDESSALT2" => "",
+            "DESSALT1" => "", "DESSALT2" => "",
+            "IDCOLOR1" => "", "IDCOLOR2" => "",
+            "COLOR1" => "", "COLOR2" => "",
+            "IDCOLORALT1" => "", "IDCOLORALT2" => "",
+            "COLORALT1" => "", "COLORALT2" => "",
+            "IDCOLL1" => "", "IDCOLL2" => "",
+            "COLL1" => "", "COLL2" => "",
+            "DTEPAR1" => "", "DTEPAR2" => "",
+            "URLIMAGE1" => BDO_URL_COUV . "default.png",
+            "URLIMAGE2" => BDO_URL_COUV . "default.png",
+            "HISTOIRE1" => "", "HISTOIRE2" => "",
+            "SOURCEID" => "", "DESTID" => "",
+            "NBUSERS1" => "0", "NBCOMMENT1" => "0",
+            "NBUSERS2" => "0", "NBCOMMENT2" => "0",
+            "ERRORMESSAGE" => ""
+        );
+
+        // REMPLISSAGE PARTIE GAUCHE
+        $tome1_loaded = false;
+        if ($source_id > 0) {
+            $tome1 = new Tome();
+            $tome1->add_dataPaste("ID_TOME", $source_id);
+            $tome1->load();
+            $tome1_loaded = (1 == $tome1->dbSelect->nbLineResult);
+        }
+
+        if ($tome1_loaded) {
+            // récupère le nombre d'utilisateurs
+            $nb_comments1 = $tome1->NB_NOTE_TOME;
+
+            // Determine l'URL image
+            if (empty($tome1->IMG_COUV)) {
+                $url_image1 = BDO_URL_COUV . "default.png";
+            } else {
+                $url_image1 = BDO_URL_COUV . $tome1->IMG_COUV;
+            }
+            $data = array_merge($data, array(
+                "TOMEID1" => $tome1->ID_TOME,
+                "TITRE1" => $tome1->TITRE_TOME,
+                "IDSERIE1" => $tome1->ID_SERIE,
+                "SERIE1" => $tome1->NOM_SERIE,
+                "TOME1" => $tome1->NUM_TOME,
+                "IDGENRE1" => $tome1->ID_GENRE,
+                "GENRE1" => $tome1->NOM_GENRE,
+                "IDSCENAR1" => $tome1->ID_SCENAR,
+                "SCENAR1" => $tome1->scpseudo,
+                "IDSCENARALT1" => $tome1->ID_SCENAR_ALT,
+                "SCENARALT1" => $tome1->scapseudo,
+                "IDEDIT1" => $tome1->ID_EDITEUR,
+                "EDIT1" => $tome1->NOM_EDITEUR,
+                "IDDESS1" => $tome1->ID_DESSIN,
+                "DESS1" => $tome1->depseudo,
+                "IDDESSALT1" => $tome1->ID_DESSIN_ALT,
+                "DESSALT1" => $tome1->deapseudo,
+                "IDCOLOR1" => $tome1->ID_COLOR,
+                "COLOR1" => $tome1->copseudo,
+                "IDCOLORALT1" => $tome1->ID_COLOR_ALT,
+                "COLORALT1" => $tome1->coapseudo,
+                "IDCOLL1" => $tome1->ID_COLLECTION,
+                "COLL1" => $tome1->NOM_COLLECTION,
+                "DTEPAR1" => $tome1->DTE_PARUTION,
+                "URLIMAGE1" => $url_image1,
+                "HISTOIRE1" => $tome1->HISTOIRE_TOME,
+                "SOURCEID" => $tome1->ID_TOME,
+                "NBUSERS1" => $tome1->NBR_USER_ID_TOME,
+                "NBCOMMENT1" => $nb_comments1
+            ));
+        }
+
+        //REMPLISSAGE DE LA PARTIE DROITE
+        $tome2_loaded = false;
+        if ($dest_id > 0) {
+            $tome2 = new Tome();
+            $tome2->add_dataPaste("ID_TOME", $dest_id);
+            $tome2->load();
+            $tome2_loaded = (1 == $tome2->dbSelect->nbLineResult);
+        }
+
+        if ($tome2_loaded) {
+            // Determine l'URL image
+            if (empty($tome2->IMG_COUV)) {
+                $url_image2 = BDO_URL_COUV . "default.png";
+            } else {
+                $url_image2 = BDO_URL_COUV . $tome2->IMG_COUV;
+            }
+            $data = array_merge($data, array(
+                "TOMEID2" => $tome2->ID_TOME,
+                "TITRE2" => $tome2->TITRE_TOME,
+                "IDSERIE2" => $tome2->ID_SERIE,
+                "SERIE2" => $tome2->NOM_SERIE,
+                "TOME2" => $tome2->NUM_TOME,
+                "IDGENRE2" => $tome2->ID_GENRE,
+                "GENRE2" => $tome2->NOM_GENRE,
+                "IDSCENAR2" => $tome2->ID_SCENAR,
+                "SCENAR2" => $tome2->scpseudo,
+                "IDSCENARALT2" => $tome2->ID_SCENAR_ALT,
+                "SCENARALT2" => $tome2->scapseudo,
+                "IDEDIT2" => $tome2->ID_EDITEUR,
+                "EDIT2" => $tome2->NOM_EDITEUR,
+                "IDDESS2" => $tome2->ID_DESSIN,
+                "DESS2" => $tome2->depseudo,
+                "IDDESSALT2" => $tome2->ID_DESSIN_ALT,
+                "DESSALT2" => $tome2->deapseudo,
+                "IDCOLOR2" => $tome2->ID_COLOR,
+                "COLOR2" => $tome2->copseudo,
+                "IDCOLORALT2" => $tome2->ID_COLOR_ALT,
+                "COLORALT2" => $tome2->coapseudo,
+                "IDCOLL2" => $tome2->ID_COLLECTION,
+                "COLL2" => $tome2->NOM_COLLECTION,
+                "DTEPAR2" => $tome2->DTE_PARUTION,
+                "URLIMAGE2" => $url_image2,
+                "HISTOIRE2" => $tome2->HISTOIRE_TOME,
+                "DESTID" => $tome2->ID_TOME,
+                "NBUSERS2" => $tome2->NBR_USER_ID_TOME,
+                "NBCOMMENT2" => $tome2->NB_NOTE_TOME
+            ));
+        }
+
+        // Impacts annonces sur l'ecran de comparaison : informatifs,
+        // recalcules a la confirmation puis rejoues a l'execution
+        $a_impacts = array();
+        $merge_refusal = '';
+        if ($tome1_loaded && $tome2_loaded) {
+            try {
+                $preflight = $this->preflight($source_id, $dest_id);
+                $a_impacts = self::impactLines($preflight);
+            }
+            catch (AdminOperationException $e) {
+                $merge_refusal = $e->getMessage();
+            }
+        }
+        $data["MERGE_IMPACT"] = $a_impacts;
+        $data["MERGE_REFUSAL"] = $merge_refusal;
+
+        return $data;
+    }
+
+    /**
+     * Donnees completes de l'ecran de fusion d'albums (branche affichage de
+     * mergeAlbums) : compose getComparisonViewData() avec le message d'erreur
+     * et les URL de navigation, autrefois assemblés par le controleur.
+     * getComparisonViewData() est inchangee (testee directement).
+     *
+     * @param string|array $error valeur brute du parametre « error » lue par le
+     *        controleur, utilisee pour le message d'erreur le cas echeant
+     */
+    public function getMergeAlbumsViewData ($source_id, $dest_id, $error = '')
+    {
+        $data = $this->getComparisonViewData($source_id, $dest_id);
+
+        $error_msg = array(
+            0 => "Album &agrave; supprimer non d&eacute;fini",
+            1 => "Album &agrave; garder non d&eacute;fini",
+            2 => "Album &agrave; garder et album &agrave; supprimer identiques"
+        );
+        if (isset($error_msg[$error])) {
+            $data["ERRORMESSAGE"] = $error_msg[$error];
+        }
+        $data["URLREFRESH"] = BDO_URL . "admin/mergealbums";
+        $data["URLECHANGE"] = BDO_URL . "admin/mergealbums?source_id=$dest_id&dest_id=$source_id";
+        $data["URLFUSION"] = BDO_URL . "admin/mergealbums?act=merge&source_id=$source_id&dest_id=$dest_id";
+
+        return $data;
+    }
+
+    /**
+     * Parametres de la page de confirmation de fusion d'albums (branche
+     * « merge » non confirmee de mergeAlbums) : preflight informatif puis
+     * titre, question, avertissement, lignes d'impacts, champs caches et URL.
+     * Leve une AdminOperationException si le preflight refuse la fusion, que
+     * le controleur traite a l'identique ; le tableau retourné est passé a
+     * renderAdminConfirmation(), qui reste dans le controleur.
+     */
+    public function getMergeAlbumsConfirmationParams ($source_id, $dest_id)
+    {
+        $preflight = $this->preflight($source_id, $dest_id);
+        return array(
+            'title' => 'Fusion d\'albums',
+            'question' => 'Fusionner l\'album n&deg;' . $source_id . ' (supprim&eacute;) dans l\'album n&deg;' . $dest_id . ' (conserv&eacute;) ?',
+            'warning' => 'L\'album n&deg;' . $source_id . ' sera supprim&eacute; et ses donn&eacute;es rattach&eacute;es &agrave; l\'album n&deg;' . $dest_id . '. Cette op&eacute;ration est irr&eacute;versible.',
+            'details' => self::impactLines($preflight),
+            'fields' => array(
+                'conf' => 'ok',
+                'source_id' => $source_id,
+                'dest_id' => $dest_id
+            ),
+            'action' => BDO_URL . "admin/mergealbums?act=merge",
+            'cancel' => BDO_URL . "admin/mergealbums?source_id=$source_id&dest_id=$dest_id",
+            'button' => 'Fusionner'
+        );
+    }
+
+    /**
+     * Donnees de la page de consultation d'une operation journalisee : statut,
+     * lignes d'etapes, libelles source/cible et possibilite de reprise. Les
+     * URL de navigation et le titre de page restent ajoutes par le controleur.
+     */
+    public function getOperationViewData ($op)
+    {
+        $snapshot = json_decode((string) $op->SNAPSHOT, true);
+        if (!is_array($snapshot)) $snapshot = array();
+        $progression = json_decode((string) $op->PROGRESSION, true);
+        if (!is_array($progression)) $progression = array();
+
+        $sourceTitre = isset($snapshot['source']['titre']) ? $snapshot['source']['titre'] : '';
+        $destTitre = isset($snapshot['target']['titre']) ? $snapshot['target']['titre'] : '';
+
+        $a_stepLines = array();
+        if (isset($progression['steps']) && is_array($progression['steps'])) {
+            foreach ($progression['steps'] as $step => $result) {
+                $line = $step;
+                if (isset($result['moved'])) $line .= ' : ' . intval($result['moved']) . ' d&eacute;plac&eacute;(s)';
+                if (isset($result['deduplicated'])) $line .= ', ' . intval($result['deduplicated']) . ' d&eacute;dupliqu&eacute;(s)';
+                if (!empty($result['skipped'])) $line .= ' (d&eacute;j&agrave; appliqu&eacute;e)';
+                $a_stepLines[] = $line;
+            }
+        }
+
+        $statusMessages = array(
+            'PREPARED' => 'Op&eacute;ration pr&eacute;par&eacute;e, aucune donn&eacute;e modifi&eacute;e &agrave; ce stade.',
+            'APPLIED' => 'Mutations appliqu&eacute;es, finalisation en cours.',
+            'VERIFIED' => 'Fusion termin&eacute;e avec succ&egrave;s : l\'album source a &eacute;t&eacute; supprim&eacute; et ses donn&eacute;es rattach&eacute;es &agrave; l\'album conserv&eacute;.',
+            'FAILED' => 'La fusion a &eacute;chou&eacute;. Aucune &eacute;tape destructive ult&eacute;rieure n\'a &eacute;t&eacute; ex&eacute;cut&eacute;e ; la reprise est possible apr&egrave;s contr&ocirc;le.'
+        );
+
+        return array(
+            "OP_ID" => intval($op->ID_ADMIN_OPERATION),
+            "OP_TYPE" => strval($op->OP_TYPE),
+            "OP_STATUS" => strval($op->STATUS),
+            "OP_STATUS_MESSAGE" => isset($statusMessages[$op->STATUS]) ? $statusMessages[$op->STATUS] : '',
+            "OP_SOURCE_LABEL" => 'Album n&deg;' . intval($op->SOURCE_ID) . ($sourceTitre !== '' ? ' - ' . htmlspecialchars($sourceTitre) : '') . ' (supprim&eacute;)',
+            "OP_TARGET_ID" => intval($op->TARGET_ID),
+            "OP_TARGET_LABEL" => 'Album n&deg;' . intval($op->TARGET_ID) . ($destTitre !== '' ? ' - ' . htmlspecialchars($destTitre) : '') . ' (conserv&eacute;)',
+            "OP_STEP_LINES" => $a_stepLines,
+            "OP_CAN_RESUME" => ($op->STATUS === 'FAILED' && $op->OP_TYPE === self::OP_TYPE),
+            "OP_CREATED" => strval($op->CREATED_DTE),
+            "OP_FINISHED" => (string) $op->FINISHED_DTE,
+            "OP_ID_USER" => intval($op->ID_USER)
+        );
+    }
+
+    /**
+     * Donnees completes de la page de consultation d'une operation (action
+     * Operation) : compose getOperationViewData() avec le titre de page et les
+     * URL de navigation, autrefois assemblés par le controleur.
+     * getOperationViewData() est inchangee (testee directement).
+     */
+    public function getOperationPageViewData ($op)
+    {
+        $data = $this->getOperationViewData($op);
+        $data["PAGETITLE"] = "Administration Bdovore - Op&eacute;ration n&deg;" . intval($op->ID_ADMIN_OPERATION);
+        $data["OP_TARGET_URL"] = BDO_URL . "admin/editalbum?alb_id=" . intval($op->TARGET_ID);
+        $data["OP_CANCEL_URL"] = BDO_URL . "admin/mergealbums";
+        $data["OP_RESUME_URL"] = BDO_URL . "admin/mergealbums?act=resume";
+        return $data;
+    }
+
     // --------------------------------------------- etapes
 
     private function runSteps ($op)
