@@ -8,6 +8,41 @@
     var future = false;
     var revision = 0;
 
+    var activeHelp = null;
+
+    function closeHelp() {
+        if (!activeHelp) return;
+        document.getElementById(activeHelp.getAttribute('aria-controls')).hidden = true;
+        activeHelp.setAttribute('aria-expanded', 'false');
+        activeHelp = null;
+    }
+
+    $(form).on('click', '.copy-help', function (event) {
+        // Le « i » du tirage ne doit pas déplier le panneau.
+        event.preventDefault();
+        var wasOpen = activeHelp === this;
+        closeHelp();
+        if (wasOpen) return;
+
+        activeHelp = this;
+        this.setAttribute('aria-expanded', 'true');
+        var tip = document.getElementById(this.getAttribute('aria-controls'));
+        tip.hidden = false;
+        tip.style.left = Math.max(6, Math.min(this.offsetLeft - 12,
+            form.clientWidth - tip.offsetWidth - 6)) + 'px';
+        tip.style.top = (this.offsetTop + this.offsetHeight + 4) + 'px';
+    });
+    $(document).on('click focusin', function (event) {
+        if (activeHelp && event.target !== activeHelp) closeHelp();
+    }).on('keydown', function (event) {
+        if (event.which === 27 && activeHelp) {
+            event.preventDefault();
+            closeHelp();
+        }
+    });
+    $(window).on('resize', closeHelp);
+    $(form).on('editionChargee', closeHelp);
+
     function visible(selector, show) {
         var group = $(form).find(selector).prop('hidden', !show);
         group.find('input,select').prop('disabled', !show);
