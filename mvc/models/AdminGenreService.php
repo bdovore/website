@@ -12,9 +12,21 @@ require_once __DIR__ . '/Genre.php';
  * réception des paramètres, la garde de mutation (guardAdminMutation), les
  * echo/redirections et le rendu ; le service ne lit aucune superglobale et
  * ne produit aucune sortie.
+ *
+ * Les dépendances sont injectables par le constructeur (doublures de test) :
+ * le vrai modèle est créé quand le paramètre est null. Une seule action du
+ * contrôleur appelle le service par requête, comme le modèle unique que
+ * loadModel() instanciait dans l'action d'origine.
  */
 class AdminGenreService
 {
+    private $genre;
+
+    public function __construct($genre = null)
+    {
+        $this->genre = $genre ?: new Genre();
+    }
+
     /**
      * Met à jour un genre existant (act=update) : recharge la ligne puis
      * applique le nouveau libellé et la nouvelle origine.
@@ -23,12 +35,11 @@ class AdminGenreService
      */
     public function update($idGenre, $libelle, $origine)
     {
-        $genre = new Genre();
-        $genre->set_dataPaste(array('ID_GENRE' => $idGenre));
-        $genre->load();
-        $genre->set_dataPaste(array('LIBELLE' => $libelle, 'ORIGINE' => $origine));
-        $genre->update();
-        return array('error' => $genre->error);
+        $this->genre->set_dataPaste(array('ID_GENRE' => $idGenre));
+        $this->genre->load();
+        $this->genre->set_dataPaste(array('LIBELLE' => $libelle, 'ORIGINE' => $origine));
+        $this->genre->update();
+        return array('error' => $this->genre->error);
     }
 
     /**
@@ -37,10 +48,9 @@ class AdminGenreService
      */
     public function delete($idGenre)
     {
-        $genre = new Genre();
-        $genre->set_dataPaste(array('ID_GENRE' => $idGenre));
-        $genre->load();
-        $genre->delete();
+        $this->genre->set_dataPaste(array('ID_GENRE' => $idGenre));
+        $this->genre->load();
+        $this->genre->delete();
     }
 
     /**
@@ -48,10 +58,9 @@ class AdminGenreService
      */
     public function append($libelle, $origine)
     {
-        $genre = new Genre();
-        $genre->set_dataPaste(array('LIBELLE' => $libelle, 'ORIGINE' => $origine));
-        $genre->update();
-        return $genre->ID_GENRE;
+        $this->genre->set_dataPaste(array('LIBELLE' => $libelle, 'ORIGINE' => $origine));
+        $this->genre->update();
+        return $this->genre->ID_GENRE;
     }
 
     /**
@@ -60,14 +69,13 @@ class AdminGenreService
      */
     public function getDisplayData($idGenre)
     {
-        $genre = new Genre();
-        $nbSerie = $genre->getNbSerieForGenre($idGenre);
-        $genre->set_dataPaste(array('ID_GENRE' => $idGenre));
-        $genre->load();
+        $nbSerie = $this->genre->getNbSerieForGenre($idGenre);
+        $this->genre->set_dataPaste(array('ID_GENRE' => $idGenre));
+        $this->genre->load();
         return array(
-            'IDGENRE' => $genre->ID_GENRE,
-            'GENRE' => stripslashes($genre->LIBELLE),
-            'ORIGINE' => $genre->ORIGINE,
+            'IDGENRE' => $this->genre->ID_GENRE,
+            'GENRE' => stripslashes($this->genre->LIBELLE),
+            'ORIGINE' => $this->genre->ORIGINE,
             'NBSERIES' => $nbSerie,
         );
     }

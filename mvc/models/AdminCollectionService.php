@@ -14,23 +14,36 @@ require_once __DIR__ . '/Editeur.php';
  * Le contrôleur conserve le contrôle d'accès, la réception des paramètres,
  * la garde de mutation (guardAdminMutation), les echo/redirections et le
  * rendu ; le service ne lit aucune superglobale et ne produit aucune sortie.
+ *
+ * Les dépendances sont injectables par le constructeur (doublures de test) :
+ * les vrais modèles sont créés quand les paramètres sont null. Une seule
+ * action du contrôleur appelle le service par requête, comme les modèles
+ * uniques que loadModel() instanciait dans l'action d'origine.
  */
 class AdminCollectionService
 {
+    private $collection;
+    private $editeur;
+
+    public function __construct($collection = null, $editeur = null)
+    {
+        $this->collection = $collection ?: new Collection();
+        $this->editeur = $editeur ?: new Editeur();
+    }
+
     /**
      * Met à jour une collection existante (act=update).
      * Retourne l'état d'erreur du modèle.
      */
     public function update($idCollection, $nom, $idEditeur)
     {
-        $collection = new Collection();
-        $collection->set_dataPaste(array(
+        $this->collection->set_dataPaste(array(
             'NOM' => $nom,
             'ID_EDITEUR' => $idEditeur,
             'ID_COLLECTION' => $idCollection
         ));
-        $collection->update();
-        return array('error' => $collection->error);
+        $this->collection->update();
+        return array('error' => $this->collection->error);
     }
 
     /**
@@ -38,9 +51,8 @@ class AdminCollectionService
      */
     public function delete($idCollection)
     {
-        $collection = new Collection();
-        $collection->set_dataPaste(array('ID_COLLECTION' => $idCollection));
-        $collection->delete();
+        $this->collection->set_dataPaste(array('ID_COLLECTION' => $idCollection));
+        $this->collection->delete();
     }
 
     /**
@@ -49,13 +61,12 @@ class AdminCollectionService
      */
     public function append($nom, $idEditeur)
     {
-        $collection = new Collection();
-        $collection->set_dataPaste(array(
+        $this->collection->set_dataPaste(array(
             'NOM' => $nom,
             'ID_EDITEUR' => $idEditeur
         ));
-        $collection->update();
-        return $collection->ID_COLLECTION;
+        $this->collection->update();
+        return $this->collection->ID_COLLECTION;
     }
 
     /**
@@ -65,15 +76,14 @@ class AdminCollectionService
      */
     public function getDisplayData($idCollection)
     {
-        $collection = new Collection();
-        $nbAlbums = $collection->getNbAlbumForCollection($idCollection);
-        $collection->set_dataPaste(array('ID_COLLECTION' => $idCollection));
-        $collection->load();
+        $nbAlbums = $this->collection->getNbAlbumForCollection($idCollection);
+        $this->collection->set_dataPaste(array('ID_COLLECTION' => $idCollection));
+        $this->collection->load();
         return array(
-            'IDCOLL' => $collection->ID_COLLECTION,
-            'NOM' => htmlentities(stripslashes($collection->NOM)),
-            'IDEDITEUR' => $collection->ID_EDITEUR,
-            'EDITEUR' => htmlentities(stripslashes($collection->NOM_EDITEUR)),
+            'IDCOLL' => $this->collection->ID_COLLECTION,
+            'NOM' => htmlentities(stripslashes($this->collection->NOM)),
+            'IDEDITEUR' => $this->collection->ID_EDITEUR,
+            'EDITEUR' => htmlentities(stripslashes($this->collection->NOM_EDITEUR)),
             'NBCOLALB' => $nbAlbums,
         );
     }
@@ -84,12 +94,11 @@ class AdminCollectionService
      */
     public function getEditeurDisplayData($idEditeur)
     {
-        $editeur = new Editeur();
-        $editeur->set_dataPaste(array('ID_EDITEUR' => $idEditeur));
-        $editeur->load();
+        $this->editeur->set_dataPaste(array('ID_EDITEUR' => $idEditeur));
+        $this->editeur->load();
         return array(
-            'IDEDITEUR' => $editeur->ID_EDITEUR,
-            'EDITEUR' => htmlentities(stripslashes($editeur->NOM)),
+            'IDEDITEUR' => $this->editeur->ID_EDITEUR,
+            'EDITEUR' => htmlentities(stripslashes($this->editeur->NOM)),
         );
     }
 }

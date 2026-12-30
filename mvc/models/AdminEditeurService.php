@@ -18,9 +18,27 @@ require_once __DIR__ . '/User.php';
  * Le contrôleur conserve le contrôle d'accès, la réception des paramètres,
  * la garde de mutation (guardAdminMutation), les echo/redirections et le
  * rendu ; le service ne lit aucune superglobale et ne produit aucune sortie.
+ *
+ * Les dépendances sont injectables par le constructeur (doublures de test) :
+ * les vrais modèles sont créés quand les paramètres sont null. L'instance
+ * Editeur est partagée entre les deux côtés de l'écran de fusion, comme
+ * le modèle unique que loadModel() instanciait dans l'action d'origine.
  */
 class AdminEditeurService
 {
+    private $editeur;
+    private $collection;
+    private $edition;
+    private $user;
+
+    public function __construct($editeur = null, $collection = null, $edition = null, $user = null)
+    {
+        $this->editeur = $editeur ?: new Editeur();
+        $this->collection = $collection ?: new Collection();
+        $this->edition = $edition ?: new Edition();
+        $this->user = $user ?: new User();
+    }
+
     /**
      * Met à jour un éditeur existant (act=update).
      * Retourne l'état d'erreur du modèle pour que le contrôleur conserve
@@ -28,14 +46,13 @@ class AdminEditeurService
      */
     public function update($idEditeur, $nom, $urlSite)
     {
-        $editeur = new Editeur();
-        $editeur->set_dataPaste(array(
+        $this->editeur->set_dataPaste(array(
             'ID_EDITEUR' => $idEditeur,
             'NOM' => $nom,
             'URL_SITE' => $urlSite
         ));
-        $editeur->update();
-        return array('error' => $editeur->error);
+        $this->editeur->update();
+        return array('error' => $this->editeur->error);
     }
 
     /**
@@ -44,10 +61,9 @@ class AdminEditeurService
      */
     public function delete($idEditeur)
     {
-        $editeur = new Editeur();
-        $editeur->set_dataPaste(array('ID_EDITEUR' => $idEditeur));
-        $editeur->load();
-        $editeur->delete();
+        $this->editeur->set_dataPaste(array('ID_EDITEUR' => $idEditeur));
+        $this->editeur->load();
+        $this->editeur->delete();
     }
 
     /**
@@ -56,21 +72,19 @@ class AdminEditeurService
      */
     public function append($nom, $urlSite)
     {
-        $editeur = new Editeur();
-        $editeur->set_dataPaste(array(
+        $this->editeur->set_dataPaste(array(
             'NOM' => $nom,
             'URL_SITE' => $urlSite
         ));
-        $editeur->update();
-        $idEditeur = $editeur->ID_EDITEUR;
+        $this->editeur->update();
+        $idEditeur = $this->editeur->ID_EDITEUR;
 
         // Insère une collection <N/A> pour ce nouvel éditeur
-        $collection = new Collection();
-        $collection->set_dataPaste(array(
+        $this->collection->set_dataPaste(array(
             'ID_EDITEUR' => $idEditeur,
             'NOM' => '<N/A>'
         ));
-        $collection->update();
+        $this->collection->update();
 
         return $idEditeur;
     }
@@ -81,18 +95,16 @@ class AdminEditeurService
      */
     public function getDisplayData($idEditeur)
     {
-        $collection = new Collection();
-        $dbsCollection = $collection->load('c', ' WHERE bd_editeur.id_editeur=' . $idEditeur);
-        $nbCollec = $collection->dbSelect->nbLineResult;
+        $dbsCollection = $this->collection->load('c', ' WHERE bd_editeur.id_editeur=' . $idEditeur);
+        $nbCollec = $this->collection->dbSelect->nbLineResult;
 
-        $editeur = new Editeur();
-        $editeur->set_dataPaste(array('ID_EDITEUR' => $idEditeur));
-        $editeur->load();
+        $this->editeur->set_dataPaste(array('ID_EDITEUR' => $idEditeur));
+        $this->editeur->load();
 
         return array(
-            'IDEDITEUR' => $editeur->ID_EDITEUR,
-            'NOM' => $editeur->NOM,
-            'URLWEBSITE' => $editeur->URL_SITE,
+            'IDEDITEUR' => $this->editeur->ID_EDITEUR,
+            'NOM' => $this->editeur->NOM,
+            'URLWEBSITE' => $this->editeur->URL_SITE,
             'NBCOLLEC' => $nbCollec,
             'dbs_collection' => $dbsCollection,
         );
@@ -107,16 +119,13 @@ class AdminEditeurService
      */
     public function merge($sourceId, $destId)
     {
-        $edition = new Edition();
-        $nbEditions = $edition->replaceIdEditeur($sourceId, $destId);
+        $nbEditions = $this->edition->replaceIdEditeur($sourceId, $destId);
 
-        $collection = new Collection();
-        $nbCollections = $collection->replaceIdEditeur($sourceId, $destId);
+        $nbCollections = $this->collection->replaceIdEditeur($sourceId, $destId);
 
         // Supprime l'ancien éditeur
-        $editeur = new Editeur();
-        $editeur->add_dataPaste('ID_EDITEUR', $sourceId);
-        $editeur->delete();
+        $this->editeur->add_dataPaste('ID_EDITEUR', $sourceId);
+        $this->editeur->delete();
 
         return array(
             'nb_editions' => $nbEditions,
@@ -151,17 +160,15 @@ class AdminEditeurService
             'nb_users' => '0',
         );
         if ($idEditeur > 0) {
-            $user = new User();
-            $summary['nb_users'] = $user->countUserBy('editeur', $idEditeur);
+            $summary['nb_users'] = $this->user->countUserBy('editeur', $idEditeur);
 
-            $editeur = new Editeur();
-            $editeur->add_dataPaste('ID_EDITEUR', intval($idEditeur));
-            $editeur->load();
-            $summary['loaded'] = (1 == $editeur->dbSelect->nbLineResult);
+            $this->editeur->add_dataPaste('ID_EDITEUR', intval($idEditeur));
+            $this->editeur->load();
+            $summary['loaded'] = (1 == $this->editeur->dbSelect->nbLineResult);
             if ($summary['loaded']) {
-                $summary['id'] = $editeur->ID_EDITEUR;
-                $summary['nom'] = $editeur->NOM;
-                $summary['url_site'] = $editeur->URL_SITE;
+                $summary['id'] = $this->editeur->ID_EDITEUR;
+                $summary['nom'] = $this->editeur->NOM;
+                $summary['url_site'] = $this->editeur->URL_SITE;
             }
         }
         return $summary;
