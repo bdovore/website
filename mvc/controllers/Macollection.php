@@ -533,6 +533,38 @@ class Macollection extends Bdo_Controller {
       $this->view->render();
     }
 
+    public function rangerSerie() {
+        $this->view->layout = 'ajax';
+        $userId = (int)($_SESSION['userConnect']->user_id ?? 0);
+        $token = Bdo_Input::post('csrf_token');
+        $expected = $_SESSION['rangement_csrf'][$userId] ?? '';
+        $response = ['error' => 'Session expirée. Rechargez la page.'];
+        if (User::minAccesslevel(2) && $userId > 0 && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
+            && $expected !== '' && is_string($token) && hash_equals($expected, $token)) {
+            try {
+                $serie = Bdo_Input::post('id_serie');
+                $shelf = Bdo_Input::post('etagere');
+                if (!is_string($serie) || !ctype_digit($serie) || !is_string($shelf)) {
+                    throw new InvalidArgumentException('Série ou étagère incorrecte.');
+                }
+                $this->loadModel('Useralbum');
+                $changed = $this->Useralbum->rangerSerie($userId, (int)$serie, $shelf);
+                if ($changed) {
+                    $this->majLastUpdate($userId);
+                } elseif (!$this->Useralbum->rangementSeries($userId, [(int)$serie])) {
+                    throw new InvalidArgumentException('Aucun exemplaire physique en collection pour cette série.');
+                }
+                $response = ['changed' => $changed, 'error' => ''];
+            } catch (InvalidArgumentException $e) {
+                $response = ['error' => $e->getMessage()];
+            } catch (RuntimeException $e) {
+                $response = ['error' => 'Rangement impossible. Veuillez réessayer.'];
+            }
+        }
+        $this->view->set_var('json', json_encode($response));
+        $this->view->render();
+    }
+
     public function mesSeries () {
       if (User::minAccesslevel(2)) {
           $user_id = intval($_SESSION["userConnect"]->user_id);
@@ -618,7 +650,10 @@ class Macollection extends Bdo_Controller {
           $stat = $this->Useralbum->getStatistiques($user_id,"album",$auteur,$origin,"",$searchvalue);
           $nbr = $stat["nbseries"];
 
+          $_SESSION['rangement_csrf'][$user_id] ??= bin2hex(random_bytes(32));
           $this->view->set_var( array (
+              "rangement_csrf" => $_SESSION['rangement_csrf'][$user_id],
+              "rangements" => $this->Useralbum->rangementSeries($user_id, array_keys($dbs_serie)),
               "dbs_serie" => $dbs_serie,
               "incomplets" => $incomplets,
               "listExclu" => $listExclu,

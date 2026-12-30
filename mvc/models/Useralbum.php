@@ -653,6 +653,36 @@ class Useralbum extends Bdo_Db_Line
         return Db_affected_rows();
     }
 
+    // Même périmètre pour le bilan de la carte et le rangement, même avec un filtre auteur.
+    private const SERIE_PHYSIQUE = "users_album ua
+        JOIN bd_edition e ON e.id_edition = ua.id_edition
+        JOIN bd_tome t ON t.id_tome = e.id_tome";
+    private const EN_COLLECTION = "ua.flg_achat = 'N' AND COALESCE(ua.flg_num, 'N') <> 'O'";
+
+    public function rangementSeries(int $userId, array $series): array {
+        if (!$series || $userId <= 0) return [];
+        $ids = implode(',', array_map('intval', $series));
+        $result = Db_query("SELECT t.id_serie AS ID_SERIE, COUNT(*) AS total,
+                COUNT(NULLIF(TRIM(ua.etagere), '')) AS ranges,
+                IF(COUNT(DISTINCT BINARY ua.etagere) = 1, MIN(ua.etagere), NULL) AS etagere
+            FROM " . self::SERIE_PHYSIQUE . "
+            WHERE ua.user_id = $userId AND t.id_serie IN ($ids) AND " . self::EN_COLLECTION . "
+            GROUP BY t.id_serie");
+        return Db_fetch_all_obj($result, 'ID_SERIE');
+    }
+
+    public function rangerSerie(int $userId, int $serieId, string $etagere): int {
+        $etagere = self::copyChanges(['etagere' => $etagere])['etagere'];
+        if ($userId <= 0 || $serieId <= 0 || $etagere === '') {
+            throw new InvalidArgumentException('Indiquez une série et une étagère.');
+        }
+        $ok = Db_query("UPDATE " . self::SERIE_PHYSIQUE . "
+            SET ua.etagere = '" . Db_Escape_String($etagere) . "'
+            WHERE ua.user_id = $userId AND t.id_serie = $serieId AND " . self::EN_COLLECTION);
+        if (!$ok) throw new RuntimeException('Échec du rangement.');
+        return Db_affected_rows();
+    }
+
     public function getUserSerie ($user_id, $page=1, $length=10, $search = "", $origin= "",$auteur = "", $liste = "", $complet="", $from=0, $status="Tous", $tri="") {
       if ($auteur <> "")
         $whereAut = "and (   id_scenar = ".$auteur." or id_scenar_alt = ".$auteur." 

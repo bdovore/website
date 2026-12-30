@@ -1,0 +1,33 @@
+<?php
+$total = (int)$rangement->total;
+$ranges = (int)$rangement->ranges;
+$commonShelf = $ranges === $total ? $rangement->etagere : null;
+$warning = static function (int $count): string {
+    if (!$count) return '';
+    return $count === 1 ? 'Un emplacement sera remplacé.' : "$count emplacements seront remplacés.";
+};
+?>
+<div class="series-shelf">
+    <details>
+        <summary>
+            Ranger la série
+            <span><?= echapperSaisie($commonShelf ?? ($ranges ? "$ranges / $total" : '')) ?></span>
+        </summary>
+        <form method="post" action="<?= BDO_URL ?>macollection/rangerserie">
+            <input type="hidden" name="csrf_token" value="<?= echapperSaisie($view->rangement_csrf) ?>">
+            <input type="hidden" name="id_serie" value="<?= (int)$serie->ID_SERIE ?>">
+            <p><?= $total ?> exemplaire<?= $total > 1 ? 's physiques' : ' physique' ?> en collection.
+                <span class="replaced" data-all="<?= $warning($total) ?>"><?= $warning($ranges) ?></span>
+            </p>
+            <label>Étagère
+                <input type="text" name="etagere" maxlength="100" required autocomplete="off"
+                       placeholder="Nom ou code de l’étagère" aria-label="Étagère pour <?= echapperSaisie($serie->NOM_SERIE) ?>">
+            </label>
+            <div class="shelf-actions">
+                <button type="button">Annuler</button>
+                <button type="submit">Ranger <?= $total > 1 ? "les $total exemplaires" : 'l’exemplaire' ?></button>
+            </div>
+        </form>
+    </details>
+    <output role="status"></output>
+</div>

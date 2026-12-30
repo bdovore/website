@@ -1,0 +1,51 @@
+.series-shelf {
+    clear: both;
+    margin: 4px 8px 12px;
+    text-align: left;
+    font: 13px/1.45 Arial, sans-serif;
+    color: #423734;
+    overflow-wrap: anywhere;
+}
+.series-shelf summary {
+    color: #900;
+    cursor: pointer;
+    font-weight: bold;
+    padding: 6px 0;
+}
+.series-shelf summary span {
+    margin-left: 6px;
+    font-weight: normal;
+    color: #605653;
+}
+.series-shelf form {
+    padding: 12px;
+    border-radius: 8px;
+    background: #f7f5f3;
+}
+.series-shelf p { margin: 0 0 8px; }
+.series-shelf label { font-weight: bold; }
+.series-shelf input[type=text] {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    margin: 4px 0 10px;
+    padding: 7px;
+    border: 1px solid #c9c1bc;
+    border-radius: 5px;
+}
+.shelf-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.shelf-actions button {
+    border: none;
+    padding: 7px 10px;
+    border-radius: 5px;
+    background: transparent;
+    color: #65312e;
+    cursor: pointer;
+}
+.shelf-actions button[type=submit] { background: #900; color: white; }
+.shelf-actions button:disabled { opacity: .6; cursor: wait; }

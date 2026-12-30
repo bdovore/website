@@ -180,6 +180,45 @@ foreach (['ASC', 'DESC'] as $direction) {
     checkCopy(array_slice($ids, 0, 2) === ($direction === 'ASC' ? [$otherIds[0], $id] : [$id, $otherIds[0]]),
         "Étagères renseignées en premier $direction");
 }
+// Deux exemplaires physiques, un numérique, un futur achat et une autre série.
+$sample = $db->query("SELECT t.id_serie, GROUP_CONCAT(e.id_edition) AS editions
+    FROM bd_tome t JOIN bd_edition e USING(id_tome)
+    GROUP BY t.id_serie HAVING COUNT(*) >= 4 AND t.id_serie > 0 LIMIT 1")->fetch_object();
+$serie = (int)$sample->id_serie;
+$editions = explode(',', $sample->editions);
+$other = (int)$db->query("SELECT e.id_edition FROM bd_tome t JOIN bd_edition e USING(id_tome)
+    WHERE t.id_serie <> $serie LIMIT 1")->fetch_row()[0];
+$db->query("INSERT INTO users_album (user_id,id_edition,flg_achat,etagere,flg_num) VALUES
+    (4, $editions[0], 'N', 'Avant', 'N'), (4, $editions[1], 'N', NULL, 'N'),
+    (4, $editions[2], 'N', 'Numérique', 'O'), (4, $editions[3], 'O', 'Futur', 'N'),
+    (4, $other, 'N', 'Autre série', 'N'), (5, $editions[0], 'N', 'Privé', 'N')");
+$model = new Useralbum();
+$summary = $model->rangementSeries(4, [$serie])[$serie];
+checkCopy($summary->total == 2 && $summary->ranges == 1, 'Bilan de rangement');
+$_SESSION['userConnect']->user_id = 4;
+$_SESSION['rangement_csrf'][4] = 'test';
+function moveSeries($serie, $shelf, $token = 'test', $method = 'POST') {
+    $_SERVER['REQUEST_METHOD'] = $method;
+    $_POST = ['user_id'=>'5', 'csrf_token'=>$token, 'id_serie'=>(string)$serie, 'etagere'=>$shelf];
+    $controller = new Macollection();
+    $controller->view = $controller;
+    $controller->rangerSerie();
+    return json_decode($controller->json, true, 512, JSON_THROW_ON_ERROR);
+}
+checkCopy(moveSeries(2147483647, 'A')['error'] !== '', 'Série absente');
+checkCopy(moveSeries($serie, 'A', 'test', 'GET')['error'] !== '', 'POST obligatoire');
+checkCopy(moveSeries($serie, 'A', 'invalide')['error'] !== '', 'Jeton obligatoire');
+foreach (['  ', str_repeat('é', 101), []] as $bad) {
+    checkCopy(moveSeries($serie, $bad)['error'] !== '', 'Étagère invalide');
+}
+$shelf = "L'étagère & B+3";
+checkCopy(moveSeries($serie, " $shelf ")['changed'] === 2, 'Rangement en une opération');
+checkCopy(moveSeries($serie, $shelf)['changed'] === 0, 'Rangement identique');
+checkCopy($model->rangementSeries(4, [$serie])[$serie]->etagere === $shelf, 'Étagère commune');
+$rows = $db->query("SELECT id_edition,etagere FROM users_album WHERE user_id=4")->fetch_all(MYSQLI_ASSOC);
+$actual = array_column($rows, 'etagere', 'id_edition');
+checkCopy($actual[$editions[2]] === 'Numérique' && $actual[$editions[3]] === 'Futur'
+    && $actual[$other] === 'Autre série' && suggestions(5, 'etagere') === ['Privé'], 'Isolation du rangement');
 echo "Exemplaire OK\n";
 
 // Les avis publics portent sur le tome et ne modifient jamais le mémo privé.
