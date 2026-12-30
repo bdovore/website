@@ -145,6 +145,11 @@ protected function adminGenreService() {
         return new AdminMergeAlbumsService();
     }
 
+    protected function adminEditionService() {
+        require_once dirname(__DIR__) . '/models/AdminEditionService.php';
+        return new AdminEditionService();
+    }
+
     private function adminUserUrl($params = array()) {
         $filtered = array();
         foreach ($params as $key => $value) {
@@ -347,69 +352,45 @@ protected function adminGenreService() {
             $act = Bdo_Input::post("act", Bdo_Input::get("act"));
             $edition_id = Bdo_Input::getInteger("edition_id");
             $conf = Bdo_Input::post("conf", Bdo_Input::get("conf", ""));
-            $this->loadModel("Edition");
-            $this->loadModel("Tome");
+            $service = $this->adminEditionService();
             $this->view->set_var(array("PAGETITLE" => "Administration des Editions"));
             $explicit = Bdo_Input::post("chkExplicite") == "checked" ? 1 : 0 ;
             // Mettre à jour les informations
             if ($act == "update") {
                 $this->guardAdminMutation();
-                $tome_id = Bdo_Input::postInteger("txtTomeId");
-                $edition_id = Bdo_Input::postInteger("txtEditionId");
-                $isbnEanFormData = $this->getIsbnEanFormData();
-                if (is_file($_FILES["txtFileLoc"]["tmp_name"])) {// un fichier à uploader
-                    $img_couv = imgCouvFromForm($tome_id, $edition_id);
-                } else if (preg_match('/^(https?:\/\/)?([\w\-\.]+)\:?([0-9]*)\/(.*)$/', Bdo_Input::post('txtFileURL'), $url_ary)) { // un fichier à télécharger
-                    $img_couv = imgCouvFromUrl2($url_ary[0], $tome_id, $edition_id);
-                } else {
-                    $img_couv = '';
-                }
-                // vérifie si l'image et temporaire et que la proposition est validée => on copie l'image
-                if (Bdo_Input::post('FLAG_DTE_PARUTION') != "1")
-                    $txtDateParution = Bdo_Date::completeDate(Bdo_Input::post('txtDateParution'));
-                else
-                    $txtDateParution = '';
-               
-                $this->Edition->set_dataPaste(array(
-                    "ID_EDITION" => $edition_id,
-                    'DTE_PARUTION' => $txtDateParution,
-                    'FLAG_DTE_PARUTION' => ((Bdo_Input::post('FLAG_DTE_PARUTION') == "1") ? "1" : ""),
-                    'FLAG_SANS_ISBN_EAN' => $isbnEanFormData['FLAG_SANS_ISBN_EAN'],
-                    'FLAG_EAN_ISBN_IDENTIQUE' => $isbnEanFormData['FLAG_EAN_ISBN_IDENTIQUE'],
-                    'ID_EDITEUR' => Bdo_Input::postInteger('txtEditeurId'),
-                    'ID_COLLECTION' => Bdo_Input::postInteger('txtCollecId'),
-                    'EAN' => $isbnEanFormData['EAN'],
-                    'ISBN' => $isbnEanFormData['ISBN'],
-                    'COMMENT' => Bdo_Input::post("txtComment"),
-                    "FLG_TT" => ((Bdo_Input::post('chkTT') == "checkbox") ? "O" : "N"),
-                    "VALIDATOR" => $_SESSION["userConnect"]->user_id,
-                    "VALID_DTE" => date('d/m/Y H:i:s'),
-                    "FLG_EXPLICIT" => $explicit
+                $result = $service->updateEdition(array(
+                    'tome_id' => Bdo_Input::postInteger("txtTomeId"),
+                    'tome_id_raw' => Bdo_Input::post("txtTomeId"),
+                    'edition_id' => Bdo_Input::postInteger("txtEditionId"),
+                    'ean' => Bdo_Input::post('txtEAN'),
+                    'isbn' => Bdo_Input::post('txtISBN'),
+                    'flag_sans_isbn_ean' => Bdo_Input::post('FLAG_SANS_ISBN_EAN'),
+                    'flag_ean_isbn_identique' => Bdo_Input::post('FLAG_EAN_ISBN_IDENTIQUE'),
+                    'flag_dte_parution' => Bdo_Input::post('FLAG_DTE_PARUTION'),
+                    'date_parution' => Bdo_Input::post('txtDateParution'),
+                    'editeur_id' => Bdo_Input::postInteger('txtEditeurId'),
+                    'collec_id' => Bdo_Input::postInteger('txtCollecId'),
+                    'comment' => Bdo_Input::post("txtComment"),
+                    'chk_tt' => Bdo_Input::post('chkTT'),
+                    'explicit' => $explicit,
+                    'validator_id' => $_SESSION["userConnect"]->user_id,
+                    'upload_tmp_name' => isset($_FILES["txtFileLoc"]["tmp_name"]) ? $_FILES["txtFileLoc"]["tmp_name"] : '',
+                    'file_url' => Bdo_Input::post('txtFileURL'),
+                    'chk_resize' => Bdo_Input::post("chkResize")
                 ));
-
-
-                // vérifie si la couverture a été changée
-                if ($img_couv != '') {
-                    $this->Edition->set_dataPaste(array("IMG_COUV" => $img_couv));
-                }
-                $this->Edition->update();
-                if (issetNotEmpty($this->Edition->error)) {
+                if (isset($result['error'])) {
+                    echo $result['error'];
                     exit();
                 }
-
-                echo 'Mise &agrave; jour effectu&eacute;e dans la table bd_edition<br />';
-
-
-                // On rajoute un redimensionnement si le correcteur l'a voulu
-                if (Bdo_Input::post("chkResize") == "checked") {
-                    $id_edition = intval(Bdo_Input::post("txtEditionId"));
-                    $img_couv = $this->resize_edition_image($id_edition, BDO_DIR_COUV);
-                    
+                if (!empty($result['silent_exit'])) {
+                    exit();
                 }
-
-                $redirection = BDO_URL . "admin/editalbum?alb_id=" . Bdo_Input::post("txtTomeId");
-                echo GetMetaTag(1, "L'&eacute;dition a &eacute;t&eacute; mise &agrave; jour", $redirection);
-                exit();
+                foreach ($result['messages'] as $message) {
+                    echo $message;
+                }
+                if (!empty($result['exit'])) {
+                    exit();
+                }
             } elseif ($act == "delete") {// EFFACEMENT D'UNE EDITION
                 if ($conf == "ok") {
                     $this->guardAdminMutation();
@@ -418,24 +399,13 @@ protected function adminGenreService() {
                         $this->refuseAdminMutation('Identifiant d\'&eacute;dition invalide.');
                     }
 
-                    // Determine s'il y a lieu d'effacer l'image
-                    $this->Edition->set_dataPaste(array("ID_EDITION" => $edition_id));
-                    $this->Edition->load();
-                    $url_img = $this->Edition->IMG_COUV;
-                    $id_tome = $this->Edition->ID_TOME;
-                    if ($url_img != '') {
-                        $filename = $url_img;
-                        if (file_exists(BDO_DIR_COUV . "$filename")) {
-                            unlink(BDO_DIR_COUV . "$filename");
-                            echo "Couverture effac&eactue;e<br />";
-                        }
+                    $result = $service->deleteEdition($edition_id);
+                    foreach ($result['messages'] as $message) {
+                        echo $message;
                     }
-
-                    // Efface l'édition de la base
-                    $this->Edition->delete();
-                    $redirection = BDO_URL . "admin/editalbum?alb_id=" . $id_tome;
-                    echo GetMetaTag(1, "L'&eacute;dition a &eacute;t&eacute; &eacute;ffac&eacute;e de la base", $redirection);
-                    exit();
+                    if (!empty($result['exit'])) {
+                        exit();
+                    }
                 } else {// Affiche la demande de confirmation
                     $this->renderAdminConfirmation(array(
                         'title' => "Suppression d'une &eacute;dition",
@@ -456,48 +426,21 @@ protected function adminGenreService() {
                 if ($edition_id <= 0) {
                     $this->refuseAdminMutation('Identifiant d\'&eacute;dition invalide.');
                 }
-                // Commence par activer l'édition dans la base
-                $this->Edition->set_dataPaste(array(
-                    "ID_EDITION" => $edition_id));
-                $this->Edition->load();
-                $prop_img = $this->Edition->IMG_COUV;
-                $this->Edition->set_dataPaste(array(
-                    "PROP_STATUS" => "1",
-                    "VALIDATOR" => $_SESSION["userConnect"]->user_id,
-                    "VALID_DTE" => date('d/m/Y H:i:s')
-                ));
-                $this->Edition->update();
-                // vérifit l'image
-                if (substr($prop_img, 0, 3) == "tmp") {
-                    $newfilename = "CV-" . sprintf("%06d", $this->Edition->ID_TOME) . "-" . sprintf("%06d", $this->Edition->ID_EDITION);
-                    $strLen = strlen($prop_img);
-                    $newfilename .= substr($prop_img, $strLen - 4, $strLen);
-                    @copy(BDO_DIR_UPLOAD . $prop_img, BDO_DIR_COUV . $newfilename);
-                    @unlink(BDO_DIR_UPLOAD . $prop_img);
-
-                    // met à jour la référence au fichier dans la table bd_edition
-                    $this->Edition->set_dataPaste(array("IMG_COUV" => $newfilename));
-                    $this->Edition->update();
+                $result = $service->autorizeEdition($edition_id, $_SESSION["userConnect"]->user_id);
+                foreach ($result['messages'] as $message) {
+                    echo $message;
                 }
-                echo GetMetaTag(1, "L'&eacute;dition a &eacute;t&eacute; activ&eacute;e", BDO_URL . "admin/editalbum?alb_id=" . $this->Edition->ID_TOME);
-                exit();
+                if (!empty($result['exit'])) {
+                    exit();
+                }
             }
 // AFFICHE UN FORMULAIRE VIDE
             elseif ($act == "new") {
                 // determine si une référence d'album a été passée
-                 
-                if (Bdo_Input::get("alb_id", "") <> "") {
-                    $alb_id = Bdo_Input::getInteger("alb_id");
-                    $this->Tome->set_dataPaste(array("ID_TOME" => $alb_id));
-                    $this->Tome->load();
-                    $alb_titre = $this->Tome->TITRE_TOME;
-                } else {
-                    $alb_titre = '';
-                    $alb_id = '';
-                }
-
-                $this->loadModel('Serie');
-                $sansIsbnEan = $this->Serie->isAlbumSansIsbnEan($alb_id);
+                $data = $service->getNewEditionData(Bdo_Input::get("alb_id", ""), Bdo_Input::getInteger("alb_id"));
+                $alb_id = $data['alb_id'];
+                $alb_titre = $data['alb_titre'];
+                $sansIsbnEan = $data['sans_isbn_ean'];
                 $url_image = BDO_URL_COUV . "default.png";
                 // Creation d'un nouveau Template
                 $this->view->set_var(array(
@@ -518,69 +461,44 @@ protected function adminGenreService() {
 // INSERE UNE NOUVELLE EDITION DANS LA BASE
             elseif ($act == "append") {
                 $this->guardAdminMutation();
-                $id_tome = Bdo_Input::postInteger('txtTomeId');
-                $isbnEanFormData = $this->getIsbnEanFormData();
-
-                $txtDateParution = Bdo_Date::completeDate(Bdo_Input::post('txtDateParution'));
-                if (Bdo_Input::post('txtDateParution') == "")
-                    $flag_dte_par = 1;
-                else
-                    $flag_dte_par = ((Bdo_Input::post('FLAG_DTE_PARUTION') == "1") ? "1" : "");
-
-                $this->Edition->set_dataPaste(array(
-                    "ID_TOME" => $id_tome,
-                    "ID_EDITEUR" => Bdo_Input::postInteger('txtEditeurId'),
-                    "ID_COLLECTION" => Bdo_Input::postInteger('txtCollecId'),
-                    "DTE_PARUTION" => $txtDateParution,
-                    "FLAG_DTE_PARUTION" => $flag_dte_par,
-                    "FLAG_SANS_ISBN_EAN" => $isbnEanFormData['FLAG_SANS_ISBN_EAN'],
-                    "FLAG_EAN_ISBN_IDENTIQUE" => $isbnEanFormData['FLAG_EAN_ISBN_IDENTIQUE'],
-                    "EAN" => $isbnEanFormData['EAN'],
-                    'ISBN' => $isbnEanFormData['ISBN'],
-                    'COMMENT' => Bdo_Input::post("txtComment"),
-                    "FLG_TT" => ((Bdo_Input::post('chkTT') == "checkbox") ? "O" : "N"),
-                    "VALIDATOR" => $_SESSION["userConnect"]->user_id,
-                    "VALID_DTE" => date('d/m/Y H:i:s'),
-                    "FLG_EXPLICIT" => $explicit
+                $result = $service->appendEdition(array(
+                    'tome_id' => Bdo_Input::postInteger('txtTomeId'),
+                    'ean' => Bdo_Input::post('txtEAN'),
+                    'isbn' => Bdo_Input::post('txtISBN'),
+                    'flag_sans_isbn_ean' => Bdo_Input::post('FLAG_SANS_ISBN_EAN'),
+                    'flag_ean_isbn_identique' => Bdo_Input::post('FLAG_EAN_ISBN_IDENTIQUE'),
+                    'flag_dte_parution' => Bdo_Input::post('FLAG_DTE_PARUTION'),
+                    'date_parution' => Bdo_Input::post('txtDateParution'),
+                    'editeur_id' => Bdo_Input::postInteger('txtEditeurId'),
+                    'collec_id' => Bdo_Input::postInteger('txtCollecId'),
+                    'comment' => Bdo_Input::post("txtComment"),
+                    'chk_tt' => Bdo_Input::post('chkTT'),
+                    'explicit' => $explicit,
+                    'validator_id' => $_SESSION["userConnect"]->user_id,
+                    'upload_tmp_name' => isset($_FILES["txtFileLoc"]["tmp_name"]) ? $_FILES["txtFileLoc"]["tmp_name"] : '',
+                    'file_url' => Bdo_Input::post('txtFileURL'),
+                    'chk_resize' => Bdo_Input::post("chkResize")
                 ));
-                $this->Edition->update();
-                if (issetNotEmpty($this->Edition->error)) {
+                if (isset($result['error'])) {
+                    echo $result['error'];
                     exit();
                 }
-                // récupère la valeur de la dernière insertion
-                $lid = $this->Edition->ID_EDITION;
-
-                // Verifie la présence d'une image à télécharger
-                if (is_file($_FILES["txtFileLoc"]["tmp_name"])) { // un fichier à uploader
-                    $img_couv = imgCouvFromForm($id_tome, $lid);
-                } else if (preg_match('/^(https?:\/\/)?([\w\-\.]+)\:?([0-9]*)\/(.*)$/', Bdo_Input::post('txtFileURL'), $url_ary)) { // un fichier à télécharger
-                    $img_couv = imgCouvFromUrl2($url_ary[0], $id_tome, $lid);
-                } else {
-                    $img_couv = '';
+                if (!empty($result['silent_exit'])) {
+                    exit();
                 }
-
-                if ($img_couv != '') {
-                    // met à jour la référence au fichier dans la table bd_edition
-                    $this->Edition->set_dataPaste(array("IMG_COUV" => $img_couv));
-                    $this->Edition->update();
+                foreach ($result['messages'] as $message) {
+                    echo $message;
                 }
-
-                // On rajoute un redimensionnement si le correcteur l'a voulu
-                if (Bdo_Input::post("chkResize") == "checked") {
-                    $img_couv = $this->resize_edition_image($lid, BDO_DIR_COUV);
-                    
+                if (!empty($result['exit'])) {
+                    exit();
                 }
-                
-                echo GetMetaTag(2, "L'&eacute;dition a &eacute;t&eacute; ajout&eacute;e", (BDO_URL . "admin/editalbum?alb_id=" . $id_tome));
             }
 
 // AFFICHER UNE EDITION
             elseif ($act == "") {
 
                 // récupérer le nombres dutilisateurs avec cette edition dans leur collection
-                $this->Edition->set_dataPaste(array("ID_EDITION" => $edition_id));
-
-                $this->Edition->load();
+                $this->Edition = $service->loadEditionForView($edition_id);
                 $id_edition = $this->Edition->ID_EDITION ?? -1;
                 if ($id_edition == -1) {
                     // on sort : impossible de charger l'édition
@@ -719,8 +637,7 @@ protected function adminGenreService() {
          */
         $this->view->set_var(array("PAGETITLE" => "Admin : Album"));
         if (User::minAccesslevel(1)) {
-            $this->loadModel("Tome");
-            $this->loadModel("Serie");
+            $service = $this->adminEditionService();
             // Tableau pour les choix d'options du status des series
             $opt_status[0][0] = 0;
             $opt_status[0][1] = 'Finie';
@@ -744,33 +661,29 @@ protected function adminGenreService() {
 // Mettre à jour les informations
             if ($act == "update") {
                 $this->guardAdminMutation();
-                $this->Serie->set_dataPaste(array("ID_SERIE" => Bdo_Input::postInteger("txtSerieId")));
-                $this->Serie->load(); // chargement de la série pour récupérer le genre de l'album
-
-                $this->Tome->set_dataPaste(array(
-                    "ID_TOME" => Bdo_Input::postInteger("txtTomeId"),
-                    "TITRE" => Bdo_Input::post("txtTitre"),
-                    "NUM_TOME" => Bdo_Input::post("txtNumTome", ""),
-                    "ID_SERIE" => Bdo_Input::postInteger("txtSerieId"),
-                    "PRIX_BDNET" => floatval(Bdo_Input::post("txtPrixVente")),
-                    "ID_SCENAR" => Bdo_Input::postInteger("txtScenarId"),
-                    "ID_DESSIN" => Bdo_Input::postInteger("txtDessiId"),
-                    "ID_DESSIN_ALT" => Bdo_Input::postInteger('txtDessiAltId') ? Bdo_Input::postInteger('txtDessiAltId') : '0',
-                    "ID_SCENAR_ALT" => Bdo_Input::postInteger('txtScenarAltId') ? Bdo_Input::postInteger('txtScenarAltId') : '0',
-                    "ID_COLOR" => Bdo_Input::postInteger("txtColorId", "0"),
-                    "ID_COLOR_ALT" => Bdo_Input::postInteger("txtColorAltId") ? Bdo_Input::postInteger("txtColorAltId") : "0",
-                    "FLG_INT" => (Bdo_Input::post("chkIntegrale") == "checkbox") ? "O" : "N",
-                    "FLG_TYPE" => Bdo_Input::post("lstType"),
-                    "HISTOIRE" => Bdo_Input::post("txtHistoire"),
-                    "ID_GENRE" => $this->Serie->ID_GENRE,
-                    "ID_EDITION" => Bdo_Input::post("btnDefEdit")
+                $result = $service->updateAlbum(array(
+                    'serie_id' => Bdo_Input::postInteger("txtSerieId"),
+                    'tome_id' => Bdo_Input::postInteger("txtTomeId"),
+                    'titre' => Bdo_Input::post("txtTitre"),
+                    'num_tome' => Bdo_Input::post("txtNumTome", ""),
+                    'prix_vente' => floatval(Bdo_Input::post("txtPrixVente")),
+                    'scenar_id' => Bdo_Input::postInteger("txtScenarId"),
+                    'dessin_id' => Bdo_Input::postInteger("txtDessiId"),
+                    'dessin_alt_id' => Bdo_Input::postInteger('txtDessiAltId') ? Bdo_Input::postInteger('txtDessiAltId') : '0',
+                    'scenar_alt_id' => Bdo_Input::postInteger('txtScenarAltId') ? Bdo_Input::postInteger('txtScenarAltId') : '0',
+                    'color_id' => Bdo_Input::postInteger("txtColorId", "0"),
+                    'color_alt_id' => Bdo_Input::postInteger("txtColorAltId") ? Bdo_Input::postInteger("txtColorAltId") : "0",
+                    'flg_int' => (Bdo_Input::post("chkIntegrale") == "checkbox") ? "O" : "N",
+                    'flg_type' => Bdo_Input::post("lstType"),
+                    'histoire' => Bdo_Input::post("txtHistoire"),
+                    'id_edition' => Bdo_Input::post("btnDefEdit")
                 ));
-
-                $this->Tome->update();
-                if (issetNotEmpty($this->Tome->error)) {
+                if (!empty($result['silent_exit'])) {
                     exit();
                 }
-                echo GetMetaTag(2, "Mise &agrave; jour effectu&eacute;e", (BDO_URL . "admin/editalbum?alb_id=" . Bdo_Input::postInteger("txtTomeId")));
+                foreach ($result['messages'] as $message) {
+                    echo $message;
+                }
             }
 
 
@@ -782,28 +695,13 @@ protected function adminGenreService() {
                     if ($idtome <= 0) {
                         $this->refuseAdminMutation('Identifiant d\'album invalide.');
                     }
-                    // Efface les éditions et les couvertures correspondantes
-                    $this->loadModel("Edition");
-                    $dbs_edition = $this->Edition->load("c", "where bd_tome.id_tome =" . $idtome);
-                    foreach ($dbs_edition->a_dataQuery as $edition) {
-                        if ($edition->IMG_COUV != '') {
-                            $filename = $edition->IMG_COUV;
-                            if (file_exists(BDO_DIR_COUV . "$filename")) {
-                                @unlink(BDO_DIR_COUV . "$filename");
-                                echo "Couverture effac&eacute;e pour l'eacute;dition N" . $edition->ID_EDITION . "<br />";
-                            }
-                        }
+                    $result = $service->deleteAlbum($idtome);
+                    foreach ($result['messages'] as $message) {
+                        echo $message;
                     }
-                    // vide la table bd_edition
-                    $this->Tome->deleteEditionForAlbum($idtome);
-                    echo 'R&eacute;f&eacute;rence(s) &agrave; l\'album supprim&eacute;e(s) dans la table bd_edition<br />';
-
-                    $this->Tome->set_dataPaste(array("ID_TOME" => $idtome));
-                    $this->Tome->delete();
-
-                    $redirection = BDO_URL . "admin";
-                    echo '<META http-equiv="refresh" content="1; URL=' . $redirection . '">L\'album a &eacute;t&eacute; effac&eacute; de la table bd_tome.';
-                    exit();
+                    if (!empty($result['exit'])) {
+                        exit();
+                    }
                 } else {
                     // Affiche la demande de confirmation
                     $this->renderAdminConfirmation(array(
@@ -904,16 +802,9 @@ protected function adminGenreService() {
 
 
                 $id_serie = Bdo_Input::getInteger("id_serie");
-                $this->loadModel('Serie');
-                $this->Tome->load("c", " WHERE bd_tome.id_serie =" . $id_serie . " ORDER BY bd_tome.num_tome DESC LIMIT 1");
-                
-                // on met me flag explicit automaitquement si la série est dnas un genre erotique
-                $listExplicit = array(17, 79, 55);
-                if (in_array ($this->Tome->ID_GENRE , $listExplicit)) {
-                    $explicit = "checked";
-                } else {
-                    $explicit = "";
-                }
+                $data = $service->getNewAlbumFromSerieData($id_serie);
+                $this->Tome = $data['tome'];
+                $explicit = $data['explicit'];
 
                 $this->view->set_var(array(
                     "CHAMPFORMSTYLE" => $champ_form_style,
@@ -958,7 +849,7 @@ protected function adminGenreService() {
                     "URLEDITCOLLALT" => "javascript:alert('Veuillez d\'abord enregistrer vos modifications');",
                     "URLACTION" => BDO_URL . "admin/editalbum?act=append",
                     "EXPLICIT_CHECKED" => $explicit,
-                    "CHKFLAG_SANS_ISBN_EAN" => ($this->Serie->isSansIsbnEan($id_serie) ? 'checked' : ''),
+                    "CHKFLAG_SANS_ISBN_EAN" => ($data['sans_isbn_ean'] ? 'checked' : ''),
                     "CHKFLAG_EAN_ISBN_IDENTIQUE" => ""
                 ));
 
@@ -970,120 +861,56 @@ protected function adminGenreService() {
             elseif ($act == "append") {
 
                 $this->guardAdminMutation();
-                // on vérifie d'abord la date
-                $isbnEanFormData = $this->getIsbnEanFormData();
-                $txtDateParution = Bdo_Date::completeDate(Bdo_Input::post('txtDateParution'));
-                $flgDteParution = Bdo_Input::post('FLAG_DTE_PARUTION');
-                $explicit = Bdo_Input::post("chkExplicite") == "checked" ? 1 : 0 ;
-                if (!Bdo_Input::post("txtTitre")) {
-                    echo "Erreur : il semble que vous ayez oublié le titre :D";
-                    exit();
-                }
-                if (!Bdo_Date::validateDate($txtDateParution) AND $flgDteParution <> "1") {
-                    echo "Erreur : la date fournie est invalide et risque de générer un album fantôme :D";
-                    exit();
-                }
-                $this->Serie->set_dataPaste(array("ID_SERIE" => Bdo_Input::postInteger("txtSerieId")));
-                $this->Serie->load(); // chargement de la série pour récupérer le genre de l'album
-
-                $this->Tome->set_dataPaste(array(
-                    "TITRE" => Bdo_Input::post("txtTitre"),
-                    "NUM_TOME" => Bdo_Input::post("txtNumTome", ""),
-                    "ID_SERIE" => Bdo_Input::postInteger("txtSerieId"),
-                    "PRIX_BDNET" => floatval(Bdo_Input::post("txtPrixVente")),
-                    "ID_SCENAR" => Bdo_Input::postInteger("txtScenarId"),
-                    "ID_DESSIN" => Bdo_Input::postInteger("txtDessiId"),
-                    "ID_DESSIN_ALT" => Bdo_Input::postInteger('txtDessiAltId') ? Bdo_Input::postInteger('txtDessiAltId') : '0',
-                    "ID_SCENAR_ALT" => Bdo_Input::postInteger('txtScenarAltId') ? Bdo_Input::postInteger('txtScenarAltId') : '0',
-                    "ID_COLOR" => Bdo_Input::postInteger("txtColorId", "0"),
-                    "ID_COLOR_ALT" => Bdo_Input::postInteger("txtColorAltId") ? Bdo_Input::postInteger("txtColorAltId") : "0",
-                    "FLG_INT" => (Bdo_Input::post("chkIntegrale") == "checkbox") ? "O" : "N",
-                    "FLG_TYPE" => Bdo_Input::post("lstType"),
-                    "HISTOIRE" => Bdo_Input::post("txtHistoire"),
-                    "ID_GENRE" => $this->Serie->ID_GENRE
+                $result = $service->appendAlbum(array(
+                    'serie_id' => Bdo_Input::postInteger("txtSerieId"),
+                    'titre' => Bdo_Input::post("txtTitre"),
+                    'num_tome' => Bdo_Input::post("txtNumTome", ""),
+                    'prix_vente' => floatval(Bdo_Input::post("txtPrixVente")),
+                    'scenar_id' => Bdo_Input::postInteger("txtScenarId"),
+                    'dessin_id' => Bdo_Input::postInteger("txtDessiId"),
+                    'dessin_alt_id' => Bdo_Input::postInteger('txtDessiAltId') ? Bdo_Input::postInteger('txtDessiAltId') : '0',
+                    'scenar_alt_id' => Bdo_Input::postInteger('txtScenarAltId') ? Bdo_Input::postInteger('txtScenarAltId') : '0',
+                    'color_id' => Bdo_Input::postInteger("txtColorId", "0"),
+                    'color_alt_id' => Bdo_Input::postInteger("txtColorAltId") ? Bdo_Input::postInteger("txtColorAltId") : "0",
+                    'flg_int' => (Bdo_Input::post("chkIntegrale") == "checkbox") ? "O" : "N",
+                    'flg_type' => Bdo_Input::post("lstType"),
+                    'histoire' => Bdo_Input::post("txtHistoire"),
+                    'ean' => Bdo_Input::post('txtEAN'),
+                    'isbn' => Bdo_Input::post('txtISBN'),
+                    'flag_sans_isbn_ean' => Bdo_Input::post('FLAG_SANS_ISBN_EAN'),
+                    'flag_ean_isbn_identique' => Bdo_Input::post('FLAG_EAN_ISBN_IDENTIQUE'),
+                    'flag_dte_parution' => Bdo_Input::post('FLAG_DTE_PARUTION'),
+                    'date_parution' => Bdo_Input::post('txtDateParution'),
+                    'editeur_id' => Bdo_Input::postInteger('txtEditeurId'),
+                    'collec_id' => Bdo_Input::postInteger('txtCollecId'),
+                    'comment' => Bdo_Input::post("txtComment"),
+                    'chk_tt' => Bdo_Input::post('chkTT'),
+                    'explicit' => Bdo_Input::post("chkExplicite") == "checked" ? 1 : 0,
+                    'validator_id' => $_SESSION["userConnect"]->user_id,
+                    'upload_tmp_name' => isset($_FILES["txtFileLoc"]["tmp_name"]) ? $_FILES["txtFileLoc"]["tmp_name"] : '',
+                    'file_url' => Bdo_Input::post('txtFileURL'),
+                    'chk_resize' => Bdo_Input::post("chkResize")
                 ));
-                $this->Tome->update();
-                if (issetNotEmpty($this->Tome->error)) {
+                if (isset($result['error'])) {
+                    echo $result['error'];
                     exit();
                 }
-                // récupère la valeur de la dernière insertion
-                $lid_tome = $this->Tome->ID_TOME;
-
-
-                // insère un champ dans la table id_edition
-                $this->loadModel("Edition");
-
-
-                $this->Edition->set_dataPaste(array(
-                    'DTE_PARUTION' => $txtDateParution,
-                    'FLAG_DTE_PARUTION' => ((Bdo_Input::post('FLAG_DTE_PARUTION') == "1") ? "1" : ""),
-                    'FLAG_SANS_ISBN_EAN' => $isbnEanFormData['FLAG_SANS_ISBN_EAN'],
-                    'FLAG_EAN_ISBN_IDENTIQUE' => $isbnEanFormData['FLAG_EAN_ISBN_IDENTIQUE'],
-                    'ID_EDITEUR' => Bdo_Input::postInteger('txtEditeurId'),
-                    'ID_COLLECTION' => Bdo_Input::postInteger('txtCollecId'),
-                    'EAN' => $isbnEanFormData['EAN'],
-                    'ISBN' => $isbnEanFormData['ISBN'],
-                    'COMMENT' => Bdo_Input::post("txtComment"),
-                    "FLG_TT" => ((Bdo_Input::post('chkTT') == "checkbox") ? "O" : "N"),
-                    "VALIDATOR" => $_SESSION["userConnect"]->user_id,
-                    "ID_TOME" => $lid_tome,
-                    "VALID_DTE" => date('d/m/Y H:i:s'),
-                    "PROP_DTE" => date('d/m/Y H:i:s'),
-                    "FLG_EXPLICIT" => $explicit
-                ));
-                $this->Edition->update();
-                if (issetNotEmpty($this->Edition->error)) {
-                    echo "Erreur lors de la création de l'édition !";
+                if (!empty($result['silent_exit'])) {
                     exit();
                 }
-
-                // récupère la valeur de la dernière insertion
-                $lid_edition = $this->Edition->ID_EDITION;
-
-                // renseigne cette edition comme defaut pour bd_tome
-                $this->Tome->set_dataPaste(array("ID_EDITION" => $lid_edition));
-                $this->Tome->update();
-                if (issetNotEmpty($this->Tome->error)) {
+                foreach ($result['messages'] as $message) {
+                    echo $message;
+                }
+                if (!empty($result['exit'])) {
                     exit();
                 }
-
-
-
-                // Verifie la présence d'une image à télécharger
-                if (is_file($_FILES["txtFileLoc"]["tmp_name"]) | (preg_match('/^(http:\/\/)?([\w\-\.]+)\:?([0-9]*)\/(.*)$/', Bdo_Input::post('txtFileURL'), $url_ary))) {
-                    if (is_file($_FILES["txtFileLoc"]["tmp_name"])) { // un fichier à uploader
-                        $img_couv = imgCouvFromForm($lid_tome, $lid_edition);
-                    } else if (preg_match('/^(https?:\/\/)?([\w\-\.]+)\:?([0-9]*)\/(.*)$/', $_POST['txtFileURL'], $url_ary)) { // un fichier à télécharger
-                        if (empty($url_ary[4])) {
-                            echo '<META http-equiv="refresh" content="5; URL=javascript:history.go(-1)">URL image incomplete. Vous allez etre redirige.';
-                            exit();
-                        }
-                       
-                        $img_couv = imgCouvFromUrl2($url_ary[0], $lid_tome, $lid_edition);
-                        
-                    } else {
-                        $img_couv = '';
-                    }
-                    
-                    // met à jours la référence au fichier dans la table bd_edition
-                    $this->Edition->set_dataPaste(array("IMG_COUV" => $img_couv));
-                    $this->Edition->update();
-                    
-                    if (Bdo_Input::post("chkResize") == "checked" && $img_couv != '') {
-                       $img_couv = $this->resize_edition_image($lid_edition, BDO_DIR_COUV);
-                       
-                    }
-                    
-                }
-                echo GetMetaTag(2, "L'album a &eacute;t&eacute; ajout&eacute;", (BDO_URL . "admin/editalbum?alb_id=" . $lid_tome));
             }
 
 
 // AFFICHER UN ALBUM
             elseif ($act == "") {
                 $alb_id = Bdo_Input::getInteger("alb_id");
-                $this->Tome->set_dataPaste(array("ID_TOME" => $alb_id));
-                $this->Tome->load();
+                $this->Tome = $service->loadAlbumForView($alb_id);
                 // récupère le nombre d'utilisateurs
                 if (!isset($this->Tome->ID_TOME)) {
                     echo GetMetaTag(2, "L'album n'existe pas", (BDO_URL . "admin"));
@@ -1161,8 +988,7 @@ protected function adminGenreService() {
                     ));
 
                     // Affiche les informations relatives aux différentes éditions
-                    $this->loadModel("Edition");
-                    $dbs_edition = $this->Edition->load("c", "where PROP_STATUS not in ('98','99') and bd_tome.id_tome =" . $this->Tome->ID_TOME ." ORDER BY DATE_PARUTION_EDITION");
+                    $dbs_edition = $service->loadAlbumEditions($this->Tome->ID_TOME);
 
 
 
@@ -2289,126 +2115,6 @@ protected function adminGenreService() {
             }
         } else {
             adminDenyAccess();
-        }
-    }
-
-    private function getIsbnEanFormData() {
-        $ean = trim(Bdo_Input::post('txtEAN'));
-        $isbn = trim(Bdo_Input::post('txtISBN'));
-        $sansIsbnEan = Bdo_Input::post('FLAG_SANS_ISBN_EAN') == "1";
-
-        if ($sansIsbnEan && ($ean !== '' || $isbn !== '')) {
-            echo "Erreur : la case « Sans ISBN ou EAN » ne peut être cochée que si les champs ISBN et EAN sont vides.";
-            exit();
-        }
-
-        return array(
-            'FLAG_SANS_ISBN_EAN' => $sansIsbnEan ? "1" : "",
-            'FLAG_EAN_ISBN_IDENTIQUE' => (Bdo_Input::post('FLAG_EAN_ISBN_IDENTIQUE') == "1") ? "1" : "",
-            'EAN' => $ean,
-            'ISBN' => $isbn
-        );
-    }
-
-    private function resize_edition_image($id_edition, $imagedir) {
-        //Redimensionnement : à revoir
-        //*****************
-        // cherche les infos de cette édition
-        $this->loadModel("Edition");
-        $this->Edition->set_dataPaste(array("ID_EDITION" => $id_edition));
-        $this->Edition->load();
-
-
-        $id_tome = $this->Edition->ID_TOME;
-        $url_img = $this->Edition->IMG_COUV;
-
-
-        if ($url_img == '') {
-            echo "error : no image in database<br/>";
-        } else {
-            $newfilename = $url_img;
-
-            $max_size = 720;
-
-            //if ($_SERVER["SERVER_NAME"] != 'localhost')
-            $imageproperties = getimagesize($imagedir . $newfilename);
-            //else $imageproperties = false;
-
-            if ($imageproperties != false) {
-                $imagetype = $imageproperties[2];
-                $imagelargeur = $imageproperties[0];
-                $imagehauteur = $imageproperties[1];
-
-                //Détermine s'il y a lieu de redimensionner l'image
-                if ((($imagelargeur > $imagehauteur) && ($imagehauteur > $max_size)) || (($imagelargeur <= $imagehauteur) & ($imagelargeur > $max_size))) {
-
-                    if ($imagelargeur < $imagehauteur) {
-                        // image de type panorama : on limite la largeur à 128
-                        $new_w = $max_size;
-                        $new_h = round($imagehauteur * $max_size / $imagelargeur);
-                    } else {
-                        // imahe de type portrait : on limite la hauteur au maxi
-                        $new_h = $max_size;
-                        $new_w = round($imagelargeur * $max_size / $imagehauteur);
-                    }
-                } else {
-                    $new_h = $imagehauteur;
-                    $new_w = $imagelargeur;
-                }
-
-                $new_image = imagecreatetruecolor($new_w, $new_h);
-
-                switch ($imagetype) {
-                    case "1":
-                        $source = imagecreatefromgif($imagedir . $newfilename);
-                        break;
-
-                    case "2":
-                        $source = imagecreatefromjpeg($imagedir . $newfilename);
-                        break;
-
-                    case "3":
-                        $source = imagecreatefrompng($imagedir . $newfilename);
-                        break;
-
-                    case "6":
-                        $source = imagecreatefrombmp($imagedir . $newfilename);
-                        break;
-                    
-                    case IMAGETYPE_WEBP:
-                        $source = imagecreatefromwebp($imagedir . $newfilename);
-                        break;
-                    
-                }
-
-                imagecopyresampled($new_image, $source, 0, 0, 0, 0, $new_w, $new_h, $imagelargeur, $imagehauteur);
-
-                switch ($imagetype) {
-                    case "2":
-                        unlink($imagedir . $newfilename);
-                        imagejpeg($new_image, $imagedir . $newfilename, 100);
-                        break;
-
-                    case "1":
-                    case "3":
-                    case "6":
-                    case IMAGETYPE_WEBP:
-                        unlink($imagedir . $newfilename);
-                        $extension = $imagetype == 18 ? 4 : 3;
-                        $img_couv = substr($newfilename, 0, strlen($newfilename) - $extension) . "jpg";
-                        imagejpeg($new_image, $imagedir . $img_couv, 100);
-                        $this->Edition->set_dataPaste(array("IMG_COUV" => $img_couv));
-                        $this->Edition->update();
-                }
-                
-            } else {
-                echo "error : no image properties <br/>";
-                return "";
-            }
-
-            echo "$new_w, $new_h, $imagelargeur, $imagehauteur<br />";
-            echo "Image redimensionnée<br />";
-            return $img_couv;
         }
     }
 
