@@ -101,4 +101,70 @@ class AdminCollectionService
             'EDITEUR' => htmlentities(stripslashes($this->editeur->NOM)),
         );
     }
+
+    /**
+     * Variables de la vue « nouvelle collection » (editCollection, act=new).
+     * Quand un éditeur est passé dans l'URL, seul IDEDITEUR est renseigné :
+     * le double set_var d'origine écrasait EDITEUR par "", comportement
+     * final reproduit ici.
+     */
+    public function getNewViewData($editeurId)
+    {
+        $vars = array(
+            "NBCOLALB" => "0",
+            "URLDELETE" => "javascript:alert('D&eacute;sactiv&eacute;');",
+            "ACTIONNAME" => "Enregistrer",
+            "URLEDITEDIT" => "javascript:alert('Veuillez d\'abord enregistrer vos modifications');",
+            "URLACTION" => BDO_URL . "admin/editcollection?act=append",
+            "NOM" => "",
+            "EDITEUR" => ""
+        );
+        if ($editeurId) {// Un éditeur a été passé dans l'URL
+            $data = $this->getEditeurDisplayData($editeurId);
+            $vars["IDEDITEUR"] = $data['IDEDITEUR'];
+        }
+        return $vars;
+    }
+
+    /**
+     * Variables complètes de la vue d'édition d'une collection
+     * (editCollection, act vide) : données du référentiel puis URL d'action
+     * construites sur les identifiants chargés. Prêt pour set_var().
+     */
+    public function getEditViewData($idCollection)
+    {
+        $data = $this->getDisplayData($idCollection);
+        return array(
+            "IDCOLL" => $data['IDCOLL'],
+            "NOM" => $data['NOM'],
+            "IDEDITEUR" => $data['IDEDITEUR'],
+            "EDITEUR" => $data['EDITEUR'],
+            "NBCOLALB" => $data['NBCOLALB'],
+            "URLDELETE" => BDO_URL . "admin/editcollection?act=delete&collec_id=" . $data['IDCOLL'],
+            "ACTIONNAME" => "Valider les Modifications",
+            "URLEDITEDIT" => BDO_URL . "admin/editediteur?editeur_id=" . $data['IDEDITEUR'],
+            "URLACTION" => BDO_URL . "admin/editcollection?act=update"
+        );
+    }
+
+    /**
+     * Payload de la confirmation de suppression (editCollection, act=delete
+     * non confirmée), passé tel quel à renderAdminConfirmation par le
+     * contrôleur.
+     */
+    public function buildDeleteConfirmation($collecId)
+    {
+        return array(
+            'title' => "Suppression d'une collection",
+            'question' => 'Etes-vous s&ucirc;r de vouloir effacer la collection  n. ' . $collecId . ' ?',
+            'warning' => 'La collection sera d&eacute;finitivement supprim&eacute;e de la base.',
+            'fields' => array(
+                'conf' => 'ok',
+                'collec_id' => $collecId
+            ),
+            'action' => BDO_URL . "admin/editcollection?act=delete",
+            'cancel' => BDO_URL . "admin/editcollection?collec_id=" . $collecId,
+            'button' => 'Supprimer'
+        );
+    }
 }

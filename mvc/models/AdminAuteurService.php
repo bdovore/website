@@ -300,6 +300,62 @@ class AdminAuteurService
         return $vars;
     }
 
+    /**
+     * Variables de la vue « nouvel auteur » (editAuteur, act=new) :
+     * formulaire vide, suppression et fusion désactivées.
+     */
+    public function getNewViewData()
+    {
+        return array(
+            "NBALBUMS" => "0",
+            "URLDELETE" => "javascript:alert('D&eacute;sactiv&eacute;');",
+            "URLFUSION" => "javascript:alert('D&eacute;sactiv&eacute;');",
+            "ACTIONNAME" => "Enregistrer",
+            "URLACTION" => BDO_URL . "admin/editauteur?act=append"
+        );
+    }
+
+    /**
+     * Payload de la confirmation de suppression (editAuteur, act=delete non
+     * confirmée), passé tel quel à renderAdminConfirmation par le contrôleur.
+     */
+    public function buildDeleteConfirmation($auteurId)
+    {
+        return array(
+            'title' => "Suppression d'un auteur",
+            'question' => 'Etes-vous s&ucirc;r de vouloir effacer l\'auteur n. ' . $auteurId . ' ?',
+            'warning' => 'L\'auteur sera d&eacute;finitivement supprim&eacute; de la base.',
+            'fields' => array(
+                'conf' => 'ok',
+                'auteur_id' => $auteurId
+            ),
+            'action' => BDO_URL . "admin/editauteur?act=delete",
+            'cancel' => BDO_URL . "admin/editauteur?auteur_id=" . $auteurId,
+            'button' => 'Supprimer'
+        );
+    }
+
+    /**
+     * Payload de la confirmation de fusion (mergeAuteurs, act=merge non
+     * confirmée), passé tel quel à renderAdminConfirmation par le contrôleur.
+     */
+    public function buildMergeConfirmation($sourceId, $destId)
+    {
+        return array(
+            'title' => 'Fusion d\'auteurs',
+            'question' => 'Fusionner l\'auteur n&deg;' . $sourceId . ' (supprim&eacute;) dans l\'auteur n&deg;' . $destId . ' (conserv&eacute;) ?',
+            'warning' => 'L\'auteur n&deg;' . $sourceId . ' sera supprim&eacute; et ses albums rattach&eacute;s &agrave; l\'auteur n&deg;' . $destId . '. Cette op&eacute;ration est irr&eacute;versible.',
+            'fields' => array(
+                'conf' => 'ok',
+                'source_id' => $sourceId,
+                'dest_id' => $destId
+            ),
+            'action' => BDO_URL . "admin/mergeauteurs?act=merge",
+            'cancel' => BDO_URL . "admin/mergeauteurs?source_id=$sourceId&dest_id=$destId",
+            'button' => 'Fusionner'
+        );
+    }
+
     // --------------------------------------------- image de l'auteur
 
     /**
