@@ -10,12 +10,12 @@ class Export extends Bdo_Controller {
 
     public function Index() {
         if (User::minAccesslevel(2)) {
-            $act = getVal("act","");
-            $sel_field = postVal("sel_field");
+            $act = Bdo_Input::get("act","");
+            $sel_field = Bdo_Input::post("sel_field");
            // echo is_array($sel_field);
-            $memsel = postVal("memsel","");
-            $contenu = postValInteger("contenu",0);
-            $info = postValInteger("info",1);
+            $memsel = Bdo_Input::post("memsel","");
+            $contenu = Bdo_Input::postInteger("contenu",0);
+            $info = Bdo_Input::postInteger("info",1);
             if ($act == "export") {
 
                 // met à jour la sélection
@@ -195,7 +195,7 @@ class Export extends Bdo_Controller {
                         // Titre des colonnes
                         $txtTitre = "";
                         $pointeur = 0;
-                        $sep = postVal("sep",",");
+                        $sep = Bdo_Input::post("sep",",");
                         foreach ($entete as $element) {
                             //teste si le pointeur est dans l'array
                             if (in_array($pointeur, $sel_field)) {

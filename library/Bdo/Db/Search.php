@@ -148,7 +148,7 @@ step           :    1                // show all years in drop-down boxes (inste
 </SCRIPT>";
 
                     $html .= "
-            <INPUT type=text id='".$column_name."_d' name='".$column_name."_d' value='".fr_date($this->a_data[$column_name."_d"])."' $size class=cfg onFocus=\"this.className='cfg_on'\" onBlur=\"this.className='cfg'\"> $info_champ";
+            <INPUT type=text id='".$column_name."_d' name='".$column_name."_d' value='".Bdo_Date::frDate($this->a_data[$column_name."_d"])."' $size class=cfg onFocus=\"this.className='cfg_on'\" onBlur=\"this.className='cfg'\"> $info_champ";
 
                     if ($this->a_data["option_query_".$column_name] == 6) $div_display = "block";
                     else  $div_display = "none";
@@ -171,7 +171,7 @@ step           :    1                // show all years in drop-down boxes (inste
 
                     $html .= "<br /><div id='div_".$column_name."_f' style='display:".$div_display."'>
                     ".LANG_SEARCHOPTDATE7BIS."
-                    <INPUT type=text id='".$column_name."_f' name='".$column_name."_f' value='".fr_date($this->a_data[$column_name."_f"])."' $size class=cfg onFocus=\"this.className='cfg_on'\" onBlur=\"this.className='cfg'\"> $info_champ";
+                    <INPUT type=text id='".$column_name."_f' name='".$column_name."_f' value='".Bdo_Date::frDate($this->a_data[$column_name."_f"])."' $size class=cfg onFocus=\"this.className='cfg_on'\" onBlur=\"this.className='cfg'\"> $info_champ";
 
                     break;
                 }

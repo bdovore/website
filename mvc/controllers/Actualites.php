@@ -8,7 +8,7 @@ class Actualites extends Bdo_Controller
         $this->view->addCssFile('style/actualites.css?v=20261120a');
 
         $taille = 12;
-        $page = getValInteger('page', 1);
+        $page = Bdo_Input::getInteger('page', 1);
         if (!is_int($page) || $page < 1 || $page > intdiv(PHP_INT_MAX, $taille)) {
             $page = 1;
         }
@@ -29,7 +29,7 @@ class Actualites extends Bdo_Controller
         $this->loadModel('News');
         $this->view->addCssFile('style/actualites.css?v=20261120a');
 
-        $id = getValInteger('id');
+        $id = Bdo_Input::getInteger('id');
         $publication = null;
         if (is_int($id) && $id > 0) {
             $resultats = $this->News->load('c', "WHERE news_level = 5 AND news_id = $id");

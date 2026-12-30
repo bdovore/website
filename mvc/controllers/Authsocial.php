@@ -17,7 +17,7 @@ class Authsocial extends Bdo_Controller
     }
     private function guard()
     {
-        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || !adminValidateCsrf('account-auth', postVal('csrf_token', ''))) throw new MobileAccountException('Formulaire expiré. Rechargez cette page.', 403, 'invalid_form');
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || !adminValidateCsrf('account-auth', Bdo_Input::post('csrf_token', ''))) throw new MobileAccountException('Formulaire expiré. Rechargez cette page.', 403, 'invalid_form');
     }
     /** Identité en attente, si son échéance tient dans les 10 minutes accordées par Callback(). */
     private function pendingIdentity()
@@ -43,7 +43,7 @@ class Authsocial extends Bdo_Controller
         session_regenerate_id(true);
         $_SESSION['userConnect'] = $user;
         $_SESSION['account_authenticated_at'] = time();
-        if (postVal('remember_me', '') === '1') {
+        if (Bdo_Input::post('remember_me', '') === '1') {
             require_once dirname(__DIR__) . '/models/MobileAccount.php';
             MobileAccount::issueRememberCookie($user);
         }
@@ -70,9 +70,9 @@ class Authsocial extends Bdo_Controller
         $this->run(function () {
             $this->guard();
             (new MobileAccount())->throttle('social-start-ip', $_SERVER['REMOTE_ADDR'] ?? 'unknown', 30, 900);
-            $provider = postVal('provider', '');
+            $provider = Bdo_Input::post('provider', '');
             if (!is_string($provider)) throw new MobileAccountException('Service invalide.');
-            $flow = $this->service()->begin($provider, postVal('intent', 'login'));
+            $flow = $this->service()->begin($provider, Bdo_Input::post('intent', 'login'));
             setcookie(SocialAccount::cookieName($flow['state']), $flow['cookie'], array('expires' => time() + 600, 'path' => rtrim(parse_url(BDO_URL, PHP_URL_PATH) ?: '/', '/') . '/authsocial', 'secure' => true, 'httponly' => true, 'samesite' => 'None'));
             header('Location: ' . $flow['url'], true, 303);
         });
@@ -100,7 +100,7 @@ class Authsocial extends Bdo_Controller
     {
         $this->run(function () {
             $this->guard(); $identity = $this->context();
-            $id = filter_var(postVal('user_id', ''), FILTER_VALIDATE_INT, array('options' => array('min_range' => 1)));
+            $id = filter_var(Bdo_Input::post('user_id', ''), FILTER_VALIDATE_INT, array('options' => array('min_range' => 1)));
             if (!$id) throw new MobileAccountException('Compte invalide.');
             $this->login($this->service()->selected($identity->id, $id));
         });
@@ -109,7 +109,7 @@ class Authsocial extends Bdo_Controller
     {
         $this->run(function () {
             $this->guard(); $identity = $this->context(); $accounts = new MobileAccount();
-            $username = postVal('username', ''); $password = postVal('password', '');
+            $username = Bdo_Input::post('username', ''); $password = Bdo_Input::post('password', '');
             if (!is_string($username) || !is_string($password)) throw new MobileAccountException('Identifiants invalides.');
             $accounts->throttle('login-ip', $_SERVER['REMOTE_ADDR'] ?? 'unknown', 60, 900);
             $accounts->throttle('login-user', mb_strtolower(trim($username), 'UTF-8'), 15, 900);
@@ -121,7 +121,7 @@ class Authsocial extends Bdo_Controller
         $this->run(function () {
             $this->guard(); $identity = $this->context(); $accounts = new MobileAccount();
             $accounts->throttle('register-ip', $_SERVER['REMOTE_ADDR'] ?? 'unknown', 5, 3600);
-            $username = postVal('username', ''); $email = postVal('email', '');
+            $username = Bdo_Input::post('username', ''); $email = Bdo_Input::post('email', '');
             if (!is_string($username) || !is_string($email)) throw new MobileAccountException('Informations invalides.');
             $user = $this->service()->register($identity->id, trim($username), trim($email), $accounts);
             if (intval($user->level) === 98) {
@@ -139,7 +139,7 @@ class Authsocial extends Bdo_Controller
             $pending = $_SESSION['social_registration'] ?? array();
             $user = $this->service()->pending($identity->id, $pending['user_id'] ?? 0, $accounts);
             $accounts->throttle('verify-ip', $_SERVER['REMOTE_ADDR'] ?? 'unknown', 30, 900);
-            $user = $accounts->verifyRegistration(array('challenge_id' => $pending['challenge_id'] ?? '', 'code' => postVal('code', '')));
+            $user = $accounts->verifyRegistration(array('challenge_id' => $pending['challenge_id'] ?? '', 'code' => Bdo_Input::post('code', '')));
             unset($_SESSION['social_registration']); $this->forum($user); $this->login($user);
         });
     }

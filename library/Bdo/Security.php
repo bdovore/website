@@ -155,7 +155,7 @@ class Bdo_Security {
             case 'date' :
             case 'datetime' :
                 {
-                    if (!($corr_data = Verif_DateHeure($data))) {
+                    if (!($corr_data = Bdo_Date::verifDateHeure($data))) {
                         $error = '[ '.$column->COLUMN_NAME.' ] : '.LANG_INSERTERROR4;
                     }
                     break;
@@ -213,7 +213,7 @@ class Bdo_Security {
                     break;
                 }
             case 'time' :
-                if (!($corr_data = Verif_Time($data))) {
+                if (!($corr_data = Bdo_Date::verifTime($data))) {
                     $error = '[ '.$column->COLUMN_NAME.' ] : '.LANG_INSERTERROR7;
                 }
                 break;

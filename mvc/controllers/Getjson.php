@@ -19,8 +19,8 @@ class GetJSON extends Bdo_Controller {
     public function Index() {
         Bdo_Cfg::setVar('debug',false);
 
-        $data = getVal("data", "");
-        $compress = getVal("compress", 1);
+        $data = Bdo_Input::get("data", "");
+        $compress = Bdo_Input::get("compress", 1);
         if ($compress )  {
             ob_start("ob_gzhandler");
         }
@@ -49,8 +49,8 @@ class GetJSON extends Bdo_Controller {
                 break;
             case "SansIsbnEan" :
                 $this->loadModel('Serie');
-                $tome_id = getValInteger('id_tome');
-                $default = $tome_id > 0 ? $this->Serie->isAlbumSansIsbnEan($tome_id) : $this->Serie->isSansIsbnEan(getValInteger('id_serie'));
+                $tome_id = Bdo_Input::getInteger('id_tome');
+                $default = $tome_id > 0 ? $this->Serie->isAlbumSansIsbnEan($tome_id) : $this->Serie->isSansIsbnEan(Bdo_Input::getInteger('id_serie'));
                 $this->view->set_var('json', json_encode(array('sans_isbn_ean' => $default)));
                 $this->view->layout = 'ajax';
                 $this->view->render();
@@ -101,8 +101,8 @@ class GetJSON extends Bdo_Controller {
         $types = ['ser', 'alb', 'aut'];
         $query = is_string($_GET['q'] ?? '') ? mb_substr(trim($_GET['q'] ?? ''), 0, 120) : '';
         $scope = $_GET['scope'] ?? 'ser';
-        $series = max(0, (int)getValInteger('serie'));
-        $offset = max(0, (int)getValInteger('offset'));
+        $series = max(0, (int)Bdo_Input::getInteger('serie'));
+        $offset = max(0, (int)Bdo_Input::getInteger('offset'));
         if ((!in_array($scope, $types, true) && !($scope === 'all' && $query !== '')) ||
             ($series && ($scope !== 'alb' || $query !== ''))) {
             http_response_code(400);
@@ -110,7 +110,7 @@ class GetJSON extends Bdo_Controller {
         }
 
         $rayon = is_string($_GET['rayon'] ?? '') ? trim($_GET['rayon']) : '';
-        $genre = (int)getValInteger('genre');
+        $genre = (int)Bdo_Input::getInteger('genre');
         $ids = [];
         $result = [];
         if (!$series && ($rayon || $genre || isset($_GET['facets']))) {
@@ -185,10 +185,10 @@ class GetJSON extends Bdo_Controller {
     }
 
     private function Auteur() {
-        $id_auteur = getValInteger("id_auteur", 0);
-        $term = getVal("term", "");
-        $mode = getValInteger("mode", 0);
-        $pickup = getValInteger("pickup", 0) === 1;
+        $id_auteur = Bdo_Input::getInteger("id_auteur", 0);
+        $term = Bdo_Input::get("term", "");
+        $mode = Bdo_Input::getInteger("mode", 0);
+        $pickup = Bdo_Input::getInteger("pickup", 0) === 1;
         $limit = $pickup ? 100 : 10;
         /*
          * Mode : 0 pour autocomplete, 1 pour l'ensemble des données
@@ -287,14 +287,14 @@ class GetJSON extends Bdo_Controller {
     }
 
     private function Album() {
-        $ID_TOME = getValInteger('id_tome', 0);
-        $id_edition = getValInteger('id_edition', 0);
-        $isbn = getVal('ISBN', '');
-        $id_serie = getValInteger("id_serie",0);
-        $ean = getVal('EAN', '');
-        $mode = getValInteger("mode", 0);
-        $pickup = getValInteger("pickup", 0) === 1;
-        $term = getVal("term", "");
+        $ID_TOME = Bdo_Input::getInteger('id_tome', 0);
+        $id_edition = Bdo_Input::getInteger('id_edition', 0);
+        $isbn = Bdo_Input::get('ISBN', '');
+        $id_serie = Bdo_Input::getInteger("id_serie",0);
+        $ean = Bdo_Input::get('EAN', '');
+        $mode = Bdo_Input::getInteger("mode", 0);
+        $pickup = Bdo_Input::getInteger("pickup", 0) === 1;
+        $term = Bdo_Input::get("term", "");
         $addfilter = "";
             if (($_SESSION['userConnect']->user_id ?? 0) == 28039) {
                 $addfilter .= " AND g.ID_GENRE in (" . implode(',', self::LIMITED_GENRES) . ") ";
@@ -335,10 +335,10 @@ class GetJSON extends Bdo_Controller {
 
             $this->view->set_var('json', json_encode($this->Tome->dbSelect->a_dataQuery));
         } else {
-            $term = getVal("term", "");
-            $id_serie = getVal("id_serie",0);
-            $id_auteur = getValInteger("id_auteur", 0);
-            $id_collection = getValInteger("id_collection", 0);
+            $term = Bdo_Input::get("term", "");
+            $id_serie = Bdo_Input::get("id_serie",0);
+            $id_auteur = Bdo_Input::getInteger("id_auteur", 0);
+            $id_collection = Bdo_Input::getInteger("id_collection", 0);
             $where = "";
             
             if ($id_serie) {
@@ -389,9 +389,9 @@ class GetJSON extends Bdo_Controller {
     }
 
     private function Genre() {
-        $id_genre = getValInteger("id_genre", 0);
-        $term = getVal("term", "");
-        $mode = getValInteger("mode", 0);
+        $id_genre = Bdo_Input::getInteger("id_genre", 0);
+        $term = Bdo_Input::get("term", "");
+        $mode = Bdo_Input::getInteger("mode", 0);
         /*
          * Mode : 0 pour autocomplete, 1 pour l'ensemble des données
          */
@@ -424,10 +424,10 @@ class GetJSON extends Bdo_Controller {
     }
 
     private function Editeur() {
-        $id_editeur = getValInteger("id_editeur", 0);
-        $term = getVal("term", "");
-        $mode = getValInteger("mode", 0);
-        $pickup = getValInteger("pickup", 0) === 1;
+        $id_editeur = Bdo_Input::getInteger("id_editeur", 0);
+        $term = Bdo_Input::get("term", "");
+        $mode = Bdo_Input::getInteger("mode", 0);
+        $pickup = Bdo_Input::getInteger("pickup", 0) === 1;
         /*
          * Mode : 0 pour autocomplete, 1 pour l'ensemble des données
          */
@@ -466,10 +466,10 @@ class GetJSON extends Bdo_Controller {
     }
 
     private function Collection() {
-        $id_editeur = getValInteger("id_editeur", 0);
-        $id_collection = getValInteger("id_collection", 0);
-        $term = getVal("term", "");
-        $mode = getValInteger("mode", 0);
+        $id_editeur = Bdo_Input::getInteger("id_editeur", 0);
+        $id_collection = Bdo_Input::getInteger("id_collection", 0);
+        $term = Bdo_Input::get("term", "");
+        $mode = Bdo_Input::getInteger("mode", 0);
         /*
          * Mode : 0 pour autocomplete, 1 pour l'ensemble des données
          */
@@ -516,10 +516,10 @@ class GetJSON extends Bdo_Controller {
     }
 
     private function Serie() {
-        $id_serie = getValInteger("id_serie", 0);
-        $term = getVal("term", "");
-        $mode = getValInteger("mode", 0);
-        $pickup = getValInteger("pickup", 0) === 1;
+        $id_serie = Bdo_Input::getInteger("id_serie", 0);
+        $term = Bdo_Input::get("term", "");
+        $mode = Bdo_Input::getInteger("mode", 0);
+        $pickup = Bdo_Input::getInteger("pickup", 0) === 1;
 
         $this->loadModel("Serie");
 
@@ -574,23 +574,23 @@ class GetJSON extends Bdo_Controller {
     }
 
     private function Useralbum(){
-        $id_tome = getValInteger("id_tome",0);
-        $id_edition = getValInteger("id_edition",0);
-        $mode = getValInteger("mode",0);
-        $flg_achat = getVal("flg_achat","N");
-        $length = getValInteger("length",10);
-        $page = getValInteger("page",1);
-        $id_serie = getValInteger("id_serie",0);
-        $flg_pret = getVal("flg_pret","");
-        $flg_exclu  = getVal("flg_exclu","N");
-        $flg_num = getVal("flg_num", "");
-        $flg_lu = getVal("flg_lu", "");
-        $flg_cadeau = getVal("flg_cadeau", "");
-        $term = getVal("term", "");
-        $sort = getVal("sort","default");
-        $origin = getVal("origin",""); // manga / comics / BD
-        $from = getValInteger("from",0);
-        $withComment = getVal("withComment", "N");
+        $id_tome = Bdo_Input::getInteger("id_tome",0);
+        $id_edition = Bdo_Input::getInteger("id_edition",0);
+        $mode = Bdo_Input::getInteger("mode",0);
+        $flg_achat = Bdo_Input::get("flg_achat","N");
+        $length = Bdo_Input::getInteger("length",10);
+        $page = Bdo_Input::getInteger("page",1);
+        $id_serie = Bdo_Input::getInteger("id_serie",0);
+        $flg_pret = Bdo_Input::get("flg_pret","");
+        $flg_exclu  = Bdo_Input::get("flg_exclu","N");
+        $flg_num = Bdo_Input::get("flg_num", "");
+        $flg_lu = Bdo_Input::get("flg_lu", "");
+        $flg_cadeau = Bdo_Input::get("flg_cadeau", "");
+        $term = Bdo_Input::get("term", "");
+        $sort = Bdo_Input::get("sort","default");
+        $origin = Bdo_Input::get("origin",""); // manga / comics / BD
+        $from = Bdo_Input::getInteger("from",0);
+        $withComment = Bdo_Input::get("withComment", "N");
 
         $this->loadModel("Useralbum");
         if ($withComment == "O") {
@@ -692,19 +692,19 @@ class GetJSON extends Bdo_Controller {
     }
     
     private function Userserie () {
-        $length = getValInteger("length",10);
-        $page = getValInteger("page",1);
-        $from = getValInteger("from",0);
-        $term = getVal("term",""); // filtre de recherche 
-        $origin = getVal("origin",""); // manga / comics / BD
-        $complet = getVal("complet","");
+        $length = Bdo_Input::getInteger("length",10);
+        $page = Bdo_Input::getInteger("page",1);
+        $from = Bdo_Input::getInteger("from",0);
+        $term = Bdo_Input::get("term",""); // filtre de recherche 
+        $origin = Bdo_Input::get("origin",""); // manga / comics / BD
+        $complet = Bdo_Input::get("complet","");
         
         if (Bdo_Cfg::user()->minAccesslevel(2)) {
             $this->loadModel("Useralbum");
             $this->loadModel("Users_exclusions");
             $user_id = intval($_SESSION['userConnect']->user_id);
             // Tri des séries (même liste blanche et même défaut que le contrôleur web Macollection)
-            $tri = getVal("tri", "titre_asc");
+            $tri = Bdo_Input::get("tri", "titre_asc");
             if (!in_array($tri, Useralbum::TRIS_SERIE)) {
                 $tri = "titre_asc";
             }
@@ -729,9 +729,9 @@ class GetJSON extends Bdo_Controller {
     private function Useractu() {
         if (User::minAccesslevel(2)) {
             $this->loadModel("Tome");
-            $nb_mois = getValInteger("nb_mois",1);
-            $page = getValInteger("page",1);
-            $mode = getValInteger("mode",1);
+            $nb_mois = Bdo_Input::getInteger("nb_mois",1);
+            $page = Bdo_Input::getInteger("page",1);
+            $mode = Bdo_Input::getInteger("mode",1);
             // creation du filtre par défaut sur les série
             // mode : 1 => serie, 2 => auteur favoris, 3 => coffrets
             $dbs_tome = $this->Tome->getUserActualite($mode, $nb_mois,$page);
@@ -750,13 +750,13 @@ class GetJSON extends Bdo_Controller {
     private function Albummanquant () {
         // liste les albums manquants pour une série si id_serie renseigné, renvoie les séries à compléter sinon
          if (User::minAccesslevel(2)) {
-             $id_serie = getValInteger("id_serie",0);
+             $id_serie = Bdo_Input::getInteger("id_serie",0);
              $user_id = intval($_SESSION['userConnect']->user_id);
-             $flg_achat = getValInteger("includeAchat",1);
-             $length = getValInteger("length",0);
-             $page = getValInteger("page",1);
-             $from = getValInteger("from",0);
-             $mode = getVal("mode","");
+             $flg_achat = Bdo_Input::getInteger("includeAchat",1);
+             $length = Bdo_Input::getInteger("length",0);
+             $page = Bdo_Input::getInteger("page",1);
+             $from = Bdo_Input::getInteger("from",0);
+             $mode = Bdo_Input::get("mode","");
              if ($id_serie OR $mode == "all") {
                   $this->loadModel("Useralbum");
                   $this->loadModel("Tome");
@@ -797,11 +797,11 @@ class GetJSON extends Bdo_Controller {
     
     private function Actu() {
          $this->loadModel('Actus');
-         $filter_origine = getVal("origine","BD");
-         $mode = getValInteger("mode", 1);
-         $nbmois = getValInteger("period", 2);
-         $page = getValInteger("page", 1);
-         $length = getValInteger("length", 10);
+         $filter_origine = Bdo_Input::get("origine","BD");
+         $mode = Bdo_Input::getInteger("mode", 1);
+         $nbmois = Bdo_Input::getInteger("period", 2);
+         $page = Bdo_Input::getInteger("page", 1);
+         $length = Bdo_Input::getInteger("length", 10);
          $limit = " limit ".(($page - 1)*$length).", ".$length; 
         
           $this->loadModel('Edition');
@@ -836,7 +836,7 @@ class GetJSON extends Bdo_Controller {
     }
     
     private function Edition () {
-        $id_tome = getValInteger("id_tome",0);
+        $id_tome = Bdo_Input::getInteger("id_tome",0);
         $this->loadModel('Edition');
 
         $dbs_edition = $this->Edition->load("c", "where PROP_STATUS not in ('0','99','98') and bd_tome.id_tome =" . $id_tome ." ORDER BY DATE_PARUTION_EDITION");
@@ -848,7 +848,7 @@ class GetJSON extends Bdo_Controller {
     
     private function Userstat () {
         
-        $orig= getVal("origine","");
+        $orig= Bdo_Input::get("origine","");
         if (User::minAccesslevel(2)) {
             $user_id = intval($_SESSION['userConnect']->user_id);
         
@@ -863,8 +863,8 @@ class GetJSON extends Bdo_Controller {
     }
     
     public function isExclu () {
-        $id_tome = getValInteger("id_tome");
-        $id_serie = getValInteger("id_serie");
+        $id_tome = Bdo_Input::getInteger("id_tome");
+        $id_serie = Bdo_Input::getInteger("id_serie");
         if (User::minAccesslevel(2)) {
             $user_id = intval($_SESSION['userConnect']->user_id);
         
@@ -891,7 +891,7 @@ class GetJSON extends Bdo_Controller {
     }
     
     public function listTomesExclus () {
-        $id_serie = getValInteger("id_serie");
+        $id_serie = Bdo_Input::getInteger("id_serie");
         if (User::minAccesslevel(2)) {
             $user_id = intval($_SESSION['userConnect']->user_id);
         
@@ -925,7 +925,7 @@ class GetJSON extends Bdo_Controller {
     
     private function CollectionStat () {
         // by  = type de comptage genre, auteur, éditeur...
-        $by = getVal("by","genre");
+        $by = Bdo_Input::get("by","genre");
          if (User::minAccesslevel(2)) {
             $user_id = intval($_SESSION['userConnect']->user_id);
             $this->loadModel("Useralbum");

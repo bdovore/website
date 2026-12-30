@@ -12,7 +12,7 @@ class Tutoriel extends Bdo_Controller
      */
     public function Index ()
     {
-        $page = getValInteger('page',1);
+        $page = Bdo_Input::getInteger('page',1);
         $this->loadModel('Statistique');
         $this->Statistique->showTables();
         $this->view->addPhtmlFile(__CLASS__ . DS . 'bdovore-tuto_' . $page, 'BODY', true);

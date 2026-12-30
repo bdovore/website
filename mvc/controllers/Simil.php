@@ -12,7 +12,7 @@ class Simil extends Bdo_Controller
      */
     public function Index ()
     {
-        $ID_TOME = getValInteger('ID_TOME', 1);
+        $ID_TOME = Bdo_Input::getInteger('ID_TOME', 1);
 
         $this->loadModel("Tome");
         $this->Tome->set_dataPaste(array(
@@ -27,7 +27,7 @@ class Simil extends Bdo_Controller
 
         $a_simil = $this->Tome->simil();
 
-        if (empty($a_simil) OR (604800 < (time() - TimestampDate($a_simil[0]->TSMP_TOME_SIMIL))))
+        if (empty($a_simil) OR (604800 < (time() - Bdo_Date::timestampDate($a_simil[0]->TSMP_TOME_SIMIL))))
         //if (empty($a_simil))
         {
             $this->loadModel("Tome_simil");
@@ -53,7 +53,7 @@ class Simil extends Bdo_Controller
     }
 
     public function getTopSimil() {
-        $ID_TOME = getValInteger('ID_TOME', 1);
+        $ID_TOME = Bdo_Input::getInteger('ID_TOME', 1);
         $this->loadModel("Tome");
          $this->loadModel("Tome_simil");
         $this->Tome->set_dataPaste(array(

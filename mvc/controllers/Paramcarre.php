@@ -16,7 +16,7 @@ class Paramcarre extends Bdo_Controller {
         if (User::minAccesslevel(2)) {
             $this->loadModel('Useralbum');
             $user = $this->getUserInfo();
-            $action = postVal("Submit","");
+            $action = Bdo_Input::post("Submit","");
 
             if ($action == "Enregistrer") {
                 /*
@@ -24,7 +24,7 @@ class Paramcarre extends Bdo_Controller {
                  */
 
                 $carre_type = '0';
-                $auto = postVal("auto","N");
+                $auto = Bdo_Input::post("auto","N");
 
                 if ($auto == "N") $carre_type='1';
 
@@ -33,7 +33,7 @@ class Paramcarre extends Bdo_Controller {
 
                 if ($carre_type == 1) {
                     $this->loadModel("Users_list_carre");
-                    $this->Users_list_carre->majListCarre($user->user_id,postVal("txtAlbumId"));
+                    $this->Users_list_carre->majListCarre($user->user_id,Bdo_Input::post("txtAlbumId"));
                 }
                 $this->view->addInfoPage("Modifications enregistrées !");
 

@@ -191,7 +191,7 @@ class Bdo_Db_Line
                     'datetime',
                     'timestamp'
             ))) {
-                $val = PrepaDate($val);
+                $val = Bdo_Date::prepaDate($val);
                 $a_wherePkQuery[] = "`" . $this->table_name . "`.`" . $column_name . "`=" . $val . "";
                 $a_wherePkQuery_not[] = "`" . $this->table_name . "`.`" . $column_name . "`!=" . $val . "";
             }
@@ -323,7 +323,7 @@ class Bdo_Db_Line
                         case 'datetime':
                             {
                                 if (empty($obj->EXTRA_CHAMP)) {
-                                    if (! ($this->a_updateColumn[$column_name] = PrepaDate($this->a_dataColumn[$column_name]))) {
+                                    if (! ($this->a_updateColumn[$column_name] = Bdo_Date::prepaDate($this->a_dataColumn[$column_name]))) {
                                         $this->error[] = '[ ' . $obj->TITRE_CHAMP . ' ] : ' . " bad date format";
                                     }
                                 }
@@ -408,7 +408,7 @@ class Bdo_Db_Line
                             }
                         case 'time':
                             if (empty($obj->EXTRA_CHAMP)) {
-                                if (! ($this->a_updateColumn[$column_name] = PrepaTime($this->a_dataColumn[$column_name]))) {
+                                if (! ($this->a_updateColumn[$column_name] = Bdo_Date::prepaTime($this->a_dataColumn[$column_name]))) {
                                     $this->error[] = '[ ' . $obj->TITRE_CHAMP . ' ] : ' . "time format error";
                                 }
                             }

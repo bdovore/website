@@ -10,7 +10,7 @@ class Auteurfavoris extends Bdo_Controller {
     public function Index () {
         if (User::minAccesslevel(2)) {
             $user_id = intval($_SESSION["userConnect"]->user_id);
-            $listmaj = getValInteger("txtAuteurId",0);
+            $listmaj = Bdo_Input::getInteger("txtAuteurId",0);
 
             $this->loadModel("Users_list_aut");
 

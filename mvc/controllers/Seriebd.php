@@ -15,10 +15,10 @@ class SerieBD extends Bdo_Controller {
     public function Index () {
         $this->view->addCssFile('style/album-lists.css?v=20261120b');
 
-        $ID_SERIE = getValInteger('id_serie',1);
-        $page = getValInteger('page',1);
-        $auteur = getVal('auteur','');
-        $pseudo = getVal('pseudo');
+        $ID_SERIE = Bdo_Input::getInteger('id_serie',1);
+        $page = Bdo_Input::getInteger('page',1);
+        $auteur = Bdo_Input::get('auteur','');
+        $pseudo = Bdo_Input::get('pseudo');
 
         $this->loadModel('Serie');
 
@@ -107,7 +107,7 @@ class SerieBD extends Bdo_Controller {
      * canonique serie-bd-id-slug, comme le faisait accesByExtension/serie.php.
      */
     public function Legacy () {
-        $ID_SERIE = getValInteger('id_serie', 0);
+        $ID_SERIE = Bdo_Input::getInteger('id_serie', 0);
         $titre = '';
         if ($ID_SERIE > 0) {
             $resultat = Db_query('SELECT NOM FROM bd_serie WHERE ID_SERIE = ' . $ID_SERIE);

@@ -33,11 +33,11 @@ class Proposition extends Bdo_Controller {
         $action_user[1][1] = "Insérer dans mes achats futurs";
         $action_user[2][0] = 2;
         $action_user[2][1] = "Ne rien faire";
-        $type = getVal("type","ALBUM");
+        $type = Bdo_Input::get("type","ALBUM");
         if (User::minAccesslevel(2)) {
-            $id_edition = getValInteger("id_edition",0);
+            $id_edition = Bdo_Input::getInteger("id_edition",0);
 
-            $action = postVal("action","");
+            $action = Bdo_Input::post("action","");
 
             if ($action == "append") {
                 $er = $this->addProposition();
@@ -55,9 +55,9 @@ class Proposition extends Bdo_Controller {
                     $this->loadModel("Edition");
                     $this->Edition->load();
                     $this->loadModel('Serie');
-                    $this->Edition->FLAG_SANS_ISBN_EAN = $this->Serie->isAlbumSansIsbnEan(getValInteger('id_tome')) ? 1 : null;
+                    $this->Edition->FLAG_SANS_ISBN_EAN = $this->Serie->isAlbumSansIsbnEan(Bdo_Input::getInteger('id_tome')) ? 1 : null;
                     $this->view->set_var("edition",$this->Edition);
-                    $this->view->set_var("ID_TOME",getValInteger("id_tome"));
+                    $this->view->set_var("ID_TOME",Bdo_Input::getInteger("id_tome"));
                     $this->view->set_var('PAGETITLE',"Proposer l'ajout d'une édition ");
                     $this->view->set_var("TYPE","EDITION");
                 }
@@ -73,11 +73,11 @@ class Proposition extends Bdo_Controller {
                     $this->view->set_var("TYPE","CORRECTION");
                 }
                 else {
-                    $step = getValInteger("step", 0);
+                    $step = Bdo_Input::getInteger("step", 0);
                     // keyword peut être passé en post ou en get, on teste les deux
-                    $keyword = getVal("keyword", "");
+                    $keyword = Bdo_Input::get("keyword", "");
                     if ($keyword == "") {
-                        $keyword = postVal("keyword", "");
+                        $keyword = Bdo_Input::post("keyword", "");
                     }
                     
                     $items = array();
@@ -105,17 +105,17 @@ class Proposition extends Bdo_Controller {
 
     private function addProposition() {
 
-        $type = postVal("type","ALBUM");
+        $type = Bdo_Input::post("type","ALBUM");
         $isbnEanFormData = $this->getIsbnEanFormData();
         if ($type == "EDITION") {
             $this->loadModel("Edition");
             $this->Edition->set_dataPaste((array(
-                "ID_TOME" => postValInteger("txtTomeId"),
-                "ID_EDITEUR" => postValInteger("txtEditeurId"),
-                "ID_COLLECTION" => postValInteger("txtCollecId"),
+                "ID_TOME" => Bdo_Input::postInteger("txtTomeId"),
+                "ID_EDITEUR" => Bdo_Input::postInteger("txtEditeurId"),
+                "ID_COLLECTION" => Bdo_Input::postInteger("txtCollecId"),
                 //"DTE_PARUTION" => postVal("txtDateParution"),
-                "DTE_PARUTION" => completeDate(postVal("txtDateParution")),
-                "COMMENT" => postVal("txtCommentaire"),
+                "DTE_PARUTION" => Bdo_Date::completeDate(Bdo_Input::post("txtDateParution")),
+                "COMMENT" => Bdo_Input::post("txtCommentaire"),
                 "USER_ID" => $_SESSION['userConnect']->user_id,
                 "PROP_DTE" => date('d/m/Y H:i:s'),
                 "PROP_STATUS" => "0",
@@ -128,49 +128,49 @@ class Proposition extends Bdo_Controller {
         }
         else {
             $this->loadModel("User_album_prop");
-            $id_edition = getValInteger("id_edition",0);
+            $id_edition = Bdo_Input::getInteger("id_edition",0);
             // on enregistre la proposition
             // TODO vérifier pourquoi il n'y a de Db_Escape_String que sur certain string ...
             $this->User_album_prop->set_dataPaste(array(
                 "USER_ID" => $_SESSION['userConnect']->user_id,
                 "PROP_DTE" => date('d/m/Y H:i:s'),
                 "PROP_TYPE" => ($id_edition == 0) ? 'AJOUT' : 'CORRECTION',
-                "ID_TOME" => postValInteger("txtTomeId"),
-                "ID_EDITION" => postValInteger("txtEditionId"),
-                "TITRE" => postVal("txtTitre"),
-                "NUM_TOME" => postValInteger("txtNumTome"),
-                "FLG_INT" => ((postVal("chkIntegrale") == "checkbox") ? "O" : "N"),
-                "FLG_TYPE" => postVal("lstType"),
-                "ID_SERIE" => postValInteger("txtSerieId"),
-                "SERIE" => postVal("txtSerie"),
-                "FLG_FINI" => postVal("lstAchevee"),
-                "DTE_PARUTION" => completeDate(postVal("txtDateParution")),
-                "ID_GENRE" => postValInteger("txtGenreId"),
-                "GENRE" => postVal("txtGenre"),
-                "ID_EDITEUR" => postValInteger("txtEditeurId"),
-                "EDITEUR" => postVal("txtEditeur"),
-                "ID_SCENAR" => postValInteger("txtScenarId"),
-                "SCENAR" => postVal("txtScenar"),
-                "ID_SCENAR_ALT" => postValInteger("txtScenarAltId"),
-                "SCENAR_ALT" => postVal("txtScenarAlt"),
-                "ID_DESSIN" => postValInteger("txtDessiId"),
-                "DESSIN" => postVal("txtDessi"),
-                "ID_DESSIN_ALT" => postValInteger("txtDessiAltId"),
-                "DESSIN_ALT" => postVal("txtDessiAlt"),
-                "ID_COLOR" => postValInteger("txtColorId"),
-                "COLOR" => postVal("txtColor"),
-                "ID_COLOR_ALT" => postValInteger("txtColorAltId"),
-                "COLOR_ALT" => postVal("txtColorAlt"),
-                "ID_COLLECTION" => postValInteger("txtCollecId"),
-                "COLLECTION" => postVal("txtCollec"),
+                "ID_TOME" => Bdo_Input::postInteger("txtTomeId"),
+                "ID_EDITION" => Bdo_Input::postInteger("txtEditionId"),
+                "TITRE" => Bdo_Input::post("txtTitre"),
+                "NUM_TOME" => Bdo_Input::postInteger("txtNumTome"),
+                "FLG_INT" => ((Bdo_Input::post("chkIntegrale") == "checkbox") ? "O" : "N"),
+                "FLG_TYPE" => Bdo_Input::post("lstType"),
+                "ID_SERIE" => Bdo_Input::postInteger("txtSerieId"),
+                "SERIE" => Bdo_Input::post("txtSerie"),
+                "FLG_FINI" => Bdo_Input::post("lstAchevee"),
+                "DTE_PARUTION" => Bdo_Date::completeDate(Bdo_Input::post("txtDateParution")),
+                "ID_GENRE" => Bdo_Input::postInteger("txtGenreId"),
+                "GENRE" => Bdo_Input::post("txtGenre"),
+                "ID_EDITEUR" => Bdo_Input::postInteger("txtEditeurId"),
+                "EDITEUR" => Bdo_Input::post("txtEditeur"),
+                "ID_SCENAR" => Bdo_Input::postInteger("txtScenarId"),
+                "SCENAR" => Bdo_Input::post("txtScenar"),
+                "ID_SCENAR_ALT" => Bdo_Input::postInteger("txtScenarAltId"),
+                "SCENAR_ALT" => Bdo_Input::post("txtScenarAlt"),
+                "ID_DESSIN" => Bdo_Input::postInteger("txtDessiId"),
+                "DESSIN" => Bdo_Input::post("txtDessi"),
+                "ID_DESSIN_ALT" => Bdo_Input::postInteger("txtDessiAltId"),
+                "DESSIN_ALT" => Bdo_Input::post("txtDessiAlt"),
+                "ID_COLOR" => Bdo_Input::postInteger("txtColorId"),
+                "COLOR" => Bdo_Input::post("txtColor"),
+                "ID_COLOR_ALT" => Bdo_Input::postInteger("txtColorAltId"),
+                "COLOR_ALT" => Bdo_Input::post("txtColorAlt"),
+                "ID_COLLECTION" => Bdo_Input::postInteger("txtCollecId"),
+                "COLLECTION" => Bdo_Input::post("txtCollec"),
                 "EAN" => $isbnEanFormData['EAN'],
                 "ISBN" => $isbnEanFormData['ISBN'],
                 "FLAG_SANS_ISBN_EAN" => $isbnEanFormData['FLAG_SANS_ISBN_EAN'],
-                "HISTOIRE" => postVal("txtHistoire"),
-                "DESCRIB_EDITION" => postVal("txtCommentaireEdition"),
-                "COMMENTAIRE" => postVal("txtCommentaire"),
-                "ACTION" => postVal("cmbAction"),
-                "NOTIF_MAIL" =>((postVal("chkNotEmail") == "checked") ? "1" : "0")
+                "HISTOIRE" => Bdo_Input::post("txtHistoire"),
+                "DESCRIB_EDITION" => Bdo_Input::post("txtCommentaireEdition"),
+                "COMMENTAIRE" => Bdo_Input::post("txtCommentaire"),
+                "ACTION" => Bdo_Input::post("cmbAction"),
+                "NOTIF_MAIL" =>((Bdo_Input::post("chkNotEmail") == "checked") ? "1" : "0")
             ));
 
             $this->User_album_prop->update();
@@ -224,7 +224,7 @@ class Proposition extends Bdo_Controller {
                 $img_couv=$new_filename;
             }
         }
-        else if (preg_match('/^(http:\/\/)?([\w\-\.]+)\:?([0-9]*)\/(.*)$/', postVal("txtFileURL"), $url_ary))
+        else if (preg_match('/^(http:\/\/)?([\w\-\.]+)\:?([0-9]*)\/(.*)$/', Bdo_Input::post("txtFileURL"), $url_ary))
         { // un fichier à télécharger
             // TODO en php5 copy() gère tout ça, plus besoin de passer directement par les sockets
             // mais le serveur bodovore est en php 4.4
@@ -234,7 +234,7 @@ class Proposition extends Bdo_Controller {
                 echo '<META http-equiv="refresh" content="5; URL=javascript:history.go(-1)">URL image incomplète. Vous allez être redirigé.';
                 exit();
             }
-            $myurl = postVal("txtFileURL");
+            $myurl = Bdo_Input::post("txtFileURL");
 
             $tmp_filename = tempnam(BDO_DIR_UPLOAD, uniqid(rand()) . '-');
 
@@ -306,7 +306,7 @@ class Proposition extends Bdo_Controller {
             $img_couv='';
         }
 
-        $id_edition = postValInteger("txtEditionId",0);
+        $id_edition = Bdo_Input::postInteger("txtEditionId",0);
 
         if ($type=="EDITION") {
             $this->Edition->set_dataPaste(array("IMG_COUV" => $img_couv));
@@ -322,9 +322,9 @@ class Proposition extends Bdo_Controller {
     }
 
     private function getIsbnEanFormData() {
-        $ean = trim(postVal('txtEAN'));
-        $isbn = trim(postVal('txtISBN'));
-        $sansIsbnEan = postVal('FLAG_SANS_ISBN_EAN') == "1";
+        $ean = trim(Bdo_Input::post('txtEAN'));
+        $isbn = trim(Bdo_Input::post('txtISBN'));
+        $sansIsbnEan = Bdo_Input::post('FLAG_SANS_ISBN_EAN') == "1";
 
         if ($sansIsbnEan && ($ean !== '' || $isbn !== '')) {
             echo "Erreur : la case « Sans ISBN ou EAN » ne peut être cochée que si les champs ISBN et EAN sont vides.";
@@ -342,18 +342,18 @@ class Proposition extends Bdo_Controller {
         /* fonction pour lister les propositons en cours et informer les utilisateurs
          *
          */
-        $type = getVal("type","AJOUT");
+        $type = Bdo_Input::get("type","AJOUT");
         if (!in_array($type, array("AJOUT", "EDITION", "CORRECTION"), true)) {
             $type = "AJOUT";
         }
         $columns = array(1 => 0, 2 => 3, 3 => 4);
-        $cle = getValInteger('cle', 1);
+        $cle = Bdo_Input::getInteger('cle', 1);
         if (!is_int($cle) || !isset($columns[$cle])) {
             $cle = 1;
         }
-        $sort = getVal('sort', 'ASC');
+        $sort = Bdo_Input::get('sort', 'ASC');
         $direction = is_string($sort) && strtoupper(trim($sort)) === 'DESC' ? 'desc' : 'asc';
-        $firstValue = getVal('first', 0);
+        $firstValue = Bdo_Input::get('first', 0);
         $first = is_scalar($firstValue) ? max(0, intval($firstValue)) : 0;
         if ($type === "EDITION") {
             $this->loadModel("Edition");

@@ -9,7 +9,7 @@
 class Liste_auteur_bd extends Bdo_Controller {
 
     public function Index () {
-        $let = lettreIndex(getVal("lettre","A"));
+        $let = lettreIndex(Bdo_Input::get("lettre","A"));
         $this->loadModel("Auteur");
 
         $dbs_auteur = $this->Auteur->load("c", " WHERE PSEUDO like '".motifIndex($let)."' ESCAPE '!'");
@@ -22,7 +22,7 @@ class Liste_auteur_bd extends Bdo_Controller {
     }
 
     public function SiteMap () {
-        $let = lettreIndex(getVal("lettre","A"));
+        $let = lettreIndex(Bdo_Input::get("lettre","A"));
         $this->loadModel("Auteur");
 
         $dbs_auteur = $this->Auteur->load("c", " WHERE PSEUDO like '".motifIndex($let)."' ESCAPE '!'");

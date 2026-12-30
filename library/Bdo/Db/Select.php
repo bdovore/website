@@ -568,7 +568,7 @@ class Bdo_Db_Select
                     {
                         case 'time' :
                             {
-                                if (($this->a_data[$column_name."_d"]!= "") and PrepaTime($this->a_data[$column_name."_d"]))
+                                if (($this->a_data[$column_name."_d"]!= "") and Bdo_Date::prepaTime($this->a_data[$column_name."_d"]))
                                 {
                                     if ($this->a_data[$col_option_query] < 6)
                                     {
@@ -576,12 +576,12 @@ class Bdo_Db_Select
 
                                         $QUERY_COMPARE_format_time = "TIME_FORMAT(".$column->QUERY_COMPARE.", '%H:%i:%s')";
 
-                                        $where_query_col = " AND ".$QUERY_COMPARE_format_time.$this->option_query('int',$this->a_data[$col_option_query]).PrepaTime($this->a_data[$column_name."_d"]);
+                                        $where_query_col = " AND ".$QUERY_COMPARE_format_time.$this->option_query('int',$this->a_data[$col_option_query]).Bdo_Date::prepaTime($this->a_data[$column_name."_d"]);
                                     }
-                                    else if (PrepaTime($this->a_data[$column_name."_f"]))
+                                    else if (Bdo_Date::prepaTime($this->a_data[$column_name."_f"]))
                                     {
                                         if ($this->a_data[$column_name."_f"] != "")
-                                        $where_query_col = " AND ".$column->QUERY_COMPARE." BETWEEN (".PrepaTime($this->a_data[$column_name."_d"]).") AND (".PrepaTime($this->a_data[$column_name."_f"]).")";
+                                        $where_query_col = " AND ".$column->QUERY_COMPARE." BETWEEN (".Bdo_Date::prepaTime($this->a_data[$column_name."_d"]).") AND (".Bdo_Date::prepaTime($this->a_data[$column_name."_f"]).")";
                                     }
                                     else
                                     {
@@ -598,7 +598,7 @@ class Bdo_Db_Select
                         case 'datetime' :
                         case 'timestamp' :
                             {
-                                if (($this->a_data[$column_name."_d"]!= "") and PrepaDate($this->a_data[$column_name."_d"]))
+                                if (($this->a_data[$column_name."_d"]!= "") and Bdo_Date::prepaDate($this->a_data[$column_name."_d"]))
                                 {
                                     if ($this->a_data[$col_option_query] < 6)
                                     {
@@ -612,12 +612,12 @@ class Bdo_Db_Select
                                             case 19  : $QUERY_COMPARE_format_date = "DATE_FORMAT(".$column->QUERY_COMPARE.", '%Y-%m-%d %H:%i:%s')"; break;
                                         }
 
-                                        $where_query_col = " AND ".$QUERY_COMPARE_format_date.$this->option_query('int',$this->a_data[$col_option_query]).PrepaDate($this->a_data[$column_name."_d"]);
+                                        $where_query_col = " AND ".$QUERY_COMPARE_format_date.$this->option_query('int',$this->a_data[$col_option_query]).Bdo_Date::prepaDate($this->a_data[$column_name."_d"]);
                                     }
-                                    else if (PrepaDate($this->a_data[$column_name."_f"].' 23:59:59'))
+                                    else if (Bdo_Date::prepaDate($this->a_data[$column_name."_f"].' 23:59:59'))
                                     {
                                         if ($this->a_data[$column_name."_f"] != "")
-                                        $where_query_col = " AND ".$column->QUERY_COMPARE." BETWEEN (".PrepaDate($this->a_data[$column_name."_d"]).") AND (".PrepaDate($this->a_data[$column_name."_f"].' 23:59:59').")";
+                                        $where_query_col = " AND ".$column->QUERY_COMPARE." BETWEEN (".Bdo_Date::prepaDate($this->a_data[$column_name."_d"]).") AND (".Bdo_Date::prepaDate($this->a_data[$column_name."_f"].' 23:59:59').")";
                                     }
                                     else
                                     {
@@ -741,7 +741,7 @@ class Bdo_Db_Select
             <tr>
             <td class="gris" align="right" valign="top" nowrap>' . '
             Modifié par '.$entite->NOM_MODIF_USER.'&nbsp;' . '
-            le '.fr_date($entite->TSMP_MODIF_USER,'datetime') . '
+            le '.Bdo_Date::frDate($entite->TSMP_MODIF_USER,'datetime') . '
             </td>
             </tr>
             </table>
@@ -1224,7 +1224,7 @@ class Bdo_Db_Select
 
 
 
-                        $html .= "<input type=text id='$column->COLUMN_NAME' name='$column->COLUMN_NAME' value='".fr_date($this->a_data[$column_name],$column->DATA_TYPE)."' ".$size." class=cfg onFocus=\"this.className='cfg_on'\" onBlur=\"this.className='cfg'\">
+                        $html .= "<input type=text id='$column->COLUMN_NAME' name='$column->COLUMN_NAME' value='".Bdo_Date::frDate($this->a_data[$column_name],$column->DATA_TYPE)."' ".$size." class=cfg onFocus=\"this.className='cfg_on'\" onBlur=\"this.className='cfg'\">
                         <img id='".$column->COLUMN_NAME."_bn' SRC='".BDO_URL_ROOT."image/ico_calendrier.gif' alt='Choisir une date' border=0 align='absmiddle' style='cursor:hand'>" . $infoFormat;
 
                         $html .= "

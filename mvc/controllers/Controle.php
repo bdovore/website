@@ -280,30 +280,30 @@ class Controle extends Bdo_Controller
                 echo '<option value="' . $id_queryRegle . '" ' . $selected . ' >' . $queryRegle['title'] . '</option>';
             };
             echo '</select><br />
-            <label for="viewQuery"><input type="checkbox" id="viewQuery" name="viewQuery" value="checked" ' . postVal('viewQuery') . '> voir la requete</label>
+            <label for="viewQuery"><input type="checkbox" id="viewQuery" name="viewQuery" value="checked" ' . Bdo_Input::post('viewQuery') . '> voir la requete</label>
             <br /><input type="submit" name="execformvalue" value="Chercher">
             </div>
             </form>';
 
-            $exec = postVal('execformvalue');
+            $exec = Bdo_Input::post('execformvalue');
             if (issetNotEmpty($exec)  ) {
-                $title = $a_queryRegle[postVal('id_queryRegle')]["title"];
-                if (isset($a_queryRegle[postVal('id_queryRegle')]["url"])) {
-                    $url = $a_queryRegle[postVal('id_queryRegle')]["url"];
+                $title = $a_queryRegle[Bdo_Input::post('id_queryRegle')]["title"];
+                if (isset($a_queryRegle[Bdo_Input::post('id_queryRegle')]["url"])) {
+                    $url = $a_queryRegle[Bdo_Input::post('id_queryRegle')]["url"];
                 }
-                if (isset($a_queryRegle[postVal('id_queryRegle')]["colUrl"])) {
-                    $colUrl = $a_queryRegle[postVal('id_queryRegle')]["colUrl"];
+                if (isset($a_queryRegle[Bdo_Input::post('id_queryRegle')]["colUrl"])) {
+                    $colUrl = $a_queryRegle[Bdo_Input::post('id_queryRegle')]["colUrl"];
                 }
-                if (isset($a_queryRegle[postVal('id_queryRegle')]["colExplode"])) {
-                    $colExplode = $a_queryRegle[postVal('id_queryRegle')]["colExplode"];
+                if (isset($a_queryRegle[Bdo_Input::post('id_queryRegle')]["colExplode"])) {
+                    $colExplode = $a_queryRegle[Bdo_Input::post('id_queryRegle')]["colExplode"];
                 }
-                if (isset($a_queryRegle[postVal('id_queryRegle')]["urlExplode"])) {
-                    $urlExplode = $a_queryRegle[postVal('id_queryRegle')]["urlExplode"];
+                if (isset($a_queryRegle[Bdo_Input::post('id_queryRegle')]["urlExplode"])) {
+                    $urlExplode = $a_queryRegle[Bdo_Input::post('id_queryRegle')]["urlExplode"];
                 }
 
-                $query = $a_queryRegle[postVal('id_queryRegle')]["query"];
+                $query = $a_queryRegle[Bdo_Input::post('id_queryRegle')]["query"];
                 $query .= " LIMIT 0,200";
-                $viewQuery = postVal('viewQuery');
+                $viewQuery = Bdo_Input::post('viewQuery');
                 if (issetNotEmpty($viewQuery)) {
                     echo_pre($query);
                 }

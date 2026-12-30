@@ -107,27 +107,27 @@ class Parabd extends Bdo_Controller
         if (!$this->enabled()) return;
         $this->view->addCssFile('style/parabd.css?v=20261120b');
         $this->view->addJavascriptFile('script/parabd.js');
-        $search = getVal('q', '');
+        $search = Bdo_Input::get('q', '');
 
         $filters = array(
-            'type_id' => getValInteger('type_id', 0),
-            'author_id' => getValInteger('author_id', 0),
-            'series_id' => getValInteger('series_id', 0),
-            'tome_id' => getValInteger('tome_id', 0),
-            'manufacturer' => trim(getVal('manufacturer', '')),
-            'publisher' => trim(getVal('publisher', '')),
+            'type_id' => Bdo_Input::getInteger('type_id', 0),
+            'author_id' => Bdo_Input::getInteger('author_id', 0),
+            'series_id' => Bdo_Input::getInteger('series_id', 0),
+            'tome_id' => Bdo_Input::getInteger('tome_id', 0),
+            'manufacturer' => trim(Bdo_Input::get('manufacturer', '')),
+            'publisher' => trim(Bdo_Input::get('publisher', '')),
         );
         $labels = array(
-            'type' => getVal('type_label', ''),
-            'author' => getVal('author_label', ''),
-            'series' => getVal('series_label', ''),
-            'tome' => getVal('tome_label', ''),
+            'type' => Bdo_Input::get('type_label', ''),
+            'author' => Bdo_Input::get('author_label', ''),
+            'series' => Bdo_Input::get('series_label', ''),
+            'tome' => Bdo_Input::get('tome_label', ''),
         );
 
         // Legacy single-filter compat (filter_type / filter_id / filter_value)
-        $legacyType = strtolower(getVal('filter_type', ''));
-        $legacyId = getValInteger('filter_id', 0);
-        $legacyValue = getVal('filter_value', '');
+        $legacyType = strtolower(Bdo_Input::get('filter_type', ''));
+        $legacyId = Bdo_Input::getInteger('filter_id', 0);
+        $legacyValue = Bdo_Input::get('filter_value', '');
         if ($legacyType !== '') {
             $idMap = array('type' => 'type_id', 'author' => 'author_id', 'series' => 'series_id', 'tome' => 'tome_id');
             if (isset($idMap[$legacyType]) && $legacyId && !$filters[$idMap[$legacyType]]) {
@@ -186,7 +186,7 @@ class Parabd extends Bdo_Controller
 
         $isSearching = (trim($search) !== '' || !empty($activeFilters) || $currentTypeId > 0);
         $perPage = 20;
-        $page = getValInteger('page', 1);
+        $page = Bdo_Input::getInteger('page', 1);
         $total = 0; $maxPage = 1; $items = array();
         if ($isSearching) {
             $total = $this->service()->countCatalogue($search, $filters);
@@ -234,13 +234,13 @@ class Parabd extends Bdo_Controller
     public function Fiche()
     {
         if (!$this->enabled()) return;
-        if (getVal('mini') === '1') {
+        if (Bdo_Input::get('mini') === '1') {
             $this->renderMiniFiche();
             return;
         }
         $this->view->addCssFile('style/parabd.css?v=20260831d');
         $this->view->addJavascriptFile('script/parabd.js');
-        $item = $this->service()->getItem(getValInteger('id', 0));
+        $item = $this->service()->getItem(Bdo_Input::getInteger('id', 0));
         if (!$item) { http_response_code(404); die('Objet Para-BD introuvable.'); }
         if (!empty($item['REDIRECT_ID'])) { header('Location: ' . BDO_URL . 'parabd/fiche?id=' . intval($item['REDIRECT_ID']), true, 301); return; }
         $userId = $this->userId();
@@ -251,7 +251,7 @@ class Parabd extends Bdo_Controller
             if ($userId && intval($revision['AUTHOR_ID']) === $userId) $ownRevisions[] = $revision;
             else $revisionsToVote[] = $revision;
         }
-        $from = getVal('from', '');
+        $from = Bdo_Input::get('from', '');
         if ($from === 'collection') {
             $backUrl = BDO_URL . 'macollection/parabd';
             $backLabel = '← Ma collection Para-BD';
@@ -274,7 +274,7 @@ class Parabd extends Bdo_Controller
 
     private function renderMiniFiche()
     {
-        $id = getVal('id', '');
+        $id = Bdo_Input::get('id', '');
         $item = null;
         if (is_string($id) && ctype_digit($id) && (int) $id > 0 && (int) $id <= 4294967295) {
             $item = $this->service()->getItem((int) $id);
@@ -296,7 +296,7 @@ class Parabd extends Bdo_Controller
     public function Autocomplete()
     {
         if (!$this->enabled()) return;
-        $this->handle(function () { return array('suggestions' => $this->service()->autocompleteCatalogue(getVal('term', ''))); });
+        $this->handle(function () { return array('suggestions' => $this->service()->autocompleteCatalogue(Bdo_Input::get('term', ''))); });
     }
 
     /**
@@ -309,7 +309,7 @@ class Parabd extends Bdo_Controller
         if (!$this->enabled()) return;
         $this->handle(function () {
             $ids = array();
-            foreach (explode(',', getVal('item_ids', '')) as $raw) {
+            foreach (explode(',', Bdo_Input::get('item_ids', '')) as $raw) {
                 $id = intval(trim($raw));
                 if ($id) $ids[$id] = $id;
             }
@@ -322,7 +322,7 @@ class Parabd extends Bdo_Controller
     public function Fieldautocomplete()
     {
         if (!$this->enabled()) return;
-        $this->handle(function () { return array('suggestions' => $this->service()->autocompleteField(getVal('field', ''), getVal('term', ''))); });
+        $this->handle(function () { return array('suggestions' => $this->service()->autocompleteField(Bdo_Input::get('field', ''), Bdo_Input::get('term', ''))); });
     }
 
     public function Charte()
@@ -337,12 +337,12 @@ class Parabd extends Bdo_Controller
     {
         if (!$this->enabled()) return;
         $input = array(
-            'TITLE' => getVal('title', getVal('q', '')), 'TYPE_ID' => getValInteger('type_id', 0), 'MANUFACTURER' => getVal('manufacturer', ''),
-            'PUBLISHER' => getVal('publisher', ''),
-            'RELEASE_DATE' => getVal('release_date', ''), 'WIDTH_MM' => getVal('width_mm', ''), 'HEIGHT_MM' => getVal('height_mm', ''), 'DEPTH_MM' => getVal('depth_mm', ''),
-            'AUTHOR_ID' => getValInteger('author_id', 0), 'SERIES_ID' => getValInteger('series_id', 0), 'TOME_ID' => getValInteger('tome_id', 0)
+            'TITLE' => Bdo_Input::get('title', Bdo_Input::get('q', '')), 'TYPE_ID' => Bdo_Input::getInteger('type_id', 0), 'MANUFACTURER' => Bdo_Input::get('manufacturer', ''),
+            'PUBLISHER' => Bdo_Input::get('publisher', ''),
+            'RELEASE_DATE' => Bdo_Input::get('release_date', ''), 'WIDTH_MM' => Bdo_Input::get('width_mm', ''), 'HEIGHT_MM' => Bdo_Input::get('height_mm', ''), 'DEPTH_MM' => Bdo_Input::get('depth_mm', ''),
+            'AUTHOR_ID' => Bdo_Input::getInteger('author_id', 0), 'SERIES_ID' => Bdo_Input::getInteger('series_id', 0), 'TOME_ID' => Bdo_Input::getInteger('tome_id', 0)
         );
-        $identifiers = json_decode(getVal('identifiers', '[]'), true);
+        $identifiers = json_decode(Bdo_Input::get('identifiers', '[]'), true);
         $input['identifiers'] = is_array($identifiers) ? $identifiers : array();
         $this->handle(function () use ($input) { return array('candidates' => $this->service()->searchDuplicates($input)); });
     }
@@ -381,7 +381,7 @@ class Parabd extends Bdo_Controller
     public function Removecopy()
     {
         if (!$this->enabled() || !$this->requireMutation('parabd-write')) return;
-        $this->handle(function () { $this->service()->removeCopy($this->userId(), postValInteger('copy_id', 0)); return array(); });
+        $this->handle(function () { $this->service()->removeCopy($this->userId(), Bdo_Input::postInteger('copy_id', 0)); return array(); });
     }
 
     public function Contribute()
@@ -389,26 +389,26 @@ class Parabd extends Bdo_Controller
         if (!$this->enabled() || !$this->requireMutation('parabd-write')) return;
         $this->handle(function () {
             if (!empty($_POST['accept_charter'])) $this->service()->acceptCharter($this->userId(), true);
-            return $this->service()->contribute($this->userId(), postValInteger('item_id', 0), postValInteger('base_revision_no', 0), strtoupper(postVal('field', '')), postVal('value', ''));
+            return $this->service()->contribute($this->userId(), Bdo_Input::postInteger('item_id', 0), Bdo_Input::postInteger('base_revision_no', 0), strtoupper(Bdo_Input::post('field', '')), Bdo_Input::post('value', ''));
         });
     }
 
     public function Vote()
     {
         if (!$this->enabled() || !$this->requireMutation('parabd-write')) return;
-        $this->handle(function () { return $this->service()->vote($this->userId(), postValInteger('revision_id', 0), postVal('vote', ''), postVal('reason', '')); });
+        $this->handle(function () { return $this->service()->vote($this->userId(), Bdo_Input::postInteger('revision_id', 0), Bdo_Input::post('vote', ''), Bdo_Input::post('reason', '')); });
     }
 
     public function Comment()
     {
         if (!$this->enabled() || !$this->requireMutation('parabd-write')) return;
-        $this->handle(function () { return array('discussion_id' => $this->service()->addDiscussionComment($this->userId(), postValInteger('item_id', 0), postValInteger('revision_id', 0), postVal('body', ''))); });
+        $this->handle(function () { return array('discussion_id' => $this->service()->addDiscussionComment($this->userId(), Bdo_Input::postInteger('item_id', 0), Bdo_Input::postInteger('revision_id', 0), Bdo_Input::post('body', ''))); });
     }
 
     public function Report()
     {
         if (!$this->enabled() || !$this->requireMutation('parabd-write')) return;
-        $this->handle(function () { return array('report_id' => $this->service()->report($this->userId(), postVal('target_type', ''), postValInteger('target_id', 0), postVal('reason', ''), postVal('details', ''))); });
+        $this->handle(function () { return array('report_id' => $this->service()->report($this->userId(), Bdo_Input::post('target_type', ''), Bdo_Input::postInteger('target_id', 0), Bdo_Input::post('reason', ''), Bdo_Input::post('details', ''))); });
     }
 
     public function Media()
@@ -416,7 +416,7 @@ class Parabd extends Bdo_Controller
         if (!$this->enabled() || !$this->requireMutation('parabd-write')) return;
         $this->handle(function () {
             if (!empty($_POST['accept_charter'])) $this->service()->acceptCharter($this->userId(), true);
-            return array('media_id' => $this->service()->addMedia($this->userId(), postValInteger('item_id', 0), isset($_FILES['visual']) ? $_FILES['visual'] : null, postVal('media_type', 'GALLERY'), postVal('visual_url', ''), postValInteger('is_explicit', 0) === 1));
+            return array('media_id' => $this->service()->addMedia($this->userId(), Bdo_Input::postInteger('item_id', 0), isset($_FILES['visual']) ? $_FILES['visual'] : null, Bdo_Input::post('media_type', 'GALLERY'), Bdo_Input::post('visual_url', ''), Bdo_Input::postInteger('is_explicit', 0) === 1));
         });
     }
 }

@@ -13,9 +13,9 @@ class Adminnews extends Bdo_Controller {
          * Liste des news
          */
         if (User::minAccesslevel(1)) {
-            $act = getVal("act");
-            $status = getVal("status");
-            $newsid = getVal("newsid");
+            $act = Bdo_Input::get("act");
+            $status = Bdo_Input::get("status");
+            $newsid = Bdo_Input::get("newsid");
 
             $this->loadModel("News");
 // LISTE LES NEWS
@@ -56,18 +56,18 @@ class Adminnews extends Bdo_Controller {
         if (User::minAccesslevel(1)) {
             $this->loadModel("News");
             $this->loadModel("Newstype");
-            $status = getVal("status");
-            $newsid = getVal("newsid",0);
+            $status = Bdo_Input::get("status");
+            $newsid = Bdo_Input::get("newsid",0);
             if ($status == "ok") {
                 /*
                  * Enregistrement de la news
                  */
-                $newsid = postVal("newsid",0);
+                $newsid = Bdo_Input::post("newsid",0);
                 $this->News->set_dataPaste(array(
-                    "news_titre" => postVal("txttitre"),
-                    "news_text" => postVal("txtcontent"),
-                    "news_level" => postVal("news-level"),
-                    "ID_NEWS_TYPE" => postVal("news-type")
+                    "news_titre" => Bdo_Input::post("txttitre"),
+                    "news_text" => Bdo_Input::post("txtcontent"),
+                    "news_level" => Bdo_Input::post("news-level"),
+                    "ID_NEWS_TYPE" => Bdo_Input::post("news-type")
                 ));
                 if ($newsid > 0) {
                     // cas mise à jour

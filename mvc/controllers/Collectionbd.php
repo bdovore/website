@@ -8,8 +8,8 @@
 class CollectionBd extends Bdo_Controller {
 
     public function Index() {
-        $ID_COLLECTION = getValInteger('id_collection',1);
-        $page = getValInteger('page',1);
+        $ID_COLLECTION = Bdo_Input::getInteger('id_collection',1);
+        $page = Bdo_Input::getInteger('page',1);
         $this->loadModel('Collection');
         $this->loadModel("Edition");
         

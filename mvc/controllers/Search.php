@@ -46,7 +46,7 @@ class Search extends Bdo_Controller
     public function Auto()
     {
         Bdo_Cfg::setVar('debug', false);
-        $value = getVal('term', '');
+        $value = Bdo_Input::get('term', '');
         $term = is_string($value) ? trim($value) : '';
         $length = mb_strlen($term);
         $suggestions = [];

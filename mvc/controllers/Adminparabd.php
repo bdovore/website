@@ -12,7 +12,7 @@ class Adminparabd extends Bdo_Controller
     {
         if (!defined('BDO_PARABD_ENABLED') || !BDO_PARABD_ENABLED) { http_response_code(404); die('Fonctionnalité Para-BD indisponible.'); }
         if (!User::minAccesslevel(1)) { http_response_code(403); die('Accès refusé.'); }
-        if ($mutation && ($_SERVER['REQUEST_METHOD'] !== 'POST' || !parabdValidateCsrf('parabd-admin', postVal('csrf_token', '')))) {
+        if ($mutation && ($_SERVER['REQUEST_METHOD'] !== 'POST' || !parabdValidateCsrf('parabd-admin', Bdo_Input::post('csrf_token', '')))) {
             http_response_code($_SERVER['REQUEST_METHOD'] === 'POST' ? 403 : 405); die('Requête Para-BD invalide.');
         }
         return true;
@@ -45,8 +45,8 @@ class Adminparabd extends Bdo_Controller
         $this->view->addCssFile('style/parabd.css?v=20260831a');
         $this->view->addJavascriptFile('script/parabd-admin.js?v=20260823a');
         $itemId = $item ? intval($item['ID_ITEM']) : 0;
-        $reportId = getValInteger('report_id', postValInteger('report_id', 0));
-        $duplicateCheckPerformed = $mode === 'edit' && getValInteger('check_duplicates', 0) === 1;
+        $reportId = Bdo_Input::getInteger('report_id', Bdo_Input::postInteger('report_id', 0));
+        $duplicateCheckPerformed = $mode === 'edit' && Bdo_Input::getInteger('check_duplicates', 0) === 1;
         $this->view->set_var(array(
             'PAGETITLE' => $mode === 'create' ? 'Créer une fiche Para-BD' : 'Modifier la fiche Para-BD #' . intval($item['ID_ITEM']),
             'ROBOTS' => 'noindex,nofollow', 'types' => $this->service()->getTypes(), 'item' => $item, 'mode' => $mode,
@@ -57,8 +57,8 @@ class Adminparabd extends Bdo_Controller
             'duplicate_check_performed' => $duplicateCheckPerformed,
             'duplicate_candidates' => $duplicateCheckPerformed ? $this->service()->searchDuplicatesForItem($itemId) : array(),
             'csrf_token' => parabdCsrfToken('parabd-admin'), 'form_error' => $error, 'media_error' => $mediaError,
-            'saved' => getValInteger('saved', 0), 'media_saved' => getValInteger('media_saved', 0), 'media_deleted' => getValInteger('media_deleted', 0),
-            'revision_decision' => getVal('revision_decision', '')
+            'saved' => Bdo_Input::getInteger('saved', 0), 'media_saved' => Bdo_Input::getInteger('media_saved', 0), 'media_deleted' => Bdo_Input::getInteger('media_deleted', 0),
+            'revision_decision' => Bdo_Input::get('revision_decision', '')
         ));
         $this->view->render();
     }
@@ -67,13 +67,13 @@ class Adminparabd extends Bdo_Controller
     {
         $this->guard();
         $this->view->addCssFile('style/parabd.css?v=20260902a');
-        $search = getVal('q', ''); $status = getVal('status', '');
-        $perPage = getValInteger('per_page', 20);
+        $search = Bdo_Input::get('q', ''); $status = Bdo_Input::get('status', '');
+        $perPage = Bdo_Input::getInteger('per_page', 20);
         if (!in_array($perPage, array(10, 20, 50), true)) $perPage = 20;
-        $sort = getVal('sort', 'updated');
+        $sort = Bdo_Input::get('sort', 'updated');
         if (!in_array($sort, array('id','title','status','copies','history','updated'), true)) $sort = 'updated';
-        $dir = (strtoupper(getVal('dir', 'DESC')) === 'ASC') ? 'ASC' : 'DESC';
-        $page = max(1, getValInteger('page', 1));
+        $dir = (strtoupper(Bdo_Input::get('dir', 'DESC')) === 'ASC') ? 'ASC' : 'DESC';
+        $page = max(1, Bdo_Input::getInteger('page', 1));
         $rows = $this->service()->getAdminCatalogue($search, $status, $sort, $dir);
         $totalRows = count($rows);
         $totalPages = max(1, (int) ceil($totalRows / $perPage));
@@ -111,7 +111,7 @@ class Adminparabd extends Bdo_Controller
     public function Edit()
     {
         $this->guard($_SERVER['REQUEST_METHOD'] === 'POST');
-        $itemId = $_SERVER['REQUEST_METHOD'] === 'POST' ? postValInteger('item_id', 0) : getValInteger('id', 0);
+        $itemId = $_SERVER['REQUEST_METHOD'] === 'POST' ? Bdo_Input::postInteger('item_id', 0) : Bdo_Input::getInteger('id', 0);
         $item = $this->service()->getAdminItem($itemId);
         if (!$item) { http_response_code(404); die('Objet Para-BD introuvable.'); }
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') { $this->renderEditor($item, 'edit'); return; }
@@ -127,7 +127,7 @@ class Adminparabd extends Bdo_Controller
     public function Media()
     {
         $this->guard(true);
-        $itemId = postValInteger('item_id', 0);
+        $itemId = Bdo_Input::postInteger('item_id', 0);
         $item = $this->service()->getAdminItem($itemId);
         if (!$item) { http_response_code(404); die('Objet Para-BD introuvable.'); }
         try {
@@ -142,9 +142,9 @@ class Adminparabd extends Bdo_Controller
     public function DeleteMedia()
     {
         $this->guard(true);
-        $itemId = postValInteger('item_id', 0);
+        $itemId = Bdo_Input::postInteger('item_id', 0);
         try {
-            $this->service()->adminDeleteMedia($this->adminId(), $itemId, postValInteger('media_id', 0));
+            $this->service()->adminDeleteMedia($this->adminId(), $itemId, Bdo_Input::postInteger('media_id', 0));
             header('Location: ' . BDO_URL . 'adminparabd/edit?id=' . $itemId . '&media_deleted=1' . ($this->reportQuery() ?: '') . '#visuels');
         } catch (Throwable $error) {
             http_response_code($error instanceof ParabdException && $error->errorCode === 'NOT_FOUND' ? 404 : 422);
@@ -156,8 +156,8 @@ class Adminparabd extends Bdo_Controller
     {
         if ($_SERVER['REQUEST_METHOD'] === 'GET') {
             $this->guard();
-            $source = $this->service()->getItem(getValInteger('source_id', 0), true);
-            $target = $this->service()->getItem(getValInteger('target_id', 0), true);
+            $source = $this->service()->getItem(Bdo_Input::getInteger('source_id', 0), true);
+            $target = $this->service()->getItem(Bdo_Input::getInteger('target_id', 0), true);
             if (!$source || !$target) { http_response_code(404); die('Fiche à fusionner introuvable.'); }
             $this->view->addCssFile('style/parabd.css?v=20260823b');
             $this->view->set_var(array('PAGETITLE' => 'Fusion Para-BD', 'ROBOTS' => 'noindex,nofollow', 'source' => $source, 'target' => $target, 'csrf_token' => parabdCsrfToken('parabd-admin')));
@@ -165,25 +165,25 @@ class Adminparabd extends Bdo_Controller
             return;
         }
         $this->mutate(function () {
-            $sourceId = postValInteger('source_id', 0); $targetId = postValInteger('target_id', 0);
+            $sourceId = Bdo_Input::postInteger('source_id', 0); $targetId = Bdo_Input::postInteger('target_id', 0);
             $source = $this->service()->getItem($sourceId, true); $target = $this->service()->getItem($targetId, true);
             if (!$source || !$target) throw new ParabdException('NOT_FOUND', 'Fiche à fusionner introuvable.');
-            $choices = postVal('prefer', array()); $fields = array();
+            $choices = Bdo_Input::post('prefer', array()); $fields = array();
             if (is_array($choices)) foreach ($choices as $field => $choice) {
                 if ($choice === 'source' && array_key_exists($field, $source)) $fields[$field] = $source[$field];
                 elseif ($choice === 'target' && array_key_exists($field, $target)) $fields[$field] = $target[$field];
             }
-            $this->service()->merge(intval($_SESSION['userConnect']->user_id), $sourceId, $targetId, $fields, postValInteger('primary_media_id', 0));
+            $this->service()->merge(intval($_SESSION['userConnect']->user_id), $sourceId, $targetId, $fields, Bdo_Input::postInteger('primary_media_id', 0));
         });
     }
 
     public function Revision()
     {
         $this->guard(true);
-        $decision = postVal('decision', '');
+        $decision = Bdo_Input::post('decision', '');
         if (!in_array($decision, array('accept', 'reject'), true)) { http_response_code(422); die('Décision de validation invalide.'); }
         try {
-            $result = $this->service()->resolveRevision($this->adminId(), postValInteger('revision_id', 0), $decision === 'accept');
+            $result = $this->service()->resolveRevision($this->adminId(), Bdo_Input::postInteger('revision_id', 0), $decision === 'accept');
             header('Location: ' . BDO_URL . 'adminparabd/edit?id=' . intval($result['item_id']) . '&revision_decision=' . ($decision === 'accept' ? 'accepted' : 'rejected'));
         } catch (Throwable $error) {
             http_response_code($error instanceof ParabdException && $error->errorCode === 'NOT_FOUND' ? 404 : 422);
@@ -195,21 +195,21 @@ class Adminparabd extends Bdo_Controller
     {
         $this->guard(true);
         try {
-            $result = $this->service()->resolveReport($this->adminId(), postValInteger('report_id', 0), 'RESOLVED');
+            $result = $this->service()->resolveReport($this->adminId(), Bdo_Input::postInteger('report_id', 0), 'RESOLVED');
             header('Location: ' . BDO_URL . 'adminparabd/edit?id=' . intval($result['item_id']) . '&report_resolved=1');
         } catch (Throwable $error) { http_response_code($error instanceof ParabdException && $error->errorCode === 'NOT_FOUND' ? 404 : 422); die(htmlspecialchars($error->getMessage(), ENT_QUOTES, 'UTF-8')); }
     }
 
     public function Duplicate()
     {
-        $this->mutate(function () { $this->service()->resolveDuplicate(intval($_SESSION['userConnect']->user_id), postValInteger('duplicate_id', 0), 'IGNORED'); }, 'adminparabd/queues#doublons-potentiels');
+        $this->mutate(function () { $this->service()->resolveDuplicate(intval($_SESSION['userConnect']->user_id), Bdo_Input::postInteger('duplicate_id', 0), 'IGNORED'); }, 'adminparabd/queues#doublons-potentiels');
     }
 
     public function Visibility()
     {
         $this->guard(true);
         try {
-            $result = $this->service()->moderateItem($this->adminId(), postValInteger('item_id', 0), postVal('status', '') === 'ACTIVE' ? 'ACTIVE' : 'HIDDEN');
+            $result = $this->service()->moderateItem($this->adminId(), Bdo_Input::postInteger('item_id', 0), Bdo_Input::post('status', '') === 'ACTIVE' ? 'ACTIVE' : 'HIDDEN');
             header('Location: ' . BDO_URL . 'adminparabd/edit?id=' . intval($result['item_id']) . '&visibility=' . strtolower($result['status']));
         } catch (Throwable $error) { http_response_code($error instanceof ParabdException && $error->errorCode === 'NOT_FOUND' ? 404 : 422); die(htmlspecialchars($error->getMessage(), ENT_QUOTES, 'UTF-8')); }
     }
@@ -218,8 +218,8 @@ class Adminparabd extends Bdo_Controller
     {
         $this->guard(true);
         try {
-            $itemId = postValInteger('item_id', 0);
-            $this->service()->addDiscussionComment($this->adminId(), $itemId, postValInteger('revision_id', 0), postVal('body', ''), true);
+            $itemId = Bdo_Input::postInteger('item_id', 0);
+            $this->service()->addDiscussionComment($this->adminId(), $itemId, Bdo_Input::postInteger('revision_id', 0), Bdo_Input::post('body', ''), true);
             header('Location: ' . BDO_URL . 'adminparabd/edit?id=' . $itemId . '#discussion');
         } catch (Throwable $error) { http_response_code($error instanceof ParabdException && $error->errorCode === 'NOT_FOUND' ? 404 : 422); die(htmlspecialchars($error->getMessage(), ENT_QUOTES, 'UTF-8')); }
     }
@@ -228,15 +228,15 @@ class Adminparabd extends Bdo_Controller
     {
         $this->guard(true);
         try {
-            $itemId = postValInteger('item_id', 0);
-            $this->service()->hideDiscussionComment($this->adminId(), postValInteger('discussion_id', 0));
+            $itemId = Bdo_Input::postInteger('item_id', 0);
+            $this->service()->hideDiscussionComment($this->adminId(), Bdo_Input::postInteger('discussion_id', 0));
             header('Location: ' . BDO_URL . 'adminparabd/edit?id=' . $itemId . '#discussion');
         } catch (Throwable $error) { http_response_code($error instanceof ParabdException && $error->errorCode === 'NOT_FOUND' ? 404 : 422); die(htmlspecialchars($error->getMessage(), ENT_QUOTES, 'UTF-8')); }
     }
 
     private function reportQuery()
     {
-        $reportId = postValInteger('report_id', 0);
+        $reportId = Bdo_Input::postInteger('report_id', 0);
         return $reportId ? '&report_id=' . $reportId : '';
     }
 }

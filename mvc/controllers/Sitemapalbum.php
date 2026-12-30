@@ -9,8 +9,8 @@
 class Sitemapalbum extends Bdo_Controller {
 
     public function Index () {
-        $top = getValInteger("top",10000);
-        $page = getValInteger("page",1);
+        $top = Bdo_Input::getInteger("top",10000);
+        $page = Bdo_Input::getInteger("page",1);
         $this->loadModel("Tome");
 
         $start = ($page-1)*$top;

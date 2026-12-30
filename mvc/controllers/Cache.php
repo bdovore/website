@@ -56,7 +56,7 @@ class Cache extends Bdo_Controller
                 83
         ); // Publicité,Revue de prépublication,Périodique
 
-        $continuer = getVal('continuer', '');
+        $continuer = Bdo_Input::get('continuer', '');
         $query = "
         SELECT
             bd_tome.ID_TOME,
@@ -107,8 +107,8 @@ class Cache extends Bdo_Controller
         if (! User::minAccesslevel(1)) {
             die("Vous n'avez pas accès à cette page");
         }
-        $nbruser_ID_TOME = getValInteger('nbruser_ID_TOME', 0) + 0;
-        $continuer = getVal('continuer', '');
+        $nbruser_ID_TOME = Bdo_Input::getInteger('nbruser_ID_TOME', 0) + 0;
+        $continuer = Bdo_Input::get('continuer', '');
 
         $nbruser_ID_TOME_next = $nbruser_ID_TOME - 500;
 
@@ -135,7 +135,7 @@ class Cache extends Bdo_Controller
         ));
 
         if (isset($_GET['noRender'])) {
-            $boucle = getValInteger('boucle', 1);
+            $boucle = Bdo_Input::getInteger('boucle', 1);
 
             // retour sur cron
             if ($continuer != 'non') {
@@ -158,8 +158,8 @@ class Cache extends Bdo_Controller
         if (! User::minAccesslevel(1)) {
             die("Vous n'avez pas accès à cette page");
         }
-        $nbruser_ID_EDITION = getVal('nbruser_ID_EDITION', '') + 0;
-        $continuer = getVal('continuer', '');
+        $nbruser_ID_EDITION = Bdo_Input::get('nbruser_ID_EDITION', '') + 0;
+        $continuer = Bdo_Input::get('continuer', '');
 
         $nbruser_ID_EDITION_next = $nbruser_ID_EDITION - 1000;
 
@@ -189,7 +189,7 @@ WHERE bd_edition_stat.ID_EDITION BETWEEN " . $nbruser_ID_EDITION_next . " AND " 
 
 
         if (isset($_GET['noRender'])) {
-            $boucle = getValInteger('boucle', 1);
+            $boucle = Bdo_Input::getInteger('boucle', 1);
 
             // retour sur cron
             if ($continuer != 'non') {
@@ -212,8 +212,8 @@ WHERE bd_edition_stat.ID_EDITION BETWEEN " . $nbruser_ID_EDITION_next . " AND " 
         if (! User::minAccesslevel(1)) {
             die("Vous n'avez pas accès à cette page");
         }
-        $nbruser_ID_SERIE = getValInteger('nbruser_ID_SERIE', 0) + 0;
-        $continuer = getVal('continuer', '');
+        $nbruser_ID_SERIE = Bdo_Input::getInteger('nbruser_ID_SERIE', 0) + 0;
+        $continuer = Bdo_Input::get('continuer', '');
 
         $nbruser_ID_SERIE_next = $nbruser_ID_SERIE - 100;
 
@@ -242,7 +242,7 @@ WHERE bd_edition_stat.ID_EDITION BETWEEN " . $nbruser_ID_EDITION_next . " AND " 
         ));
 
         if (isset($_GET['noRender'])) {
-            $boucle = getValInteger('boucle', 1);
+            $boucle = Bdo_Input::getInteger('boucle', 1);
 
             // retour sur cron
             if ($continuer != 'non') {

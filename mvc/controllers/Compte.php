@@ -14,7 +14,7 @@ class Compte extends Bdo_Controller {
         // Même session et mêmes contrôles que le formulaire classique, sans navigation.
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST'
             && ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'XMLHttpRequest'
-            && postVal('account_login_form', '') === 'floating') {
+            && Bdo_Input::post('account_login_form', '') === 'floating') {
             $user = Bdo_Cfg::user();
             $authenticated = User::minAccesslevel(2) && !$user->error;
             $needsPseudo = !$authenticated && !empty($user->loginNeedsPseudo);
@@ -30,8 +30,8 @@ class Compte extends Bdo_Controller {
             $this->view->render();
             return;
         }
-        $returnToProfile = getVal('retour') === 'compte';
-        $mobile = getVal('mobile') === 'T';
+        $returnToProfile = Bdo_Input::get('retour') === 'compte';
+        $mobile = Bdo_Input::get('mobile') === 'T';
         if (User::minAccesslevel(2)) {
             if ($returnToProfile) {
                 header('Location: ' . BDO_URL . 'compte' . ($mobile ? '?mobile=T' : ''), true, 303);
@@ -53,7 +53,7 @@ class Compte extends Bdo_Controller {
         $this->view->layout = 'account';
         $this->view->a_phtmlFile = array('BODY' => 'compte/connexion');
         $this->view->set_var(array('PAGETITLE' => 'Connexion à BDovore', 'login_form_action' => $action, 'login_error' => is_string($user->error) ? $user->error : '',
-            'login_identifier' => is_string(postVal('user_login', '')) ? postVal('user_login', '') : '', 'login_pseudo' => is_string(postVal('user_pseudo', '')) ? postVal('user_pseudo', '') : '',
+            'login_identifier' => is_string(Bdo_Input::post('user_login', '')) ? Bdo_Input::post('user_login', '') : '', 'login_pseudo' => is_string(Bdo_Input::post('user_pseudo', '')) ? Bdo_Input::post('user_pseudo', '') : '',
             'login_needs_pseudo' => !empty($user->loginNeedsPseudo),
             'login_pending_validation' => !empty($user->loginPendingValidation)));
         $this->view->render();
@@ -66,16 +66,16 @@ class Compte extends Bdo_Controller {
         }
         require_once dirname(__DIR__) . '/models/MobileAccount.php';
         try {
-            if (postVal('txtpass1') !== postVal('txtpass2')) throw new MobileAccountException('Les mots de passe ne correspondent pas.');
+            if (Bdo_Input::post('txtpass1') !== Bdo_Input::post('txtpass2')) throw new MobileAccountException('Les mots de passe ne correspondent pas.');
             $service = new MobileAccount();
-            $service->initialPassword($service->user($_SESSION['userConnect']->user_id), array('password' => postVal('txtpass1')));
+            $service->initialPassword($service->user($_SESSION['userConnect']->user_id), array('password' => Bdo_Input::post('txtpass1')));
             echo GetMetaTag(2, 'Votre mot de passe est défini. Reconnectez-vous avec votre pseudo ou Google/Apple.', BDO_URL . 'compte/connexion');
         } catch (MobileAccountException $e) { $this->accountFailure($e->getMessage()); }
     }
 
     private function mutationGuard()
     {
-        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST' || !adminValidateCsrf('account', postVal('csrf_token', ''))) {
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST' || !adminValidateCsrf('account', Bdo_Input::post('csrf_token', ''))) {
             http_response_code(403);
             exit('Formulaire expiré. Rechargez votre profil puis réessayez.');
         }
@@ -123,7 +123,7 @@ class Compte extends Bdo_Controller {
     {
         $this->view->layout = 'account';
         $this->view->a_phtmlFile = array('BODY' => 'compte/confirmation');
-        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && postVal('resend_expired', '') === '1') {
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && Bdo_Input::post('resend_expired', '') === '1') {
             $this->mutationGuard();
             $expiredId = $_SESSION['account_resend_challenge'] ?? '';
             try {
@@ -135,7 +135,7 @@ class Compte extends Bdo_Controller {
             }
             return;
         }
-        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && postVal('resend_pending_login', '') === '1') {
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && Bdo_Input::post('resend_pending_login', '') === '1') {
             $this->mutationGuard();
             $pendingUserId = intval($_SESSION['account_pending_login_user_id'] ?? 0);
             try {
@@ -147,9 +147,9 @@ class Compte extends Bdo_Controller {
             }
             return;
         }
-        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && getVal('c', '') !== '') {
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && Bdo_Input::get('c', '') !== '') {
             $service = $this->accountService();
-            $challengeId = getVal('c', '');
+            $challengeId = Bdo_Input::get('c', '');
             $challenge = $service->pendingChallenge($challengeId);
             if (!$challenge) {
                 $expired = $service->expiredRegistrationChallenge($challengeId);
@@ -189,7 +189,7 @@ class Compte extends Bdo_Controller {
                 'expires_at' => strtotime($challenge->expires_at),
             );
             if ($challenge->purpose === 'register') {
-                $code = getVal('code', '');
+                $code = Bdo_Input::get('code', '');
                 if (is_string($code) && preg_match('/^[0-9]{8}$/D', $code)) {
                     $entry['prefill_code'] = $code;
                 }
@@ -215,14 +215,14 @@ class Compte extends Bdo_Controller {
             try {
                 $service = $this->accountService();
                 $service->throttle('verify-ip', $_SERVER['REMOTE_ADDR'] ?? 'unknown', 30, 900);
-                $input = array('challenge_id' => $pending['challenge_id'], 'code' => postVal('code', ''), 'password' => postVal('password', ''));
+                $input = array('challenge_id' => $pending['challenge_id'], 'code' => Bdo_Input::post('code', ''), 'password' => Bdo_Input::post('password', ''));
                 $activatedByReset = false;
                 if ($pending['purpose'] === 'register') {
                     $user = $service->verifyRegistration($input);
                     try { (new User())->setForumAccount($user->username, bin2hex(random_bytes(24)), $user->email); }
                     catch (Throwable $e) { error_log('[account] forum_unavailable'); }
                 } elseif ($pending['purpose'] === 'reset') {
-                    if ($input['password'] !== postVal('password_confirmation', '')) throw new MobileAccountException('Les mots de passe ne correspondent pas.');
+                    if ($input['password'] !== Bdo_Input::post('password_confirmation', '')) throw new MobileAccountException('Les mots de passe ne correspondent pas.');
                     $resetResult = $service->resetPassword($input);
                     if (!empty($resetResult['activated']) && !empty($resetResult['user'])) {
                         $activatedByReset = true;
@@ -262,11 +262,11 @@ class Compte extends Bdo_Controller {
         /*
          * Affichage du profil ou de l'écran de connexion
          */
-        $mobile = getVal("mobile",""); // Conserve le contexte du navigateur mobile après les formulaires.
+        $mobile = Bdo_Input::get("mobile",""); // Conserve le contexte du navigateur mobile après les formulaires.
         $profileUrl = BDO_URL . 'compte' . ($mobile === 'T' ? '?mobile=T' : '');
         if (User::minAccesslevel(2)) {
-            $requestedUserId = intval(getVal("user_id", 0));
-            $act = getVal("act", "");
+            $requestedUserId = intval(Bdo_Input::get("user_id", 0));
+            $act = Bdo_Input::get("act", "");
             if ($requestedUserId > 0 && $requestedUserId !== intval($_SESSION["userConnect"]->user_id)) {
                 if ($act === "" && User::minAccesslevel(1)) {
                     header('Location: ' . BDO_URL . 'admin/user?id=' . $requestedUserId, true, 303);
@@ -289,16 +289,16 @@ class Compte extends Bdo_Controller {
                 try {
                     $service = $this->accountService();
                     $user = $service->user($profile_user_id);
-                    $email = postVal('txtemail', '');
+                    $email = Bdo_Input::post('txtemail', '');
                     if (!is_string($email)) throw new MobileAccountException('Adresse e-mail invalide.');
-                    $verifyEmail = trim($email) !== $user->email || postVal('verify_email', '') === '1';
+                    $verifyEmail = trim($email) !== $user->email || Bdo_Input::post('verify_email', '') === '1';
                     // E-mail is never written by the profile update without verification.
                     if ($verifyEmail) {
-                        $result = $service->requestEmail($user, array('email' => $email, 'current_password' => postVal('current_password', '')));
+                        $result = $service->requestEmail($user, array('email' => $email, 'current_password' => Bdo_Input::post('current_password', '')));
                     }
-                    $service->updateProfile($user, array('location' => postVal('txtlocation', $user->location ?? ''), 'birthday' => postVal('txtanniv', $user->birthday ?? ''),
-                        'open_collection' => postVal('lstOpenCollec') === 'Y', 'explicit_content' => postVal('lstAdultContent') === '1',
-                        'newsletter' => postVal('txtNewsletter', null) === null ? intval($user->ABT_NEWS) === 1 : postVal('txtNewsletter') === 'checked', 'square_type' => intval(postVal('lstCarre', 0))));
+                    $service->updateProfile($user, array('location' => Bdo_Input::post('txtlocation', $user->location ?? ''), 'birthday' => Bdo_Input::post('txtanniv', $user->birthday ?? ''),
+                        'open_collection' => Bdo_Input::post('lstOpenCollec') === 'Y', 'explicit_content' => Bdo_Input::post('lstAdultContent') === '1',
+                        'newsletter' => Bdo_Input::post('txtNewsletter', null) === null ? intval($user->ABT_NEWS) === 1 : Bdo_Input::post('txtNewsletter') === 'checked', 'square_type' => intval(Bdo_Input::post('lstCarre', 0))));
                     if ($verifyEmail) $this->pendingConfirmation('email', $result);
                     else echo GetMetaTag(2, 'Votre profil a été mis à jour.', $profileUrl);
                 } catch (MobileAccountException $e) { $this->accountFailure($e->getMessage()); }
@@ -320,7 +320,7 @@ class Compte extends Bdo_Controller {
                 }
                 $actor = new User(intval($_SESSION['userConnect']->user_id));
                 $actor->load();
-                if (!AccountSecurity::verifyPassword(postVal('current_password', ''), $actor)) { $this->accountFailure('Mot de passe actuel invalide.'); return; }
+                if (!AccountSecurity::verifyPassword(Bdo_Input::post('current_password', ''), $actor)) { $this->accountFailure('Mot de passe actuel invalide.'); return; }
                 User::deleteAllDataForUser($profile_user_id);
                 
                 $mail_adress = $useremail;
@@ -343,10 +343,10 @@ class Compte extends Bdo_Controller {
             else if ($act == "newpass") {
                     $actor = new User(intval($_SESSION['userConnect']->user_id));
                     $actor->load();
-                    if (!AccountSecurity::verifyPassword(postVal('current_password', ''), $actor)) { $this->accountFailure('Mot de passe actuel invalide.'); return; }
+                    if (!AccountSecurity::verifyPassword(Bdo_Input::post('current_password', ''), $actor)) { $this->accountFailure('Mot de passe actuel invalide.'); return; }
                 // control du mot de pass et udpate
-                    $newpass1 = postVal("txtpass1");
-                    $newpass2 = postVal("txtpass2");
+                    $newpass1 = Bdo_Input::post("txtpass1");
+                    $newpass2 = Bdo_Input::post("txtpass2");
                     $validpassword = Checkpassword($newpass1);
                     if ($validpassword != 1) {
                         echo GetMetaTag(5, $validpassword . ' Vous allez etre redirig&eacute;.', ($profileUrl));
@@ -356,7 +356,7 @@ class Compte extends Bdo_Controller {
                         if (BDO_MOBILE_API_ENABLED && intval($profile_user_id) === intval($actor->user_id)) {
                             require_once dirname(__DIR__) . '/models/MobileAccount.php';
                             try {
-                                (new MobileAccount())->changePassword($actor, array('current_password' => postVal('current_password', ''), 'password' => $newpass2));
+                                (new MobileAccount())->changePassword($actor, array('current_password' => Bdo_Input::post('current_password', ''), 'password' => $newpass2));
                                 echo GetMetaTag(2, 'Votre mot de passe est modifié. Veuillez vous reconnecter.', $profileUrl);
                             } catch (MobileAccountException $e) { $this->accountFailure($e->getMessage()); }
                             return;
@@ -443,12 +443,12 @@ class Compte extends Bdo_Controller {
     public function Inscription() {
         $this->view->layout = 'account';
         $this->view->a_phtmlFile = array('BODY' => 'compte/inscription');
-        if (getVal('act') === 'post') {
+        if (Bdo_Input::get('act') === 'post') {
             $this->mutationGuard();
             require_once dirname(__DIR__) . '/models/MobileAccount.php';
             try {
-                if (postVal('NewPass1') !== postVal('Newpass2')) throw new MobileAccountException('Les mots de passe ne correspondent pas.');
-                $result = $this->accountService()->register(array('username' => postVal('NewUser'), 'email' => postVal('NewEmail'), 'password' => postVal('NewPass1')), $_SERVER['REMOTE_ADDR'] ?? 'unknown');
+                if (Bdo_Input::post('NewPass1') !== Bdo_Input::post('Newpass2')) throw new MobileAccountException('Les mots de passe ne correspondent pas.');
+                $result = $this->accountService()->register(array('username' => Bdo_Input::post('NewUser'), 'email' => Bdo_Input::post('NewEmail'), 'password' => Bdo_Input::post('NewPass1')), $_SERVER['REMOTE_ADDR'] ?? 'unknown');
                 $this->pendingConfirmation('register', $result);
             } catch (MobileAccountException $e) { $this->accountFailure($e->getMessage()); }
             return;
@@ -464,7 +464,7 @@ class Compte extends Bdo_Controller {
     }
 
     public function forgotPass() {
-        $email = getVal("email");
+        $email = Bdo_Input::get("email");
         $this->view->layout = 'account';
         $this->view->a_phtmlFile = array('BODY' => 'compte/forgotpass');
         $this->view->set_var(array(
@@ -473,8 +473,8 @@ class Compte extends Bdo_Controller {
         ));
         if ($email == "ok") {
             $this->mutationGuard();
-            $user_username = postVal("txtusername");
-            $user_email = postVal("txtemail");
+            $user_username = Bdo_Input::post("txtusername");
+            $user_email = Bdo_Input::post("txtemail");
             if (BDO_MOBILE_API_ENABLED) {
                 require_once dirname(__DIR__) . '/models/MobileAccount.php';
                 try {
@@ -524,7 +524,7 @@ class Compte extends Bdo_Controller {
     }
     
     public function resetPassword() {
-        $token = getVal("token");
+        $token = Bdo_Input::get("token");
         $this->loadModel("PasswordResetToken");
         $this->PasswordResetToken->load("c", " WHERE token= '" . Db_Escape_String($token) . "' AND expires_at > NOW()");
 
@@ -536,8 +536,8 @@ class Compte extends Bdo_Controller {
             $token_id = $this->PasswordResetToken->id;
             // Afficher un formulaire pour définir un nouveau mot de passe
             if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-                $new_password = postVal("NewPass1");
-                $new_passowrd2 = postVal("NewPass2");
+                $new_password = Bdo_Input::post("NewPass1");
+                $new_passowrd2 = Bdo_Input::post("NewPass2");
                 if ($new_password !== $new_passowrd2 || AccountSecurity::passwordError($new_password)) {
                     $this->accountFailure(AccountSecurity::passwordError($new_password) ?: 'Les mots de passe ne correspondent pas.');
                     return;
@@ -592,7 +592,7 @@ class Compte extends Bdo_Controller {
         header('Cache-Control: no-store');
         $this->view->layout = 'account';
         $this->view->a_phtmlFile = array('BODY' => 'compte/forgotlogin');
-        $email = postVal('txtemail', '');
+        $email = Bdo_Input::post('txtemail', '');
         $error = ''; $sent = '';
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $this->mutationGuard();

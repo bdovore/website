@@ -13,10 +13,10 @@ class AlbumComment extends Bdo_Controller {
 
     public function Index () {
 
-        $id_tome = getValInteger('id_tome',0);
-        $user_id = getValInteger('user_id',0);
-        $page = getValInteger('page',1);
-        $all = getValInteger('all',0);
+        $id_tome = Bdo_Input::getInteger('id_tome',0);
+        $user_id = Bdo_Input::getInteger('user_id',0);
+        $page = Bdo_Input::getInteger('page',1);
+        $all = Bdo_Input::getInteger('all',0);
         //echo ("ok");
         $this->loadModel('Comment');
 
@@ -48,8 +48,8 @@ class AlbumComment extends Bdo_Controller {
 
     public function Aviscomplet()
     {
-        $idTome = getValInteger('id_tome');
-        $idAuteur = getValInteger('user_id');
+        $idTome = Bdo_Input::getInteger('id_tome');
+        $idAuteur = Bdo_Input::getInteger('user_id');
         $avis = null;
 
         if (is_int($idTome) && $idTome > 0 && is_int($idAuteur) && $idAuteur > 951) {
@@ -78,7 +78,7 @@ class AlbumComment extends Bdo_Controller {
     }
 
     public function writeComment () {
-        $id_tome = getValInteger('id_tome',0);
+        $id_tome = Bdo_Input::getInteger('id_tome',0);
        /* Fonction pour écrire un commentaire
         *
         * seul le user connecté peut écrire un commentaire d'un album
@@ -87,8 +87,8 @@ class AlbumComment extends Bdo_Controller {
         */
         if (! empty($_SESSION['userConnect']->user_id)) {
             $user_id = intval($_SESSION['userConnect']->user_id);
-            $comment = getVal('comment','');
-            $note = getValInteger("note",0);
+            $comment = Bdo_Input::get('comment','');
+            $note = Bdo_Input::getInteger("note",0);
             $this->loadModel('Comment');
             
             if ($comment == "null") {
@@ -122,8 +122,8 @@ class AlbumComment extends Bdo_Controller {
          */
         if (User::minAccesslevel(1)) {
             // seulement l'admin
-            $id_tome = getValInteger("id_tome");
-            $user_id = decodeUserId(getValInteger("user_id"));
+            $id_tome = Bdo_Input::getInteger("id_tome");
+            $user_id = decodeUserId(Bdo_Input::getInteger("user_id"));
             $this->loadModel('Comment');
 
             $this->Comment->load("c"," WHERE c.user_id = ".$user_id . " and c.ID_TOME = ".$id_tome);
@@ -147,8 +147,8 @@ class AlbumComment extends Bdo_Controller {
     }
     
     public function likeComment () {
-         $id_tome = getValInteger('id_tome',0);
-         $user_id_source = decodeUserId(getValInteger("user_id",0));
+         $id_tome = Bdo_Input::getInteger('id_tome',0);
+         $user_id_source = decodeUserId(Bdo_Input::getInteger("user_id",0));
         /* pour "liker" une critique sur un album */
          if (! empty($_SESSION['userConnect']->user_id)) {
              $this->loadModel("Social");
@@ -179,8 +179,8 @@ class AlbumComment extends Bdo_Controller {
     }
     
     public function getLikeForComment () {
-        $id_tome = getValInteger('id_tome',0);
-        $user_id_source = decodeUserId(getValInteger("user_id",0));
+        $id_tome = Bdo_Input::getInteger('id_tome',0);
+        $user_id_source = decodeUserId(Bdo_Input::getInteger("user_id",0));
         $this->loadModel("Social");
         $nb = $this->Social->getNbLikeForComment($id_tome, $user_id_source);
         
@@ -198,9 +198,9 @@ class AlbumComment extends Bdo_Controller {
     }
 
     public function addCommentToReview () {
-        $id_tome = getValInteger('id_tome',0);
-        $user_id_source = decodeUserId(getValInteger("user_id",0));
-        $cmt = getVal("comment","");
+        $id_tome = Bdo_Input::getInteger('id_tome',0);
+        $user_id_source = decodeUserId(Bdo_Input::getInteger("user_id",0));
+        $cmt = Bdo_Input::get("comment","");
         if (! empty($_SESSION['userConnect']->user_id)) {
              $this->loadModel("Socialreview");
              $this->Socialreview->set_dataPaste(array(
@@ -220,8 +220,8 @@ class AlbumComment extends Bdo_Controller {
      }
      
      public function getCommentToReview () {
-        $id_tome = getValInteger('id_tome',0);
-        $user_id_source = decodeUserId(getValInteger("user_id",0));
+        $id_tome = Bdo_Input::getInteger('id_tome',0);
+        $user_id_source = decodeUserId(Bdo_Input::getInteger("user_id",0));
         $this->loadModel("Socialreview");
         $this->Socialreview->load("c", " WHERE source = '".$id_tome."-".$user_id_source ."' order by date_comment ASC");
         $this->view->set_var('json', json_encode($this->Socialreview->dbSelect->a_dataQuery));

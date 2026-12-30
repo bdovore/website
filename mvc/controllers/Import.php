@@ -11,7 +11,7 @@ class Import extends Bdo_Controller {
     public function Index() {
 
         if (User::minAccesslevel(2)) {
-            $act = postVal("act", "");
+            $act = Bdo_Input::post("act", "");
             $this->loadModel("Edition");
             $this->loadModel("Useralbum");
             if ($act == "import") {
@@ -106,7 +106,7 @@ class Import extends Bdo_Controller {
                                                 break;
                                             }
                                         case 'date_achat' : {
-                                                if (!is_dateFr($val)) {
+                                                if (!Bdo_Date::isDateFr($val)) {
                                                     $errorLine = true;
                                                     $a_lineErrorTypeVal[] = 'ligne ' . $nb_line . ' - colonne ' . ($id_col + 1) . ' (' . $col . ') - doit etre une date valide au format JJ/MM/AAAA - la ligne = [ <i>' . htmlspecialchars(str_replace(';', ' ; ', $s_line)) . '</i> ]';
                                                 } else {

@@ -237,7 +237,7 @@ FROM " . $this->table_name . "
                             $_SESSION['userConnect'] = $this->dbSelect->a_dataQuery[0];
                             $_SESSION['account_authenticated_at'] = time();
 
-                            if (postVal('remember_me', '') === '1') {
+                            if (Bdo_Input::post('remember_me', '') === '1') {
                                 require_once __DIR__ . '/MobileAccount.php';
                                 MobileAccount::issueRememberCookie($this->dbSelect->a_dataQuery[0]);
                             }

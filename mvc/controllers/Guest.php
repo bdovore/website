@@ -110,9 +110,9 @@ class Guest extends Bdo_Controller
 
             $this->loadModel('Useralbum');
 
-            $page = getValInteger("page",1);
-            $length = getValInteger("length",10);
-            $searchvalue = Db_Escape_String(getVal("l_search",""));
+            $page = Bdo_Input::getInteger("page",1);
+            $length = Bdo_Input::getInteger("length",10);
+            $searchvalue = Db_Escape_String(Bdo_Input::get("l_search",""));
 
             // tableau pour gérer les order by
 
@@ -127,7 +127,7 @@ class Guest extends Bdo_Controller
             $a_order[8]= "DATE_ACHAT";
 
             //TODO getValInArray("order",array("ASC","DESC")); ou quelque chose du genre
-            $order = getVal("order","DESC");
+            $order = Bdo_Input::get("order","DESC");
 
             //évite les injections SQL (inutile quand on aura écrit getValInArray())
             if ( strcmp($order,"ASC") !== 0 )
@@ -135,12 +135,12 @@ class Guest extends Bdo_Controller
 
             // variable $sort donne la colonne pour le tri
             // on s'assure que la variable est dans le bon intervale de valeur
-            $sort = getValInteger("sort",9);
+            $sort = Bdo_Input::getInteger("sort",9);
             $sort = max(min($sort,9),0);
             //if ($sort < 0) $sort = 0;
 
-            $eo = getVal("cb_tete","N");
-            $dedicace = getVal("cb_dedicace","N");
+            $eo = Bdo_Input::get("cb_tete","N");
+            $dedicace = Bdo_Input::get("cb_dedicace","N");
 
             $limit = " limit ".(($page - 1)*$length).", ".$length;
             $orderby = " order by ".$a_order[$sort-1]." ".$order;
@@ -167,7 +167,7 @@ class Guest extends Bdo_Controller
               //  "cadeau" => $cadeau,
                 "eo" => $eo,
                 "dedicace" => $dedicace,
-                "searchvalue" => getVal("l_search", ""),
+                "searchvalue" => Bdo_Input::get("l_search", ""),
                 "IDUSER" => $user->user_id,
                 "USERNAME" => $user->username,
                  "opengraph" => array (
@@ -200,9 +200,9 @@ class Guest extends Bdo_Controller
 
             $this->loadModel('Useralbum');
 
-            $page = getValInteger("page",1);
-            $length = getValInteger("length",10);
-            $searchvalue = Db_Escape_String(getVal("l_search","" ));
+            $page = Bdo_Input::getInteger("page",1);
+            $length = Bdo_Input::getInteger("length",10);
+            $searchvalue = Db_Escape_String(Bdo_Input::get("l_search","" ));
 
             // tableau pour gérer les order by
 
@@ -217,7 +217,7 @@ class Guest extends Bdo_Controller
             $a_order[8]= "DATE_AJOUT";
 
             //TODO getValInArray("order",array("ASC","DESC")); ou quelque chose du genre
-            $order = getVal("order","DESC");
+            $order = Bdo_Input::get("order","DESC");
 
             //évite les injections SQL (inutile quand on aura écrit getValInArray())
             if ( strcmp($order,"ASC") !== 0 )
@@ -225,7 +225,7 @@ class Guest extends Bdo_Controller
 
             // variable $sort donne la colonne pour le tri
             // on s'assure que la variable est dans le bon intervale de valeur
-            $sort = getValInteger("sort",9);
+            $sort = Bdo_Input::getInteger("sort",9);
             $sort = max(min($sort,9),0);
             //if ($sort < 0) $sort = 0;
 
@@ -252,7 +252,7 @@ class Guest extends Bdo_Controller
              //   "cadeau" => $cadeau,
              //   "eo" => $eo,
               //  "dedicace" => $dedicace,
-                "searchvalue" => getVal("l_search", ""),
+                "searchvalue" => Bdo_Input::get("l_search", ""),
                 "IDUSER" => $user->user_id,
                 "USERNAME" => $user->username,
                 "opengraph" => array (
@@ -313,7 +313,7 @@ class Guest extends Bdo_Controller
 
         if ($this->verifUserID($user)) {
             $this->loadModel('Comment');
-            $page = getValInteger('page',1);
+            $page = Bdo_Input::getInteger('page',1);
 
             $limit = "LIMIT ".(($page-1)*20).",20";
 

@@ -23,12 +23,12 @@ class Acl extends Bdo_Controller
 
     public function Index ()
     {
-        $ID_ACL_RESOURCE_PRIVILEGE = getVal('ID_ACL_RESOURCE_PRIVILEGE', null);
-        $ID_ACL_RESOURCE = getVal('ID_ACL_RESOURCE', null);
+        $ID_ACL_RESOURCE_PRIVILEGE = Bdo_Input::get('ID_ACL_RESOURCE_PRIVILEGE', null);
+        $ID_ACL_RESOURCE = Bdo_Input::get('ID_ACL_RESOURCE', null);
         if (! is_null($ID_ACL_RESOURCE)) {
             $this->activeDiv = 2;
         }
-        $ID_ACL_ROLE = getVal('ID_ACL_ROLE', null);
+        $ID_ACL_ROLE = Bdo_Input::get('ID_ACL_ROLE', null);
         if (! is_null($ID_ACL_ROLE)) {
             $this->activeDiv = 1;
         }

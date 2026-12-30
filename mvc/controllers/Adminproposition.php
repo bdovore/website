@@ -13,7 +13,7 @@ class Adminproposition extends Bdo_Controller {
      * A appeler au debut de toute action de mutation, avant la moindre ecriture.
      */
     private function guardAdminMutation() {
-        $status = adminMutationHttpStatus($_SERVER['REQUEST_METHOD'], postVal('csrf_token', ''), 'admin-proposition');
+        $status = adminMutationHttpStatus($_SERVER['REQUEST_METHOD'], Bdo_Input::post('csrf_token', ''), 'admin-proposition');
         if ($status !== null) {
             http_response_code($status);
             if ($status == 405) {
@@ -51,12 +51,12 @@ class Adminproposition extends Bdo_Controller {
          * La gestion proprement dite est effectuée dans editProposition
          */
         if (User::minAccesslevel(1)) {
-            $act = getVal("act", "");
-            $update = getVal("chkUpdate", "");
+            $act = Bdo_Input::get("act", "");
+            $update = Bdo_Input::get("chkUpdate", "");
             if ($update == 'O') {
                 $act = "update";
             }
-            $type = getVal("type", "AJOUT");
+            $type = Bdo_Input::get("type", "AJOUT");
 
             $validationdelay = 30; //nbre de jours après lesquels on ne valide pas (pour les parutions futures)
             // LISTE LES PROPOSALS
@@ -137,22 +137,22 @@ private function getDateBeforeValid() {
         }
         $this->guardAdminMutation();
 
-        $src = postVal("src", "");
+        $src = Bdo_Input::post("src", "");
 
         if ($src == "list") {
             // supppression depuis la liste : mode AJAX, on récupère l'id via POST et pas de mail
             $this->view->layout = "ajax";
-            $id = postValInteger("ID", 0);
-            $type = postVal("type", "");
+            $id = Bdo_Input::postInteger("ID", 0);
+            $type = Bdo_Input::post("type", "");
             $mail = "";
         } else {
             /*
              * Depuis la fiche d'édition : accès via POST, on récupère un email
              */
-            $id = postValInteger("ID", 0);
+            $id = Bdo_Input::postInteger("ID", 0);
 
-            $type = postVal("type", "");
-            $mail = postVal("txtMailRefus", "");
+            $type = Bdo_Input::post("type", "");
+            $mail = Bdo_Input::post("txtMailRefus", "");
         }
         if ($id <= 0) {
             $this->refuseAdminMutation('Identifiant de proposition invalide.');
@@ -226,7 +226,7 @@ private function getDateBeforeValid() {
          * - comment : enregistre un commentaire sur la proposition
          */
         if (User::minAccesslevel(1)) {
-            $id = getValInteger("ID");
+            $id = Bdo_Input::getInteger("ID");
             $this->loadModel("User_album_prop");
             $this->User_album_prop->set_dataPaste(array("ID_PROPOSAL" => $id));
             // chargement des données complètes
@@ -472,7 +472,7 @@ private function getDateBeforeValid() {
             $this->guardAdminMutation();
 
             $isbnEanFormData = $this->getIsbnEanFormData();
-            $id = postValInteger("ID", 0); // id de la proposition
+            $id = Bdo_Input::postInteger("ID", 0); // id de la proposition
             if ($id <= 0) {
                 $this->refuseAdminMutation('Identifiant de proposition invalide.');
             }
@@ -487,43 +487,43 @@ private function getDateBeforeValid() {
             $notif_mail = $this->User_album_prop->NOTIF_MAIL;
 
             // On vérifie s'il s'agit d'une mise à jour simple ou d'une validation
-            $check = postVal("chkUpdate", "N");
-            $explicit = postVal("chkExplicite") == "checked" ? 1 : 0 ;
+            $check = Bdo_Input::post("chkUpdate", "N");
+            $explicit = Bdo_Input::post("chkExplicite") == "checked" ? 1 : 0 ;
             if ($check == "O") {
                 // simple mise à jour des données de la proposition
                 $this->User_album_prop->set_dataPaste(array(
-                    "SERIE" => postVal("txtSerie"),
-                    "TITRE" => postVal("txtTitre"),
-                    "FLG_TYPE" => postVal("lstType"),
-                    "NUM_TOME" => postVal("txtNumTome"),
-                    "FLG_INT" => ((postVal("chkIntegrale") == "checkbox") ? "O" : "N"),
-                    "PRIX" => postVal("txtPrixVente"),
-                    "HISTOIRE" => postVal("txtHistoire"),
-                    "ID_GENRE" => postVal("txtGenreId"),
-                    "GENRE" => postVal("txtGenre"),
-                    "ID_SCENAR" => postVal("txtScenarId"),
-                    "SCENAR" => postVal("txtScenar"),
-                    "ID_SCENAR_ALT" => postVal("txtScenarAltId"),
-                    "SCENAR_ALT" => postVal("txtScenarAlt"),
-                    "ID_DESSIN" => postVal("txtDessiId"),
-                    "DESSIN" => postVal("txtDessi"),
-                    "ID_DESSIN_ALT" => postVal("txtDessiAltId"),
-                    "DESSIN_ALT" => postVal("txtDessiAlt"),
-                    "ID_COLOR" => postVal("txtColorId"),
-                    "COLOR" => postVal("txtColor"),
-                    "ID_COLOR_ALT" => postVal("txtColorAltId"),
-                    "COLOR_ALT" => postVal("txtColorAlt"),
-                    "ID_EDITEUR" => postVal("txtEditeurId"),
-                    "EDITEUR" => postVal("txtEditeur"),
-                    "ID_COLLECTION" => postVal("txtCollecId"),
-                    "COLLECTION" => postVal("txtCollec"),
+                    "SERIE" => Bdo_Input::post("txtSerie"),
+                    "TITRE" => Bdo_Input::post("txtTitre"),
+                    "FLG_TYPE" => Bdo_Input::post("lstType"),
+                    "NUM_TOME" => Bdo_Input::post("txtNumTome"),
+                    "FLG_INT" => ((Bdo_Input::post("chkIntegrale") == "checkbox") ? "O" : "N"),
+                    "PRIX" => Bdo_Input::post("txtPrixVente"),
+                    "HISTOIRE" => Bdo_Input::post("txtHistoire"),
+                    "ID_GENRE" => Bdo_Input::post("txtGenreId"),
+                    "GENRE" => Bdo_Input::post("txtGenre"),
+                    "ID_SCENAR" => Bdo_Input::post("txtScenarId"),
+                    "SCENAR" => Bdo_Input::post("txtScenar"),
+                    "ID_SCENAR_ALT" => Bdo_Input::post("txtScenarAltId"),
+                    "SCENAR_ALT" => Bdo_Input::post("txtScenarAlt"),
+                    "ID_DESSIN" => Bdo_Input::post("txtDessiId"),
+                    "DESSIN" => Bdo_Input::post("txtDessi"),
+                    "ID_DESSIN_ALT" => Bdo_Input::post("txtDessiAltId"),
+                    "DESSIN_ALT" => Bdo_Input::post("txtDessiAlt"),
+                    "ID_COLOR" => Bdo_Input::post("txtColorId"),
+                    "COLOR" => Bdo_Input::post("txtColor"),
+                    "ID_COLOR_ALT" => Bdo_Input::post("txtColorAltId"),
+                    "COLOR_ALT" => Bdo_Input::post("txtColorAlt"),
+                    "ID_EDITEUR" => Bdo_Input::post("txtEditeurId"),
+                    "EDITEUR" => Bdo_Input::post("txtEditeur"),
+                    "ID_COLLECTION" => Bdo_Input::post("txtCollecId"),
+                    "COLLECTION" => Bdo_Input::post("txtCollec"),
                     "ISBN" => $isbnEanFormData['ISBN'],
                     "EAN" => $isbnEanFormData['EAN'],
                     "FLAG_SANS_ISBN_EAN" => $isbnEanFormData['FLAG_SANS_ISBN_EAN'],
                     "FLAG_EAN_ISBN_IDENTIQUE" => $isbnEanFormData['FLAG_EAN_ISBN_IDENTIQUE'],
-                    "DTE_PARUTION" => postVal("txtDateParution"),
-                    "FLG_TT" => ((postVal("chkTT") == "checkbox") ? "O" : "N"),
-                    "DESCRIB_EDITION" => postVal("txtCommentEdition"),
+                    "DTE_PARUTION" => Bdo_Input::post("txtDateParution"),
+                    "FLG_TT" => ((Bdo_Input::post("chkTT") == "checkbox") ? "O" : "N"),
+                    "DESCRIB_EDITION" => Bdo_Input::post("txtCommentEdition"),
                     "FLG_EXPLICIT" => $explicit
                 ));
                 $this->User_album_prop->update();
@@ -536,33 +536,33 @@ private function getDateBeforeValid() {
             } else { // validation de la proposition
                 // on crée l'album etc...
                 // n'insère dans bd_tome que s'il s'agit d'une nouvelle édition
-                $txtDateParution = completeDate(postVal('txtDateParution'));
-                if (!validateDate($txtDateParution)) {
+                $txtDateParution = Bdo_Date::completeDate(Bdo_Input::post('txtDateParution'));
+                if (!Bdo_Date::validateDate($txtDateParution)) {
                      $this->refuseAdminMutation('La date de parution fournie est invalide. Corrigez-la avant de valider.');
                 }
-                if (postVal('txtExistingTomeId', '') == '') {
+                if (Bdo_Input::post('txtExistingTomeId', '') == '') {
                     // Récupère le genre de la série
                     $this->loadModel("Serie");
-                    $this->Serie->set_dataPaste(array("ID_SERIE" => postValInteger('txtSerieId')));
+                    $this->Serie->set_dataPaste(array("ID_SERIE" => Bdo_Input::postInteger('txtSerieId')));
                     $this->Serie->load();
 
                     $this->loadModel("Tome");
 
                     $this->Tome->set_dataPaste(array(
-                        "TITRE" => postVal('txtTitre'),
-                        "NUM_TOME" => postVal('txtNumTome'),
-                        "ID_SERIE" => postValInteger('txtSerieId'),
-                        "PRIX_BDNET" => postVal('txtPrixVente'),
+                        "TITRE" => Bdo_Input::post('txtTitre'),
+                        "NUM_TOME" => Bdo_Input::post('txtNumTome'),
+                        "ID_SERIE" => Bdo_Input::postInteger('txtSerieId'),
+                        "PRIX_BDNET" => Bdo_Input::post('txtPrixVente'),
                         "ID_GENRE" => $this->Serie->ID_GENRE,
-                        "ID_SCENAR" => postValInteger('txtScenarId', 0),
-                        "ID_SCENAR_ALT" => postValInteger('txtScenarAltId') ? postValInteger('txtScenarAltId') : '0',
-                        "ID_DESSIN" => postValInteger('txtDessiId', 0),
-                        "ID_DESSIN_ALT" => postValInteger('txtDessiAltId') ? postValInteger('txtDessiAltId') : '0',
-                        "ID_COLOR" => postValInteger('txtColorId') ? postValInteger('txtColorId') : '0',
-                        "ID_COLOR_ALT" => postValInteger('txtColorAltId') ? postValInteger('txtColorAltId') : '0',
-                        "HISTOIRE" => postVal('txtHistoire', ''),
-                        "FLG_INT" => ((postVal('chkIntegrale') == "checkbox") ? "O" : "N"),
-                        "FLG_TYPE" => postVal('lstType')));
+                        "ID_SCENAR" => Bdo_Input::postInteger('txtScenarId', 0),
+                        "ID_SCENAR_ALT" => Bdo_Input::postInteger('txtScenarAltId') ? Bdo_Input::postInteger('txtScenarAltId') : '0',
+                        "ID_DESSIN" => Bdo_Input::postInteger('txtDessiId', 0),
+                        "ID_DESSIN_ALT" => Bdo_Input::postInteger('txtDessiAltId') ? Bdo_Input::postInteger('txtDessiAltId') : '0',
+                        "ID_COLOR" => Bdo_Input::postInteger('txtColorId') ? Bdo_Input::postInteger('txtColorId') : '0',
+                        "ID_COLOR_ALT" => Bdo_Input::postInteger('txtColorAltId') ? Bdo_Input::postInteger('txtColorAltId') : '0',
+                        "HISTOIRE" => Bdo_Input::post('txtHistoire', ''),
+                        "FLG_INT" => ((Bdo_Input::post('chkIntegrale') == "checkbox") ? "O" : "N"),
+                        "FLG_TYPE" => Bdo_Input::post('lstType')));
 
                     // Insère l'information dans la table bd_tome
                     $this->Tome->update();
@@ -574,7 +574,7 @@ private function getDateBeforeValid() {
                     $lid_tome = $this->Tome->ID_TOME;
                     $nouv_edition = "O";
                 } else {
-                    $lid_tome = postValInteger('txtExistingTomeId');
+                    $lid_tome = Bdo_Input::postInteger('txtExistingTomeId');
                     $nouv_edition = "N";
                 }
 
@@ -582,15 +582,15 @@ private function getDateBeforeValid() {
                 $this->loadModel("Edition");
                 $this->Edition->set_dataPaste(array(
                     "ID_TOME" => $lid_tome,
-                    "ID_EDITEUR" => postValInteger('txtEditeurId'),
-                    "ID_COLLECTION" => postValInteger('txtCollecId'),
+                    "ID_EDITEUR" => Bdo_Input::postInteger('txtEditeurId'),
+                    "ID_COLLECTION" => Bdo_Input::postInteger('txtCollecId'),
                     "DTE_PARUTION" => $txtDateParution,
-                    "FLG_TT" => ((postVal('chkTT') == "checkbox") ? "O" : "N"),
+                    "FLG_TT" => ((Bdo_Input::post('chkTT') == "checkbox") ? "O" : "N"),
                     "EAN" => $isbnEanFormData['EAN'],
                     "ISBN" => $isbnEanFormData['ISBN'],
                     "FLAG_SANS_ISBN_EAN" => $isbnEanFormData['FLAG_SANS_ISBN_EAN'],
                     "FLAG_EAN_ISBN_IDENTIQUE" => $isbnEanFormData['FLAG_EAN_ISBN_IDENTIQUE'],
-                    "COMMENT" => postVal('txtCommentEdition'),
+                    "COMMENT" => Bdo_Input::post('txtCommentEdition'),
                     "VALIDATOR" => $_SESSION["userConnect"]->user_id,
                     "VALID_DTE" => date('d/m/Y H:i:s'),
                     "FLG_EXPLICIT" => $explicit,
@@ -614,10 +614,10 @@ private function getDateBeforeValid() {
                 }
 
                 // Verifie la présence d'une image à télécharger
-                if ($_FILES['txtFileLoc']['size'] > 0 | (preg_match('/^(http:\/\/)?([\w\-\.]+)\:?([0-9]*)\/(.*)$/', postVal("txtFileURL"), $url_ary))) {
+                if ($_FILES['txtFileLoc']['size'] > 0 | (preg_match('/^(http:\/\/)?([\w\-\.]+)\:?([0-9]*)\/(.*)$/', Bdo_Input::post("txtFileURL"), $url_ary))) {
                     if ($_FILES['txtFileLoc']['size'] > 0) { // un fichier à uploader
                         $img_couv = imgCouvFromForm($lid_tome, $lid_edition);
-                    } else if (preg_match('/^(http:\/\/)?([\w\-\.]+)\:?([0-9]*)\/(.*)$/', postVal("txtFileURL"), $url_ary)) { // un fichier à télécharger
+                    } else if (preg_match('/^(http:\/\/)?([\w\-\.]+)\:?([0-9]*)\/(.*)$/', Bdo_Input::post("txtFileURL"), $url_ary)) { // un fichier à télécharger
                         $img_couv = imgCouvFromUrl($url_ary, $lid_tome, $lid_edition);
                     } else {
                         $img_couv = '';
@@ -629,7 +629,7 @@ private function getDateBeforeValid() {
 
                 } else {
                     // vérifie si une image a été proposée
-                    if (($prop_img != '') && (postVal('chkDelete') != 'checked')) {// copie l'image dans les couvertures
+                    if (($prop_img != '') && (Bdo_Input::post('chkDelete') != 'checked')) {// copie l'image dans les couvertures
                         $newfilename = "CV-" . sprintf("%06d", $lid_tome) . "-" . sprintf("%06d", $lid_edition);
                         // Découper la chaîne pour récupérer l'extension
                         $parts = explode('.', $prop_img);
@@ -656,7 +656,7 @@ private function getDateBeforeValid() {
 
                 // On rajoute un redimensionnement si le correcteur l'a voulu
 
-                if (postVal("chkResize") == "checked") {
+                if (Bdo_Input::post("chkResize") == "checked") {
 
                     //Redimensionnement
                     //*****************
@@ -771,7 +771,7 @@ private function getDateBeforeValid() {
                     $mail_entete = "From: no-reply@bdovore.com";
                     $mail_text = "Bonjour, \n\n";
                     $mail_text .="Votre proposition d'ajout à la base de données de BDOVORE a été validée.\n\n";
-                    $mail_text .="Titre : " . postVal('txtTitre') . "\n";
+                    $mail_text .="Titre : " . Bdo_Input::post('txtTitre') . "\n";
                     $mail_text .=$mail_action[$prop_action];
                     $mail_text .="Merci pour votre participation\n\n";
                     $mail_text .="L'équipe BDOVORE";
@@ -805,8 +805,8 @@ private function getDateBeforeValid() {
         }
         $this->guardAdminMutation();
 
-        $idtome = postValInteger('txtFutAlbId', 0);
-        $id = postValInteger("ID", 0); // id de la proposition
+        $idtome = Bdo_Input::postInteger('txtFutAlbId', 0);
+        $id = Bdo_Input::postInteger("ID", 0); // id de la proposition
         if ($id <= 0 or $idtome <= 0) {
             $this->refuseAdminMutation('Identifiants de proposition ou d\'album invalides.');
         }
@@ -871,7 +871,7 @@ private function getDateBeforeValid() {
                 $mail_sujet = "Ajout d'un album dans la base BDOVORE";
                 $mail_entete = "From: no-reply@bdovore.com";
                 $mail_text = "Bonjour, \n\n";
-                $mail_text .="Proposition : " . postVal('txtTitre') . "\n";
+                $mail_text .="Proposition : " . Bdo_Input::post('txtTitre') . "\n";
                 $mail_text .= "Votre proposition d'ajout à la base de données n'a pas été acceptée car l'album en question y figurait déjà. \n";
                 $mail_text .=$mail_action[$prop_action];
                 $mail_text .= "Si l'édition par défaut de cet album ne correspond pas à celle que vous possédez,
@@ -905,12 +905,12 @@ private function getDateBeforeValid() {
         if (User::minAccesslevel(1)) {
             $this->guardAdminMutation();
 
-            $comment = postVal("txtCommentCorr");
-            $id = postValInteger("ID", 0);
+            $comment = Bdo_Input::post("txtCommentCorr");
+            $id = Bdo_Input::postInteger("ID", 0);
             if ($id <= 0) {
                 $this->refuseAdminMutation('Identifiant de proposition invalide.');
             }
-            $status = postVal("cmbStatus", "");
+            $status = Bdo_Input::post("cmbStatus", "");
             if (!in_array($status, array("0", "2", "3", "4"), true)) {
                 $this->refuseAdminMutation('Statut de proposition invalide.');
             }
@@ -962,7 +962,7 @@ private function getDateBeforeValid() {
         $opt_type[1][0] = 1;
         $opt_type[1][1] = 'Coffret';
         if (User::minAccesslevel(1)) {
-            $id = getValInteger("ID");
+            $id = Bdo_Input::getInteger("ID");
             $this->loadModel("User_album_prop");
             $this->User_album_prop->set_dataPaste(array("ID_PROPOSAL" => $id));
             // chargement des données complètes
@@ -1201,7 +1201,7 @@ private function getDateBeforeValid() {
         if (User::minAccesslevel(1)) {
             $this->guardAdminMutation();
 
-            $id = postValInteger("ID", 0); // id de la proposition
+            $id = Bdo_Input::postInteger("ID", 0); // id de la proposition
             if ($id <= 0) {
                 $this->refuseAdminMutation('Identifiant de proposition invalide.');
             }
@@ -1218,7 +1218,7 @@ private function getDateBeforeValid() {
             $prop_img = $this->User_album_prop->IMG_COUV;
             $lid = $this->User_album_prop->ID_TOME;
             $edition = $this->User_album_prop->ID_EDITION;
-            $def_edition = postValInteger('txtDefEdition');
+            $def_edition = Bdo_Input::postInteger('txtDefEdition');
 
             // Met à jour l'information propre à l'album
             // Dans la base bd_tome
@@ -1226,19 +1226,19 @@ private function getDateBeforeValid() {
             $this->Tome->set_dataPaste(array("ID_TOME" => $lid));
             $this->Tome->load();
             $this->Tome->set_dataPaste(array(
-                "TITRE" => postVal("txtTitre"),
-                "NUM_TOME" => postVal("txtNumTome"),
-                "FLG_INT" => (postVal("chkIntegrale") == "checkbox" ) ? "O" : "N",
-                "FLG_TYPE" => postVal("lstType"),
-                "ID_SERIE" => postVal("txtSerieId"),
-                "ID_GENRE" => postVal("txtGenreId"),
-                "ID_SCENAR" => postVal("txtScenarId") == "" ? "0" : postVal("txtScenarId"),
-                "ID_SCENAR_ALT" => postVal("txtScenarAltId") == "" ? "0" : postVal("txtScenarAltId"),
-                "ID_DESSIN" => postVal("txtDessiId") == "" ? "0" : postVal("txtDessiId"),
-                "ID_DESSIN_ALT" => postVal("txtDessiAltId") == "" ? "0" : postVal("txtDessiAltId"),
-                "ID_COLOR" => postVal("txtColorId") == "" ? "0" : postVal("txtColorId"),
-                "ID_COLOR_ALT" => postVal("txtColorAltId") == "" ? "0" : postVal("txtColorAltId"),
-                "HISTOIRE" => postVal("txtHistoire")
+                "TITRE" => Bdo_Input::post("txtTitre"),
+                "NUM_TOME" => Bdo_Input::post("txtNumTome"),
+                "FLG_INT" => (Bdo_Input::post("chkIntegrale") == "checkbox" ) ? "O" : "N",
+                "FLG_TYPE" => Bdo_Input::post("lstType"),
+                "ID_SERIE" => Bdo_Input::post("txtSerieId"),
+                "ID_GENRE" => Bdo_Input::post("txtGenreId"),
+                "ID_SCENAR" => Bdo_Input::post("txtScenarId") == "" ? "0" : Bdo_Input::post("txtScenarId"),
+                "ID_SCENAR_ALT" => Bdo_Input::post("txtScenarAltId") == "" ? "0" : Bdo_Input::post("txtScenarAltId"),
+                "ID_DESSIN" => Bdo_Input::post("txtDessiId") == "" ? "0" : Bdo_Input::post("txtDessiId"),
+                "ID_DESSIN_ALT" => Bdo_Input::post("txtDessiAltId") == "" ? "0" : Bdo_Input::post("txtDessiAltId"),
+                "ID_COLOR" => Bdo_Input::post("txtColorId") == "" ? "0" : Bdo_Input::post("txtColorId"),
+                "ID_COLOR_ALT" => Bdo_Input::post("txtColorAltId") == "" ? "0" : Bdo_Input::post("txtColorAltId"),
+                "HISTOIRE" => Bdo_Input::post("txtHistoire")
             ));
             $this->Tome->update();
             if (issetNotEmpty($this->Tome->error)) {
@@ -1247,15 +1247,15 @@ private function getDateBeforeValid() {
 
 
             // Met à jour les informations série dans la table bd_tome
-            $this->Tome->updateGenreForSerie(postVal("txtSerieId"), postVal("txtGenreId"));
+            $this->Tome->updateGenreForSerie(Bdo_Input::post("txtSerieId"), Bdo_Input::post("txtGenreId"));
 
             $this->loadModel("Serie");
-            $this->Serie->set_dataPaste(array("ID_SERIE" => postVal("txtSerieId")));
+            $this->Serie->set_dataPaste(array("ID_SERIE" => Bdo_Input::post("txtSerieId")));
             $this->Serie->load();
             $this->Serie->set_dataPaste(array(
-                "NOM" => postVal('txtSerie'),
-                "ID_GENRE" => postVal("txtGenreId"),
-                "FLG_FINI" => postVal("lstStatus")
+                "NOM" => Bdo_Input::post('txtSerie'),
+                "ID_GENRE" => Bdo_Input::post("txtGenreId"),
+                "FLG_FINI" => Bdo_Input::post("lstStatus")
             ));
             // Enfin, met à jour la table série
             $this->Serie->update();
@@ -1264,7 +1264,7 @@ private function getDateBeforeValid() {
             }
 
             // copie l'image dans les couvertures
-            if (($prop_img != '') && (postVal('chkDelete') != 'checked') && $edition != 0) {
+            if (($prop_img != '') && (Bdo_Input::post('chkDelete') != 'checked') && $edition != 0) {
                 $newfilename = "CV-" . sprintf("%06d", $lid) . "-" . sprintf("%06d", $edition);
                 $strLen = strlen($prop_img);
                 $newfilename .= substr($prop_img, $strLen - 4, $strLen); //file extension
@@ -1272,7 +1272,7 @@ private function getDateBeforeValid() {
                 @unlink(BDO_DIR_UPLOAD . "$prop_img");
             }
 
-            if (postVal('chkModifEdition') != 'checked') {
+            if (Bdo_Input::post('chkModifEdition') != 'checked') {
                 $this->loadModel("Edition");
                 // Mise à jour de la table bd_edition
                 if ($edition == 0) {
@@ -1295,16 +1295,16 @@ private function getDateBeforeValid() {
                     $this->Edition->set_dataPaste(array("ID_EDITION" => $edition));
                     $this->Edition->load();
                     $this->Edition->set_dataPaste(array(
-                        "ID_EDITEUR" => postVal('txtEditeurId'),
-                        "ID_COLLECTION" => postVal('txtCollecId'),
-                        "EAN" => postVal('txtEAN'),
-                        "ISBN" => postVal('txtISBN'),
-                        "FLAG_EAN_ISBN_IDENTIQUE" => ((postVal('FLAG_EAN_ISBN_IDENTIQUE') == "1") ? "1" : ""),
-                        "DTE_PARUTION" => postVal('txtDateParution')
+                        "ID_EDITEUR" => Bdo_Input::post('txtEditeurId'),
+                        "ID_COLLECTION" => Bdo_Input::post('txtCollecId'),
+                        "EAN" => Bdo_Input::post('txtEAN'),
+                        "ISBN" => Bdo_Input::post('txtISBN'),
+                        "FLAG_EAN_ISBN_IDENTIQUE" => ((Bdo_Input::post('FLAG_EAN_ISBN_IDENTIQUE') == "1") ? "1" : ""),
+                        "DTE_PARUTION" => Bdo_Input::post('txtDateParution')
                     ));
 
                     // vérifie si une image a été proposée
-                    if (($prop_img != '') && (postVal('chkDelete') != 'checked')) {
+                    if (($prop_img != '') && (Bdo_Input::post('chkDelete') != 'checked')) {
                         $this->Edition->set_dataPaste(array("IMG_COUV" => $newfilename));
                     }
                     $this->Edition->update();
@@ -1321,7 +1321,7 @@ private function getDateBeforeValid() {
                 }
             }
 
-            if (postVal("chkResize") == "checked" && $edition != 0) {
+            if (Bdo_Input::post("chkResize") == "checked" && $edition != 0) {
 
                 //Redimensionnement
                 //*****************
@@ -1418,9 +1418,9 @@ private function getDateBeforeValid() {
     }
 
     private function getIsbnEanFormData() {
-        $ean = trim(postVal('txtEAN'));
-        $isbn = trim(postVal('txtISBN'));
-        $sansIsbnEan = postVal('FLAG_SANS_ISBN_EAN') == "1";
+        $ean = trim(Bdo_Input::post('txtEAN'));
+        $isbn = trim(Bdo_Input::post('txtISBN'));
+        $sansIsbnEan = Bdo_Input::post('FLAG_SANS_ISBN_EAN') == "1";
 
         if ($sansIsbnEan && ($ean !== '' || $isbn !== '')) {
             $this->refuseAdminMutation('La case « Sans ISBN ou EAN » ne peut &ecirc;tre coch&eacute;e que si les champs ISBN et EAN sont vides.');
@@ -1428,7 +1428,7 @@ private function getDateBeforeValid() {
 
         return array(
             'FLAG_SANS_ISBN_EAN' => $sansIsbnEan ? "1" : "",
-            'FLAG_EAN_ISBN_IDENTIQUE' => (postVal('FLAG_EAN_ISBN_IDENTIQUE') == "1") ? "1" : "",
+            'FLAG_EAN_ISBN_IDENTIQUE' => (Bdo_Input::post('FLAG_EAN_ISBN_IDENTIQUE') == "1") ? "1" : "",
             'EAN' => $ean,
             'ISBN' => $isbn
         );
