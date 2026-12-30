@@ -336,7 +336,7 @@ class AdminSerieService
 
         //affichage du message de notification de note/commentaire de membre sur la serie
         $warning_note = "";
-        if ($serie->NB_NOTE_SERIE == '0') {
+        if (intval($serie->NB_NOTE_SERIE) === 0) {
             $warning_note = '<div>Aucun membre n\'a not&eacute;/comment&eacute; la s&eacute;rie.</div>';
         } else {
             $warning_note = '<div class="b">Des membres ont not&eacute;/comment&eacute; la s&eacute;rie.</div>';
