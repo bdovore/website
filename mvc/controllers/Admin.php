@@ -121,6 +121,16 @@ class Admin extends Bdo_Controller {
         return new AdminUserService();
     }
 
+    protected function adminFusionService() {
+        require_once dirname(__DIR__) . '/models/AdminFusionService.php';
+        return new AdminFusionService();
+    }
+
+    protected function adminMergeAlbumsService() {
+        require_once dirname(__DIR__) . '/models/AdminMergeAlbumsService.php';
+        return new AdminMergeAlbumsService();
+    }
+
     private function adminUserUrl($params = array()) {
         $filtered = array();
         foreach ($params as $key => $value) {
@@ -1187,90 +1197,12 @@ class Admin extends Bdo_Controller {
                 exit();
             }
 
-            $this->loadModel("Tome");
-            $this->Tome->add_dataPaste("ID_TOME", $new_idtome);
-            $this->Tome->load();
-            // on récupère l'id edition à remplacer pour les utilisateurs qui auraient encore l'ancien id_tome dans leur collection
-            $new_idedition = $this->Tome->ID_EDITION;
-            $this->loadModel("Edition");
-
             $chkEdition = Bdo_Input::post("chkEdition");
             $txtCouv = Bdo_Input::post("txtCouv");
-            foreach ($chkEdition as $idedition) {
-                // Modifie les couvertures
-                $old_filename = $txtCouv[$idedition];
-                if ($old_filename == "") {
-                    $new_filename = "";
-                } else {
-                    $new_filename = "CV-" . sprintf("%06d", $new_idtome) . "-" . sprintf("%06d", $idedition) . substr($old_filename, -4);
-                    if (rename(BDO_DIR_COUV . $old_filename, BDO_DIR_COUV . $new_filename) === false) {
-                        //TODO une fonction echo_utf8() qui fait tout ça :
-                        $text = "Le fichier " . BDO_DIR_COUV . $old_filename . " ne peut pas être renommé.";
-                        echo htmlentities($text, ENT_COMPAT, 'UTF-8') . "<br/>";
-                        $text = "Le fichier " . BDO_DIR_COUV . $new_filename . " n'a donc pas été être créé.";
-                        echo htmlentities($text, ENT_COMPAT, 'UTF-8') . "<br/>";
-                    }
-                }
-                // on met à jour l'édition
-                //$nb =  $this->Edition->updateTome($idedition,$new_idtome,$new_filename);
-                $this->Edition->set_dataPaste(array(
-                    "ID_EDITION" => $idedition,
-                    "ID_TOME" => $new_idtome,
-                    "IMG_COUV" => $new_filename
-                ));
-                $this->Edition->update();
-                echo "Nombre de records modifi&eacute;es dans la table bd_edition : " . $this->Edition->affected_rows . " <br />";
+            $result = $this->adminFusionService()->fusionDelete($old_idtome, $new_idtome, $chkEdition, $txtCouv);
+            foreach ($result['messages'] as $message) {
+                echo $message;
             }
-
-            // Met à jour les commentaires
-            $this->loadModel("Comment");
-            $nb = $this->Comment->replaceIdTome($old_idtome, $new_idtome);
-
-            echo "Nombre de records modifi&eacute;es dans la table users_comment : " . $nb . "<br />";
-
-            // Met à jour les carres
-            $this->loadModel("Users_list_carre");
-            $nb = $this->Users_list_carre->replaceIdTome($old_idtome, $new_idtome);
-            echo "Nombre de records modifi&eacute;es dans la table users_list_carre : " . $nb . "<br />";
-
-            // Met à jour les exclusions
-            $this->loadModel("Users_exclusions");
-            $nb = $this->Users_exclusions->replaceIdTome($old_idtome, $new_idtome);
-            echo "Nombre de records modifi&eacute;es dans la table users_exclusions : " . $nb . "<br />";
-
-            $this->loadModel("Useralbum");
-            $nb = $this->Useralbum->replaceEditionFromTome($old_idtome, $new_idedition);
-            echo "Nombre de records modifi&eacute;es dans la table users_album : " . $nb . "<br />";
-            // Efface les éditions et les couvertures correspondantes qui peuvent rester
-            // on charge les éditions retantes de l'ancien tome
-            $this->Edition->load("c", " WHERE bd_tome.id_tome = " . intval($old_idtome));
-            if (issetNotEmpty($this->Edition->a_dataQuery)) {
-                foreach ($this->Edition->a_dataQuery as $edition) {
-
-                    if ($edition->IMG_COUV != '') {
-                        $filename = $edition->IMG_COUV;
-                        if (file_exists(BDO_DIR_COUV . $filename)) {
-                            @unlink(BDO_DIR_COUV . $filename);
-                            echo "Couverture effac&eacute;e pour l'&eacute;dition N°" . $edition->ID_EDITION . "<br />";
-                        }
-                    }
-                }
-            }
-
-            // vide la table bd_edition
-            $this->Edition->deleteTome($old_idtome);
-            echo 'R&eacute;f&eacute;rence(s) &agrave; l\'album supprim&eacute;e(s) dans la table bd_edition<br />';
-
-            $this->Tome->add_dataPaste("ID_TOME", $old_idtome);
-            $this->Tome->delete();
-
-            echo 'R&eacute;f&eacute;rence(s) &eagrave; l\'album supprim&eacute;e(s) dans la table bd_tome<br />';
-
-
-
-            $nb = $this->Useralbum->deleteTome($old_idtome);
-            echo "Nombre de records supprim&eacute;s dans la table users_album : " . $nb . "<br />";
-
             echo GetMetaTag(2, "Fusion effectu&eacute;e.", (BDO_URL . "admin/editalbum?alb_id=" . intval($new_idtome)));
         }
 
@@ -1280,67 +1212,8 @@ class Admin extends Bdo_Controller {
             // récupère les données principales
             $alb_id = Bdo_Input::getInteger("alb_id");
             $report_id = Bdo_Input::getInteger("report_id");
-            $this->loadModel("Tome");
-            $this->Tome->add_dataPaste("ID_TOME", $alb_id);
-            $this->Tome->load();
-
-            // Détermine l'affichage des infos
-            $scenaristes1 = ($this->Tome->ID_SCENAR_ALT == 0) ? $this->Tome->scpseudo : $this->Tome->scpseudo . " / " . $this->Tome->scapseudo;
-            $dessinateurs1 = ($this->Tome->ID_DESSIN_ALT == 0) ? $this->Tome->depseudo : $this->Tome->scdeeudo . " / " . $this->Tome->deapseudo;
-            $coloristes1 = ($this->Tome->ID_COLOR_ALT == 0) ? $this->Tome->copseudo : $this->Tome->codeeudo . " / " . $this->Tome->coapseudo;
-            $edcollec1 = ($this->Tome->NOM_COLLECTION == "<N/A>") ? $this->Tome->NOM_EDITEUR : $this->Tome->NOM_EDITEUR . " / " . $this->Tome->NOM_COLLECTION;
-
+            $this->view->set_var($this->adminFusionService()->getFusionDeleteViewData($alb_id, $report_id));
             $this->view->set_var(array(
-                "IDTOME" => $this->Tome->ID_TOME,
-                "TITRE" => $this->Tome->TITRE_TOME,
-                "TOME" => $this->Tome->NUM_TOME,
-                "SERIE" => $this->Tome->NOM_SERIE,
-                "SCENARISTES" => $scenaristes1,
-                "DESSINATEURS" => $dessinateurs1,
-                "COLORISTES" => $coloristes1,
-                "EDCOLLEC" => $edcollec1,
-            ));
-
-            if ($report_id != "") {
-                // récupère les données sur le nouveau tome
-                $this->Tome->add_dataPaste("ID_TOME", $report_id);
-                $this->Tome->load();
-
-                // Détermine l'affichage des infos
-                $scenaristes2 = ($this->Tome->ID_SCENAR_ALT == 0) ? $this->Tome->scpseudo : $this->Tome->scpseudo . " / " . $this->Tome->scapseudo;
-                $dessinateurs2 = ($this->Tome->ID_DESSIN_ALT == 0) ? $this->Tome->depseudo : $this->Tome->scdeeudo . " / " . $this->Tome->deapseudo;
-                $coloristes2 = ($this->Tome->ID_COLOR_ALT == 0) ? $this->Tome->copseudo : $this->Tome->codeeudo . " / " . $this->Tome->coapseudo;
-                $edcollec2 = ($this->Tome->NOM_COLLECTION == "<N/A>") ? $this->Tome->NOM_EDITEUR : $this->Tome->NOM_EDITEUR . " / " . $this->Tome->NOM_COLLECTION;
-
-                $this->view->set_var(array(
-                    "IDTOME2" => $this->Tome->ID_TOME,
-                    "TITRE2" => $this->Tome->TITRE_TOME,
-                    "TOME2" => $this->Tome->NUM_TOME,
-                    "SERIE2" => $this->Tome->NOM_SERIE,
-                    "SCENARISTES2" => $scenaristes2,
-                    "DESSINATEURS2" => $dessinateurs2,
-                    "COLORISTES2" => $coloristes2,
-                    "EDCOLLEC2" => $edcollec2,
-                ));
-
-                // Affiche les informations relatives aux différentes éditions
-                $this->loadModel("Edition");
-                $dbs_edition2 = $this->Edition->load("c", " WHERE bd_tome.id_tome = " . intval($report_id));
-
-                $nb_editions2 = count($dbs_edition2->a_dataQuery);
-            }
-
-            // Affiche les informations relatives aux différentes éditions
-            $this->loadModel("Edition");
-            $dbs_edition = $this->Edition->load("c", " WHERE bd_tome.id_tome = " . intval($alb_id));
-
-            // on déclare le block à utiliser
-
-            $this->view->set_var(array(
-                "dbs_edition" => $dbs_edition,
-                "dbs_edition2" => $dbs_edition2,
-                "NBEDITIONS" => count($dbs_edition->a_dataQuery),
-                "NBEDITIONS2" => $nb_editions2,
                 "REFRESHPAGE" => "fusiondelete?alb_id=" . $alb_id,
                 "URLRETOURFICHE" => BDO_URL . "admin/editalbum?alb_id=" . $alb_id,
                 "ACTIONNAME" => "Transf&eacute;rer les &eacute;ditions et effacer l'album",
@@ -1386,8 +1259,7 @@ class Admin extends Bdo_Controller {
                 header("Location:" . BDO_URL . "admin/mergealbums?source_id=$source_id&dest_id=$dest_id&error=2");
                 exit();
             }
-            $this->loadModel('AdminMergeAlbumsService');
-            $service = $this->AdminMergeAlbumsService;
+            $service = $this->adminMergeAlbumsService();
             try {
                 $preflight = $service->preflight($source_id, $dest_id);
             }
@@ -1399,7 +1271,7 @@ class Admin extends Bdo_Controller {
                 'title' => 'Fusion d\'albums',
                 'question' => 'Fusionner l\'album n&deg;' . $source_id . ' (supprim&eacute;) dans l\'album n&deg;' . $dest_id . ' (conserv&eacute;) ?',
                 'warning' => 'L\'album n&deg;' . $source_id . ' sera supprim&eacute; et ses donn&eacute;es rattach&eacute;es &agrave; l\'album n&deg;' . $dest_id . '. Cette op&eacute;ration est irr&eacute;versible.',
-                'details' => $this->mergeAlbumsImpactLines($preflight),
+                'details' => AdminMergeAlbumsService::impactLines($preflight),
                 'fields' => array(
                     'conf' => 'ok',
                     'source_id' => $source_id,
@@ -1413,16 +1285,11 @@ class Admin extends Bdo_Controller {
         elseif ($act == "resume") {
             // Reprise explicite d'une operation en echec, journalisee
             $this->guardAdminMutation();
-            $this->loadModel('AdminMergeAlbumsService');
-            $service = $this->AdminMergeAlbumsService;
+            $service = $this->adminMergeAlbumsService();
             $op_id = Bdo_Input::postInteger("op_id", 0);
-            if (!$service->acquireLock()) {
-                http_response_code(409);
-                die('Une autre op&eacute;ration administrative est en cours.');
-            }
             $userId = isset($_SESSION['userConnect']->user_id) ? intval($_SESSION['userConnect']->user_id) : 0;
             try {
-                $op = $service->resume($op_id, $userId);
+                $op = $service->resumeWithLock($op_id, $userId);
                 header("Location: " . BDO_URL . "admin/operation?op_id=" . intval($op->ID_ADMIN_OPERATION));
                 exit();
             }
@@ -1434,173 +1301,18 @@ class Admin extends Bdo_Controller {
                 http_response_code($e->httpStatus());
                 die($e->getMessage());
             }
-            finally {
-                $service->releaseLock();
-            }
         }
 
 // AFFICHER UN ALBUM
         elseif ($act == "") {
 
-            // valeurs par défaut, utilisées quand un album n'est pas renseigné ou introuvable
-            $this->view->set_var(array(
-                "TOMEID1" => "", "TOMEID2" => "",
-                "TITRE1" => "", "TITRE2" => "",
-                "IDSERIE1" => "", "IDSERIE2" => "",
-                "SERIE1" => "", "SERIE2" => "",
-                "TOME1" => "", "TOME2" => "",
-                "IDGENRE1" => "", "IDGENRE2" => "",
-                "GENRE1" => "", "GENRE2" => "",
-                "IDSCENAR1" => "", "IDSCENAR2" => "",
-                "SCENAR1" => "", "SCENAR2" => "",
-                "IDSCENARALT1" => "", "IDSCENARALT2" => "",
-                "SCENARALT1" => "", "SCENARALT2" => "",
-                "IDEDIT1" => "", "IDEDIT2" => "",
-                "EDIT1" => "", "EDIT2" => "",
-                "IDDESS1" => "", "IDDESS2" => "",
-                "DESS1" => "", "DESS2" => "",
-                "IDDESSALT1" => "", "IDDESSALT2" => "",
-                "DESSALT1" => "", "DESSALT2" => "",
-                "IDCOLOR1" => "", "IDCOLOR2" => "",
-                "COLOR1" => "", "COLOR2" => "",
-                "IDCOLORALT1" => "", "IDCOLORALT2" => "",
-                "COLORALT1" => "", "COLORALT2" => "",
-                "IDCOLL1" => "", "IDCOLL2" => "",
-                "COLL1" => "", "COLL2" => "",
-                "DTEPAR1" => "", "DTEPAR2" => "",
-                "URLIMAGE1" => BDO_URL_COUV . "default.png",
-                "URLIMAGE2" => BDO_URL_COUV . "default.png",
-                "HISTOIRE1" => "", "HISTOIRE2" => "",
-                "SOURCEID" => "", "DESTID" => "",
-                "NBUSERS1" => "0", "NBCOMMENT1" => "0",
-                "NBUSERS2" => "0", "NBCOMMENT2" => "0",
-                "ERRORMESSAGE" => ""
-            ));
-
-            // REMPLISSAGE PARTIE GAUCHE
-            $tome1_loaded = false;
-            if ($source_id > 0) {
-                $this->loadModel("Tome");
-                $this->Tome->add_dataPaste("ID_TOME", $source_id);
-                $this->Tome->load();
-                $tome1_loaded = (1 == $this->Tome->dbSelect->nbLineResult);
-            }
-
-            if ($tome1_loaded) {
-                // récupère le nombre d'utilisateurs
-                $nb_comments1 = $this->Tome->NB_NOTE_TOME;
-
-                // Determine l'URL image
-                if (empty($this->Tome->IMG_COUV)) {
-                    $url_image1 = BDO_URL_COUV . "default.png";
-                } else {
-                    $url_image1 = BDO_URL_COUV . $this->Tome->IMG_COUV;
-                }
-                $this->view->set_var(array(
-                    "TOMEID1" => $this->Tome->ID_TOME,
-                    "TITRE1" => $this->Tome->TITRE_TOME,
-                    "IDSERIE1" => $this->Tome->ID_SERIE,
-                    "SERIE1" => $this->Tome->NOM_SERIE,
-                    "TOME1" => $this->Tome->NUM_TOME,
-                    "IDGENRE1" => $this->Tome->ID_GENRE,
-                    "GENRE1" => $this->Tome->NOM_GENRE,
-                    "IDSCENAR1" => $this->Tome->ID_SCENAR,
-                    "SCENAR1" => $this->Tome->scpseudo,
-                    "IDSCENARALT1" => $this->Tome->ID_SCENAR_ALT,
-                    "SCENARALT1" => $this->Tome->scapseudo,
-                    "IDEDIT1" => $this->Tome->ID_EDITEUR,
-                    "EDIT1" => $this->Tome->NOM_EDITEUR,
-                    "IDDESS1" => $this->Tome->ID_DESSIN,
-                    "DESS1" => $this->Tome->depseudo,
-                    "IDDESSALT1" => $this->Tome->ID_DESSIN_ALT,
-                    "DESSALT1" => $this->Tome->deapseudo,
-                    "IDCOLOR1" => $this->Tome->ID_COLOR,
-                    "COLOR1" => $this->Tome->copseudo,
-                    "IDCOLORALT1" => $this->Tome->ID_COLOR_ALT,
-                    "COLORALT1" => $this->Tome->coapseudo,
-                    "IDCOLL1" => $this->Tome->ID_COLLECTION,
-                    "COLL1" => $this->Tome->NOM_COLLECTION,
-                    "DTEPAR1" => $this->Tome->DTE_PARUTION,
-                    "URLIMAGE1" => $url_image1,
-                    "HISTOIRE1" => $this->Tome->HISTOIRE_TOME,
-                    "SOURCEID" => $this->Tome->ID_TOME,
-                    "NBUSERS1" => $this->Tome->NBR_USER_ID_TOME,
-                    "NBCOMMENT1" => $nb_comments1
-                ));
-            }
-
-            //REMPLISSAGE DE LA PARTIE DROITE
-            $tome2_loaded = false;
-            if ($dest_id > 0) {
-                $this->loadModel("Tome");
-                $this->Tome->add_dataPaste("ID_TOME", $dest_id);
-                $this->Tome->load();
-                $tome2_loaded = (1 == $this->Tome->dbSelect->nbLineResult);
-            }
-
-            if ($tome2_loaded) {
-                // Determine l'URL image
-                if (empty($this->Tome->IMG_COUV)) {
-                    $url_image2 = BDO_URL_COUV . "default.png";
-                } else {
-                    $url_image2 = BDO_URL_COUV . $this->Tome->IMG_COUV;
-                }
-                $this->view->set_var(array(
-                    "TOMEID2" => $this->Tome->ID_TOME,
-                    "TITRE2" => $this->Tome->TITRE_TOME,
-                    "IDSERIE2" => $this->Tome->ID_SERIE,
-                    "SERIE2" => $this->Tome->NOM_SERIE,
-                    "TOME2" => $this->Tome->NUM_TOME,
-                    "IDGENRE2" => $this->Tome->ID_GENRE,
-                    "GENRE2" => $this->Tome->NOM_GENRE,
-                    "IDSCENAR2" => $this->Tome->ID_SCENAR,
-                    "SCENAR2" => $this->Tome->scpseudo,
-                    "IDSCENARALT2" => $this->Tome->ID_SCENAR_ALT,
-                    "SCENARALT2" => $this->Tome->scapseudo,
-                    "IDEDIT2" => $this->Tome->ID_EDITEUR,
-                    "EDIT2" => $this->Tome->NOM_EDITEUR,
-                    "IDDESS2" => $this->Tome->ID_DESSIN,
-                    "DESS2" => $this->Tome->depseudo,
-                    "IDDESSALT2" => $this->Tome->ID_DESSIN_ALT,
-                    "DESSALT2" => $this->Tome->deapseudo,
-                    "IDCOLOR2" => $this->Tome->ID_COLOR,
-                    "COLOR2" => $this->Tome->copseudo,
-                    "IDCOLORALT2" => $this->Tome->ID_COLOR_ALT,
-                    "COLORALT2" => $this->Tome->coapseudo,
-                    "IDCOLL2" => $this->Tome->ID_COLLECTION,
-                    "COLL2" => $this->Tome->NOM_COLLECTION,
-                    "DTEPAR2" => $this->Tome->DTE_PARUTION,
-                    "URLIMAGE2" => $url_image2,
-                    "HISTOIRE2" => $this->Tome->HISTOIRE_TOME,
-                    "DESTID" => $this->Tome->ID_TOME,
-                    "NBUSERS2" => $this->Tome->NBR_USER_ID_TOME,
-                    "NBCOMMENT2" => $this->Tome->NB_NOTE_TOME
-                ));
-            }
+            $service = $this->adminMergeAlbumsService();
+            $this->view->set_var($service->getComparisonViewData($source_id, $dest_id));
             $error = Bdo_Input::get("error", "");
             // Message d'erreur
             if (isset($error_msg[$error])) {
                 $this->view->set_var("ERRORMESSAGE", $error_msg[$error]);
             }
-            // Impacts annonces sur l'ecran de comparaison : informatifs,
-            // recalcules a la confirmation puis rejoues a l'execution
-            $a_impacts = array();
-            $merge_refusal = '';
-            if ($tome1_loaded && $tome2_loaded) {
-                $this->loadModel('AdminMergeAlbumsService');
-                $service = $this->AdminMergeAlbumsService;
-                try {
-                    $preflight = $service->preflight($source_id, $dest_id);
-                    $a_impacts = $this->mergeAlbumsImpactLines($preflight);
-                }
-                catch (AdminOperationException $e) {
-                    $merge_refusal = $e->getMessage();
-                }
-            }
-            $this->view->set_var(array(
-                "MERGE_IMPACT" => $a_impacts,
-                "MERGE_REFUSAL" => $merge_refusal
-            ));
             // variables mises à jour dans tous les cas
             $this->view->set_var(array(
                 "URLREFRESH" => BDO_URL . "admin/mergealbums",
@@ -1623,15 +1335,10 @@ class Admin extends Bdo_Controller {
         if ($source_id == $dest_id) {
             $this->refuseAdminMutation('Album &agrave; garder et album &agrave; supprimer identiques.');
         }
-        $this->loadModel('AdminMergeAlbumsService');
-        $service = $this->AdminMergeAlbumsService;
-        if (!$service->acquireLock()) {
-            http_response_code(409);
-            die('Une autre op&eacute;ration administrative est en cours.');
-        }
+        $service = $this->adminMergeAlbumsService();
         $userId = isset($_SESSION['userConnect']->user_id) ? intval($_SESSION['userConnect']->user_id) : 0;
         try {
-            $op = $service->execute($source_id, $dest_id, $userId);
+            $op = $service->executeWithLock($source_id, $dest_id, $userId);
             header("Location: " . BDO_URL . "admin/operation?op_id=" . intval($op->ID_ADMIN_OPERATION));
             exit();
         }
@@ -1643,30 +1350,6 @@ class Admin extends Bdo_Controller {
             http_response_code($e->httpStatus());
             die($e->getMessage());
         }
-        finally {
-            $service->releaseLock();
-        }
-    }
-
-    /**
-     * Lignes d'impacts affichees avant confirmation, calculees par le preflight.
-     */
-    private function mergeAlbumsImpactLines($preflight) {
-        $impacts = $preflight['impacts'];
-        $conflicts = $preflight['conflicts'];
-        $a_lines = array(
-            '&Eacute;ditions &agrave; d&eacute;placer : ' . intval($impacts['editions']),
-            'Commentaires &agrave; d&eacute;placer : ' . intval($impacts['comments'])
-            . ' (dont ' . intval($conflicts['comments']) . ' en doublon, l\'album conserv&eacute; prime)',
-            'S&eacute;lections &agrave; d&eacute;placer : ' . intval($impacts['selections'])
-            . ' (dont ' . intval($conflicts['selections']) . ' en doublon)',
-            'Exclusions &agrave; d&eacute;placer : ' . intval($impacts['exclusions'])
-            . ' (dont ' . intval($conflicts['exclusions']) . ' en doublon)',
-            'R&eacute;f&eacute;rences dans les collections : ' . intval($impacts['collection_refs'])
-            . ' (les &eacute;ditions conserv&eacute;es gardent leur identifiant)',
-            '&Eacute;dition par d&eacute;faut de l\'album conserv&eacute; : n&deg;' . intval($preflight['default_edition'])
-        );
-        return $a_lines;
     }
 
     /**
@@ -1683,57 +1366,19 @@ class Admin extends Bdo_Controller {
             http_response_code(404);
             die('Op&eacute;ration introuvable.');
         }
-        $this->loadModel('AdminMergeAlbumsService');
-        $service = $this->AdminMergeAlbumsService;
+        $service = $this->adminMergeAlbumsService();
         $op = $service->getOperation($op_id);
         if (!$op) {
             http_response_code(404);
             die('Op&eacute;ration introuvable.');
         }
 
-        $snapshot = json_decode((string) $op->SNAPSHOT, true);
-        if (!is_array($snapshot)) $snapshot = array();
-        $progression = json_decode((string) $op->PROGRESSION, true);
-        if (!is_array($progression)) $progression = array();
-
-        $sourceTitre = isset($snapshot['source']['titre']) ? $snapshot['source']['titre'] : '';
-        $destTitre = isset($snapshot['target']['titre']) ? $snapshot['target']['titre'] : '';
-
-        $a_stepLines = array();
-        if (isset($progression['steps']) && is_array($progression['steps'])) {
-            foreach ($progression['steps'] as $step => $result) {
-                $line = $step;
-                if (isset($result['moved'])) $line .= ' : ' . intval($result['moved']) . ' d&eacute;plac&eacute;(s)';
-                if (isset($result['deduplicated'])) $line .= ', ' . intval($result['deduplicated']) . ' d&eacute;dupliqu&eacute;(s)';
-                if (!empty($result['skipped'])) $line .= ' (d&eacute;j&agrave; appliqu&eacute;e)';
-                $a_stepLines[] = $line;
-            }
-        }
-
-        $statusMessages = array(
-            'PREPARED' => 'Op&eacute;ration pr&eacute;par&eacute;e, aucune donn&eacute;e modifi&eacute;e &agrave; ce stade.',
-            'APPLIED' => 'Mutations appliqu&eacute;es, finalisation en cours.',
-            'VERIFIED' => 'Fusion termin&eacute;e avec succ&egrave;s : l\'album source a &eacute;t&eacute; supprim&eacute; et ses donn&eacute;es rattach&eacute;es &agrave; l\'album conserv&eacute;.',
-            'FAILED' => 'La fusion a &eacute;chou&eacute;. Aucune &eacute;tape destructive ult&eacute;rieure n\'a &eacute;t&eacute; ex&eacute;cut&eacute;e ; la reprise est possible apr&egrave;s contr&ocirc;le.'
-        );
-
+        $this->view->set_var($service->getOperationViewData($op));
         $this->view->set_var(array(
             "PAGETITLE" => "Administration Bdovore - Op&eacute;ration n&deg;" . intval($op->ID_ADMIN_OPERATION),
-            "OP_ID" => intval($op->ID_ADMIN_OPERATION),
-            "OP_TYPE" => strval($op->OP_TYPE),
-            "OP_STATUS" => strval($op->STATUS),
-            "OP_STATUS_MESSAGE" => isset($statusMessages[$op->STATUS]) ? $statusMessages[$op->STATUS] : '',
-            "OP_SOURCE_LABEL" => 'Album n&deg;' . intval($op->SOURCE_ID) . ($sourceTitre !== '' ? ' - ' . htmlspecialchars($sourceTitre) : '') . ' (supprim&eacute;)',
-            "OP_TARGET_ID" => intval($op->TARGET_ID),
-            "OP_TARGET_LABEL" => 'Album n&deg;' . intval($op->TARGET_ID) . ($destTitre !== '' ? ' - ' . htmlspecialchars($destTitre) : '') . ' (conserv&eacute;)',
-            "OP_STEP_LINES" => $a_stepLines,
-            "OP_CAN_RESUME" => ($op->STATUS === 'FAILED' && $op->OP_TYPE === AdminMergeAlbumsService::OP_TYPE),
             "OP_TARGET_URL" => BDO_URL . "admin/editalbum?alb_id=" . intval($op->TARGET_ID),
             "OP_CANCEL_URL" => BDO_URL . "admin/mergealbums",
-            "OP_RESUME_URL" => BDO_URL . "admin/mergealbums?act=resume",
-            "OP_CREATED" => strval($op->CREATED_DTE),
-            "OP_FINISHED" => (string) $op->FINISHED_DTE,
-            "OP_ID_USER" => intval($op->ID_USER)
+            "OP_RESUME_URL" => BDO_URL . "admin/mergealbums?act=resume"
         ));
         $this->view->render();
     }
@@ -1750,7 +1395,6 @@ class Admin extends Bdo_Controller {
         $dest_id = Bdo_Input::getInteger("dest_id");
         $source_id = Bdo_Input::getInteger("source_id");
         $conf = Bdo_Input::post("conf", Bdo_Input::get("conf"));
-        $this->loadModel("Edition");
 // Fusionne les editions
         if ($act == "merge") {
             if ($conf == "ok") {
@@ -1764,27 +1408,10 @@ class Admin extends Bdo_Controller {
                     $this->refuseAdminMutation('Edition &agrave; garder et edition &agrave; supprimer identiques.');
                 }
 
-                // Récupère les données de l'edition à mettre à jour (de destination)
-                $this->Edition->add_dataPaste("ID_EDITION", $source_id);
-                $this->Edition->load();
-                // Efface les éditions et les couvertures correspondantes
-                if ($this->Edition->IMG_COUV != '') {
-                    $filename = $this->Edition->IMG_COUV;
-                    if (file_exists(BDO_DIR_COUV . $filename)) {
-                        @unlink(BDO_DIR_COUV . $filename);
-                        echo "Couverture effac&eacute;e pour l'&eacute;dition N" . $this->Edition->ID_EDITION . "<br />";
-                    }
+                $result = $this->adminFusionService()->mergeEditions($source_id, $dest_id);
+                foreach ($result['messages'] as $message) {
+                    echo $message;
                 }
-
-                $this->loadModel("Useralbum");
-                $this->Useralbum->replaceEditionFromEdition($source_id, $dest_id);
-                echo 'R&eacute;f&eacute;rence(s) &agrave; l\'&eacute;dition modifi&eacute;e(s) dans la table users_album<br />';
-
-
-                // vide la table bd_edition
-                $this->Edition->delete();
-                echo 'R&eacute;f&eacute;rence(s) &agrave; l\'album supprim&eacute;e(s) dans la table bd_edition<br />';
-
 
                 $redirection = BDO_URL . "admin/editedition?edition_id=" . $dest_id;
                 echo '<META http-equiv="refresh" content="4; URL=' . $redirection . '">Les &eacute;ditions ont &eacute;t&eacute; fusionn&eacute;es.';
@@ -1821,153 +1448,7 @@ class Admin extends Bdo_Controller {
 // AFFICHER L'INTERFACE DE FUSION DES EDITIONS
         elseif ($act == "") {
 
-            // valeurs par défaut, utilisées quand une édition n'est pas renseignée ou introuvable
-            $this->view->set_var(array(
-                "EDITIONID1" => "", "EDITIONID2" => "",
-                "EAN1" => "", "EAN2" => "",
-                "ISBN1" => "", "ISBN2" => "",
-                "TOMEID1" => "", "TOMEID2" => "",
-                "TITRE1" => "", "TITRE2" => "",
-                "IDSERIE1" => "", "IDSERIE2" => "",
-                "SERIE1" => "", "SERIE2" => "",
-                "TOME1" => "", "TOME2" => "",
-                "IDGENRE1" => "", "IDGENRE2" => "",
-                "GENRE1" => "", "GENRE2" => "",
-                "IDSCENAR1" => "", "IDSCENAR2" => "",
-                "SCENAR1" => "", "SCENAR2" => "",
-                "IDSCENARALT1" => "", "IDSCENARALT2" => "",
-                "SCENARALT1" => "", "SCENARALT2" => "",
-                "IDEDIT1" => "", "IDEDIT2" => "",
-                "EDIT1" => "", "EDIT2" => "",
-                "IDDESS1" => "", "IDDESS2" => "",
-                "DESS1" => "", "DESS2" => "",
-                "IDDESSALT1" => "", "IDDESSALT2" => "",
-                "DESSALT1" => "", "DESSALT2" => "",
-                "IDCOLOR1" => "", "IDCOLOR2" => "",
-                "COLOR1" => "", "COLOR2" => "",
-                "IDCOLORALT1" => "", "IDCOLORALT2" => "",
-                "COLORALT1" => "", "COLORALT2" => "",
-                "IDCOLL1" => "", "IDCOLL2" => "",
-                "COLL1" => "", "COLL2" => "",
-                "DTEPAR1" => "", "DTEPAR2" => "",
-                "URLIMAGE1" => BDO_URL_IMAGE . "couv/default.png",
-                "URLIMAGE2" => BDO_URL_IMAGE . "couv/default.png",
-                "HISTOIRE1" => "", "HISTOIRE2" => "",
-                "DESCRIPTED1" => "", "DESCRIPTED2" => "",
-                "SOURCEID" => "", "DESTID" => "",
-                "NBUSERS1" => "0", "NBUSERS2" => "0",
-                "ERRORMESSAGE" => ""
-            ));
-
-            // REMPLISSAGE PARTIE GAUCHE
-            $edition1_loaded = false;
-            if ($source_id > 0) {
-                $this->Edition->add_dataPaste("ID_EDITION", $source_id);
-                $this->Edition->load();
-                $edition1_loaded = (1 == $this->Edition->dbSelect->nbLineResult);
-            }
-
-            if ($edition1_loaded) {
-                // r�cup�re le nombre d'utilisateurs
-                $nb_users1 = $this->Edition->NBR_USER_ID;
-
-                // Determine l'URL image
-                if (!$this->Edition->IMG_COUV) {
-                    $url_image1 = BDO_URL_IMAGE . "couv/default.png";
-                } else {
-                    $url_image1 = BDO_URL_IMAGE . "couv/" . $this->Edition->IMG_COUV;
-                }
-                $this->view->set_var(array(
-                    "EDITIONID1" => $this->Edition->ID_EDITION,
-                    "EAN1" => $this->Edition->EAN_EDITION,
-                    "ISBN1" => $this->Edition->ISBN_EDITION,
-                    "TOMEID1" => $this->Edition->ID_TOME,
-                    "TITRE1" => $this->Edition->TITRE_TOME,
-                    "IDSERIE1" => $this->Edition->ID_SERIE,
-                    "SERIE1" => $this->Edition->NOM_SERIE,
-                    "TOME1" => $this->Edition->NUM_TOME,
-                    "IDGENRE1" => $this->Edition->ID_GENRE,
-                    "GENRE1" => $this->Edition->NOM_GENRE,
-                    "IDSCENAR1" => $this->Edition->ID_SCENAR,
-                    "SCENAR1" => $this->Edition->scpseudo,
-                    "IDSCENARALT1" => $this->Edition->ID_SCENAR_ALT,
-                    "SCENARALT1" => $this->Edition->scapseudo,
-                    "IDEDIT1" => $this->Edition->ID_EDITEUR,
-                    "EDIT1" => $this->Edition->NOM_EDITEUR,
-                    "IDDESS1" => $this->Edition->ID_DESSIN,
-                    "DESS1" => $this->Edition->depseudo,
-                    "IDDESSALT1" => $this->Edition->ID_DESSIN_ALT,
-                    "DESSALT1" => $this->Edition->deapseudo,
-                    "IDCOLOR1" => $this->Edition->ID_COLOR,
-                    "COLOR1" => $this->Edition->copseudo,
-                    "IDCOLORALT1" => $this->Edition->ID_COLOR_ALT,
-                    "COLORALT1" => $this->Edition->coapseudo,
-                    "IDCOLL1" => $this->Edition->ID_COLLECTION,
-                    "COLL1" => $this->Edition->NOM_COLLECTION,
-                    "DTEPAR1" => $this->Edition->DATE_PARUTION_EDITION,
-                    "URLIMAGE1" => $url_image1,
-                    "HISTOIRE1" => $this->Edition->HISTOIRE ?? "",
-                    "DESCRIPTED1" => $this->Edition->COMMENT_EDITION,
-                    "SOURCEID" => $this->Edition->ID_EDITION,
-                    "NBUSERS1" => $nb_users1,
-                ));
-            }
-
-            //REMPLISSAGE DE LA PARTIE DROITE
-            $edition2_loaded = false;
-            if ($dest_id > 0) {
-                // r�cup�re le nombre d'utilisateurs
-
-                $this->Edition->add_dataPaste("ID_EDITION", $dest_id);
-                $this->Edition->load();
-                $edition2_loaded = (1 == $this->Edition->dbSelect->nbLineResult);
-            }
-
-            if ($edition2_loaded) {
-                $nb_users2 = $this->Edition->NBR_USER_ID;
-
-
-                // Determine l'URL image
-                if (!$this->Edition->IMG_COUV) {
-                    $url_image2 = BDO_URL_IMAGE . "couv/default.png";
-                } else {
-                    $url_image2 = BDO_URL_IMAGE . "couv/" . $this->Edition->IMG_COUV;
-                }
-                $this->view->set_var(array(
-                    "EDITIONID2" => $this->Edition->ID_EDITION,
-                    "EAN2" => $this->Edition->EAN_EDITION,
-                    "ISBN2" => $this->Edition->ISBN_EDITION,
-                    "TOMEID2" => $this->Edition->ID_TOME,
-                    "TITRE2" => $this->Edition->TITRE_TOME,
-                    "IDSERIE2" => $this->Edition->ID_SERIE,
-                    "SERIE2" => $this->Edition->NOM_SERIE,
-                    "TOME2" => $this->Edition->NUM_TOME,
-                    "IDGENRE2" => $this->Edition->ID_GENRE,
-                    "GENRE2" => $this->Edition->NOM_GENRE,
-                    "IDSCENAR2" => $this->Edition->ID_SCENAR,
-                    "SCENAR2" => $this->Edition->scpseudo,
-                    "IDSCENARALT2" => $this->Edition->ID_SCENAR_ALT,
-                    "SCENARALT2" => $this->Edition->scapseudo,
-                    "IDEDIT2" => $this->Edition->ID_EDITEUR,
-                    "EDIT2" => $this->Edition->NOM_EDITEUR,
-                    "IDDESS2" => $this->Edition->ID_DESSIN,
-                    "DESS2" => $this->Edition->depseudo,
-                    "IDDESSALT2" => $this->Edition->ID_DESSIN_ALT,
-                    "DESSALT2" => $this->Edition->deapseudo,
-                    "IDCOLOR2" => $this->Edition->ID_COLOR,
-                    "COLOR2" => $this->Edition->copseudo,
-                    "IDCOLORALT2" => $this->Edition->ID_COLOR_ALT,
-                    "COLORALT2" => $this->Edition->coapseudo,
-                    "IDCOLL2" => $this->Edition->ID_COLLECTION,
-                    "COLL2" => $this->Edition->NOM_COLLECTION,
-                    "DTEPAR2" => $this->Edition->DATE_PARUTION_EDITION,
-                    "URLIMAGE2" => $url_image2,
-                    "HISTOIRE2" => $this->Edition->HISTOIRE ?? "",
-                    "DESCRIPTED2" => $this->Edition->COMMENT_EDITION,
-                    "DESTID" => $this->Edition->ID_EDITION,
-                    "NBUSERS2" => $nb_users2,
-                ));
-            }
+            $this->view->set_var($this->adminFusionService()->getMergeEditionsViewData($source_id, $dest_id));
             $error = Bdo_Input::get("error", "");
             // Message d'erreur
             if (isset($error_msg[$error])) {
@@ -3781,124 +3262,20 @@ class Admin extends Bdo_Controller {
                         exit();
                 }
 
-                // Récupère le genre de la nouvelle série
-                $this->loadModel("Serie");
-                $this->Serie->set_dataPaste(array("ID_SERIE" =>$new_serie_id ));
-                $this->Serie->load();
-
-                $id_genre = $this->Serie->ID_GENRE;
-
-                // création du nouvel album dans la base bd_tome
-                $this->loadModel("Tome");
-                $this->Tome->set_dataPaste(array("ID_TOME" => $old_tome_id));
-                $this->Tome->load();
-                $newTome = new Tome();
-                $newTome->set_dataPaste(array(
-                    "TITRE" => $this->Tome->TITRE_TOME,
-                    "NUM_TOME" => $this->Tome->NUM_TOME,
-                    "ID_GENRE" => $id_genre,
-                    "ID_SERIE" =>  $new_serie_id,
-                    "ID_SCENAR" => $this->Tome->ID_SCENAR,
-                    "ID_SCENAR_ALT"  => $this->Tome->ID_SCENAR_ALT,
-                    "ID_DESSIN"  => $this->Tome->ID_DESSIN,
-                    "ID_DESSIN_ALT"  => $this->Tome->ID_DESSIN_ALT,
-                    "ID_COLOR"  => $this->Tome->ID_COLOR,
-                    "ID_COLOR_ALT"=> $this->Tome->ID_COLOR_ALT,
-                    "FLG_INT" => $this->Tome->FLG_INT_TOME,
-                    "FLG_TYPE" => $this->Tome->FLG_TYPE_TOME,
-                    "PRIX_BDNET" => $this->Tome->PRIX_BDNET,
-                    "HISTOIRE" => $this->Tome->HISTOIRE_TOME
-                ));
-
-
-                $newTome->update();
-
-
-                // récupère la valeur du dernier album inséré
-                $new_tome_id = $newTome->ID_TOME;
-
-                echo "new tome:".$new_tome_id."<br>";
-
-                // transfère les éditions à transférer sur le nouvel album
-                // et prend la première édition comme édition par défaut
-                $flg_edition = "O";
-                $this->loadModel("Edition");
-                foreach ($chkEdition as $idedition) {
-
-                        // si une couverture existe, son nom est modifié
-                        $old_filename = $txtCouv[$idedition];
-                        if ($old_filename == "")
-                        {
-                                $new_filename = "";
-                        }else{
-                                $new_filename = "CV-".sprintf("%06d",$new_tome_id)."-".sprintf("%06d",$idedition).substr($old_filename,-4);
-                                echo "renomme $old_filename en $new_filename<br>";
-                                rename(BDO_DIR_COUV.$old_filename,BDO_DIR_COUV.$new_filename);
-                        }
-
-                        if ($flg_edition == "O") //première édition comme édition par défaut
-                        {
-                                // renseigne cette edition comme defaut pour bd_tome
-                                $newTome->add_dataPaste("ID_EDITION" , $idedition);
-                                $newTome->update();
-                                $flg_edition = "N";
-
-                        }
-                        $this->Edition->set_dataPaste(array("ID_EDITION" => $idedition));
-                        $this->Edition->load();
-                        // Transfère les éditions sélectionnées sous le nouvel albums
-                        $this->Edition->set_dataPaste(array(
-                           "ID_TOME" => $new_tome_id,
-                            "IMG_COUV" => $new_filename
-                        ));
-
-                        $this->Edition->update();
-                        echo "Nombre de records modifi&eactue;es dans la table bd_edition : ".$this->Edition->affected_rows."<br>";
+                $result = $this->adminFusionService()->splitEdition($old_tome_id, $new_serie_id, $chkEdition, $txtCouv);
+                foreach ($result['messages'] as $message) {
+                        echo $message;
                 }
-
-                echo GetMetaTag(2,"Split effectu&eacute;.",(BDO_URL."admin/editalbum?alb_id=".$new_tome_id));
+                echo GetMetaTag(2,"Split effectu&eacute;.",(BDO_URL."admin/editalbum?alb_id=".$result['new_tome_id']));
                 exit();
         }
 
         // AFFICHER UN ALBUM
         elseif($act=="")
         {
-                $this->loadModel("Tome");
-                $this->Tome->set_dataPaste(array("ID_TOME" =>$alb_id ));
-                $this->Tome->load();
-
-                $id_edition = $this->Tome->ID_EDITION;
-
-                // Détermine l'affichage des infos
-                $scenaristes1 = ($this->Tome->ID_SCENAR_ALT == 0) ? stripslashes($this->Tome->scpseudoscpseudo) : stripslashes($this->Tome->scpseudo)." / ".stripslashes($this->Tome->scapseudo);
-                $dessinateurs1 = ($this->Tome->ID_DESSIN_ALT  == 0) ? stripslashes($this->Tome->depseudo) : stripslashes($this->Tome->depseudo)." / ".stripslashes($this->Tome->deapseudo);
-                $coloristes1 = ($this->Tome->ID_COLOR_ALT == 0) ? stripslashes($this->Tome->copseudo) : stripslashes($this->Tome->copseudo)." / ".stripslashes($this->Tome->coapseudo);
-                $edcollec1 = ($this->Tome->NOM_COLLECTION == "<N/A>") ? stripslashes($this->Tome->NOM_EDITION) : stripslashes($this->Tome->NOM_EDITION)." / ".stripslashes($this->Tome->NOM_COLLECTION);
-                // Creation d'un nouveau Template
-
-
+                $this->view->set_var ($this->adminFusionService()->getSplitEditionViewData($alb_id));
                 $this->view->set_var (array
-                ("IDTOME" => $this->Tome->ID_TOME,
-                "TITRE" => stripslashes($this->Tome->TITRE_TOME),
-                "SERIEID" => $this->Tome->ID_SERIE,
-                "SERIE" => stripslashes($this->Tome->NOM_SERIE),
-                "TOME" => $this->Tome->NUM_TOME,
-                "SCENARISTES" => $scenaristes1,
-                "DESSINATEURS" => $dessinateurs1,
-                "COLORISTES" => $coloristes1,
-                "EDCOLLEC" => $edcollec1,
-                ));
-
-                // Affiche les informations relatives aux différentes éditions sauf celle par defaut
-                $this->loadModel('Edition');
-                $dbs_edition = $this->Edition->load("c", "where PROP_STATUS not in ('0','99','98') and bd_tome.id_tome =" . $alb_id);
-
-
-
-                $this->view->set_var (array
-                ("dbs_edition" => $dbs_edition,
-                 "DEFAULT_EDITION" => $id_edition,
-                "URLRETOURFICHE" => BDO_URL."admin/editalbum?alb_id=".$alb_id,
+                ("URLRETOURFICHE" => BDO_URL."admin/editalbum?alb_id=".$alb_id,
                 "ACTIONNAME" => "Effectuer les modifications",
                 "URLACTION" => BDO_URL."admin/splitedition?act=update"
                 ));
