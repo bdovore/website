@@ -1,0 +1,77 @@
+<?php
+$marqueur = static function ($champ, $icone, $libelle) { ?>
+    <label class="mark">
+        <input type="checkbox" name="<?= $champ ?>" value="O">
+        <i class="fas fa-<?= $icone ?>" aria-hidden="true"></i><?= $libelle ?>
+    </label>
+<?php };
+$aide = static function ($champ, $libelle) { ?>
+    <button type="button" class="copy-help" aria-label="Aide pour <?= $libelle ?>"
+            aria-controls="aide-<?= $champ ?>" aria-expanded="false">i</button>
+<?php }; ?>
+<link rel="stylesheet" href="<?= BDO_URL ?>style/exemplaire.css?v=5">
+<form method="post" id="info_collection" hidden data-edition="<?= (int)$edition_selected ?>">
+    <div class="copy-heading">
+        <i class="fas fa-lock" aria-hidden="true"></i>
+        <b>Mon exemplaire</b><span>Données privées</span>
+    </div>
+    <div class="copy-tip" id="aide-etagere" hidden>Indiquez si vous le souhaitez l’emplacement où vous rangez cet album.</div>
+    <div class="copy-tip" id="aide-tirage" hidden>Si vous disposez d’un exemplaire en tirage limité.</div>
+    <div class="copy-tip" id="aide-vendeur" hidden>Si vous souhaitez vous rappeler où vous avez acquis l’album.</div>
+    <section>
+        <div class="pair physical">
+            <div class="copy-field">
+                <label for="copy-etagere">Étagère</label><?php $aide('etagere', 'Étagère'); ?>
+                <input id="copy-etagere" name="etagere" maxlength="100" placeholder="Nom ou code" aria-describedby="aide-etagere">
+            </div>
+            <label>État<select name="etat">
+                <option value="">Non renseigné</option>
+                <?php foreach (Useralbum::ETATS as $code => $libelle) { ?>
+                    <option value="<?= $code ?>"><?= $libelle ?></option>
+                <?php } ?>
+            </select></label>
+        </div>
+        <div class="marks">
+            <?php
+            $marqueur('flg_lu', 'book', 'Lu');
+            $marqueur('flg_tete', 'star', 'Édition originale');
+            $marqueur('flg_dedicace', 'pen', 'Dédicacé');
+            $marqueur('flg_num', 'tablet-alt', 'Numérique');
+            $marqueur('flg_a_vendre', 'tag', 'À vendre');
+            $marqueur('flg_pret', 'handshake', 'Prêté');
+            ?>
+        </div>
+        <div class="pair physical borrower">
+            <label>Emprunteur<input name="nom_pret" maxlength="100"></label>
+            <label>E-mail<input type="email" name="email_pret" maxlength="100"></label>
+        </div>
+    </section>
+    <details>
+        <summary><i class="fas fa-shopping-cart" aria-hidden="true"></i>Acquisition<span></span></summary>
+        <div class="buy">
+            <label>Date d’achat<input type="date" name="date_achat"></label>
+            <label>Prix / cote (€)<input name="cote" inputmode="decimal" pattern="[0-9]+([.,][0-9]+)?" maxlength="12" placeholder="12,50"></label>
+            <div class="copy-field">
+                <label for="copy-vendeur">Magasin / Vendeur</label><?php $aide('vendeur', 'Magasin / Vendeur'); ?>
+                <input id="copy-vendeur" name="vendeur" maxlength="150" aria-describedby="aide-vendeur">
+            </div>
+            <?php $marqueur('flg_cadeau', 'gift', 'Cadeau'); ?>
+        </div>
+    </details>
+    <details class="physical">
+        <summary><i class="fas fa-bookmark" aria-hidden="true"></i>Tirage<?php $aide('tirage', 'Tirage'); ?><span></span></summary>
+        <div class="edition">
+            <?php $marqueur('flg_tirage_limite', 'check', 'Tirage limité'); ?>
+            <label>N° d’exemplaire<input name="num_exemplaire" maxlength="30"></label>
+            <label>Tirage total<input type="number" name="nb_tirage" min="1" max="4294967295"></label>
+        </div>
+    </details>
+    <div class="copy-actions">
+        <button type="button" aria-controls="copy-memo" aria-expanded="false"><i class="fas fa-edit" aria-hidden="true"></i> <span>Ajouter un mémo privé</span></button>
+        <textarea hidden id="copy-memo" name="comment" placeholder="Votre remarque personnelle" aria-label="Mémo privé"></textarea>
+        <output role="status"></output>
+        <button type="submit">Enregistrer les modifications</button>
+    </div>
+</form>
+<script src="<?= BDO_URL ?>script/suggestions-exemplaire.js"></script>
+<script src="<?= BDO_URL ?>script/exemplaire.js?v=4"></script>

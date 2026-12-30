@@ -1,0 +1,20 @@
+<span id="shelf-tip" role="tooltip" hidden>Renseignez l'étagère où vous rangez les albums de cette série</span>
+<output id="shelf-confirmation" role="status"></output>
+<dialog id="series-shelf" aria-labelledby="shelf-title" aria-describedby="shelf-count">
+    <form method="post" action="<?= BDO_URL ?>macollection/rangerserie">
+        <input type="hidden" name="csrf_token" value="<?= echapperSaisie($view->rangement_csrf) ?>">
+        <input type="hidden" name="id_serie">
+        <h3 id="shelf-title"></h3>
+        <p id="shelf-count"></p>
+        <div class="ui-front">
+            <label for="shelf-name">Étagère</label>
+            <input id="shelf-name" type="text" name="etagere" maxlength="100" required autocomplete="off"
+                   placeholder="Nom ou code de l’étagère" autofocus>
+        </div>
+        <output role="status"></output>
+        <div class="shelf-actions">
+            <button type="button">Annuler</button>
+            <button type="submit">Ranger les albums</button>
+        </div>
+    </form>
+</dialog>

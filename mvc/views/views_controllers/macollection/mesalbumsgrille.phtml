@@ -1,13 +1,5 @@
 <script src="<?php echo BDO_URL;?>jquery/jquery.cookie.js" type="text/javascript"></script>
 <script language ='javascript'>
-    var uri = "./mesetageres?view=grid&";
-    q = param();
-    for (k in q) {
-        if (k.substring(0, 4) != "sort" && k.substring(0, 5) != "order") {
-        uri += k + "=" + encodeURIComponent(q[k][0]) + "&";
-        }
-    }
-
     function toggleFilters() {
         const filterHeader = document.querySelector('.filter-header');
         const filterContent = document.querySelector('.filter-content');
@@ -169,7 +161,7 @@
 
 .filter-content {
     padding: 15px;
-    max-height: 500px;
+    max-height: 1500px;
     overflow: hidden;
     transition: max-height 0.3s ease;
 }
@@ -332,7 +324,7 @@ if (! isset($page)) {
             <!-- Section des filtres améliorée avec repliement -->
             <div class="filter-section">
                 <div class="filter-header" onclick="toggleFilters()">
-                    <h4><i class="fas fa-filter"></i> Filtres de collection</h4>
+                    <h4><i class="fas fa-filter"></i> Filtres de collection<?php if ($view->filtresExemplaire) echo ' · Exemplaire (' . count($view->filtresExemplaire) . ')'; ?></h4>
                     <i class="fas fa-chevron-down chevron"></i>
                 </div>
                 <div class="filter-content">
@@ -397,6 +389,7 @@ if (! isset($page)) {
                         <span>Coffret</span>
                     </label>
                 </div>
+                <?php include __DIR__ . '/filtres-exemplaire.phtml'; ?>
             </div>
             </div>
             
@@ -441,7 +434,7 @@ if (! isset($page)) {
                         transition: all 0.2s ease;
                         font-weight: normal;
                         font-family: Arial, sans-serif;
-                    " onclick="toggleTriMenu()">
+                    " onclick="toggleTriMenu(event)">
                         ▼ Trier
                     </div>
                     
@@ -465,36 +458,19 @@ if (! isset($page)) {
                         <div style="padding: 0 12px 8px; font-weight: bold; color: #990000; font-size: 13px; border-bottom: 1px solid #eee; margin: 0 8px;">
                             Trier par
                         </div>
-                        <div style="padding: 8px 12px; cursor: pointer; color: #333; position: relative;" onclick="setGridSort('date_desc')">
-                            <input type="radio" name="grid_sort_radio" value="date_desc" <?php if (!isset($view->grid_sort) || $view->grid_sort == 'date_desc') echo 'checked'; ?> style="margin-right: 8px;">
-                            Date d'achat (récent)
-                            <?php if (!isset($view->grid_sort) || $view->grid_sort == 'date_desc') echo '<span style="position: absolute; right: 12px; color: #990000; font-weight: bold;">✓</span>'; ?>
-                        </div>
-                        <div style="padding: 8px 12px; cursor: pointer; color: #333; position: relative;" onclick="setGridSort('date_asc')">
-                            <input type="radio" name="grid_sort_radio" value="date_asc" <?php if (isset($view->grid_sort) && $view->grid_sort == 'date_asc') echo 'checked'; ?> style="margin-right: 8px;">
-                            Date d'achat (ancien)
-                            <?php if (isset($view->grid_sort) && $view->grid_sort == 'date_asc') echo '<span style="position: absolute; right: 12px; color: #990000; font-weight: bold;">✓</span>'; ?>
-                        </div>
-                        <div style="padding: 8px 12px; cursor: pointer; color: #333; position: relative;" onclick="setGridSort('serie_asc')">
-                            <input type="radio" name="grid_sort_radio" value="serie_asc" <?php if (isset($view->grid_sort) && $view->grid_sort == 'serie_asc') echo 'checked'; ?> style="margin-right: 8px;">
-                            Série (A-Z)
-                            <?php if (isset($view->grid_sort) && $view->grid_sort == 'serie_asc') echo '<span style="position: absolute; right: 12px; color: #990000; font-weight: bold;">✓</span>'; ?>
-                        </div>
-                        <div style="padding: 8px 12px; cursor: pointer; color: #333; position: relative;" onclick="setGridSort('serie_desc')">
-                            <input type="radio" name="grid_sort_radio" value="serie_desc" <?php if (isset($view->grid_sort) && $view->grid_sort == 'serie_desc') echo 'checked'; ?> style="margin-right: 8px;">
-                            Série (Z-A)
-                            <?php if (isset($view->grid_sort) && $view->grid_sort == 'serie_desc') echo '<span style="position: absolute; right: 12px; color: #990000; font-weight: bold;">✓</span>'; ?>
-                        </div>
-                        <div style="padding: 8px 12px; cursor: pointer; color: #333; position: relative;" onclick="setGridSort('titre_asc')">
-                            <input type="radio" name="grid_sort_radio" value="titre_asc" <?php if (isset($view->grid_sort) && $view->grid_sort == 'titre_asc') echo 'checked'; ?> style="margin-right: 8px;">
-                            Titre (A-Z)
-                            <?php if (isset($view->grid_sort) && $view->grid_sort == 'titre_asc') echo '<span style="position: absolute; right: 12px; color: #990000; font-weight: bold;">✓</span>'; ?>
-                        </div>
-                        <div style="padding: 8px 12px; cursor: pointer; color: #333; position: relative;" onclick="setGridSort('titre_desc')">
-                            <input type="radio" name="grid_sort_radio" value="titre_desc" <?php if (isset($view->grid_sort) && $view->grid_sort == 'titre_desc') echo 'checked'; ?> style="margin-right: 8px;">
-                            Titre (Z-A)
-                            <?php if (isset($view->grid_sort) && $view->grid_sort == 'titre_desc') echo '<span style="position: absolute; right: 12px; color: #990000; font-weight: bold;">✓</span>'; ?>
-                        </div>
+                        <?php foreach ([
+                            'date_desc' => "Date d'achat (récent)", 'date_asc' => "Date d'achat (ancien)",
+                            'serie_asc' => 'Série (A-Z)', 'serie_desc' => 'Série (Z-A)',
+                            'titre_asc' => 'Titre (A-Z)', 'titre_desc' => 'Titre (Z-A)',
+                            'etagere_asc' => 'Étagère (A-Z)', 'etagere_desc' => 'Étagère (Z-A)',
+                        ] as $key => $label): ?>
+                            <label style="display:block; padding:8px 12px; cursor:pointer; color:#333;">
+                                <input type="radio" name="grid_sort_radio" value="<?= $key ?>"
+                                       onchange="setGridSort(this.value)" <?= $view->grid_sort === $key ? 'checked' : '' ?>>
+                                <?= $label ?>
+                                <?php if ($view->grid_sort === $key): ?><span style="float:right; color:#990000;">✓</span><?php endif; ?>
+                            </label>
+                        <?php endforeach; ?>
                     </div>
                 </div>
                 
@@ -515,7 +491,7 @@ if (! isset($page)) {
             font-family: Arial, sans-serif;
             font-size: 13px;
         }
-        #tri-menu div:hover {
+        #tri-menu label:hover {
             background-color: #f5f5f5;
         }
         
@@ -535,7 +511,7 @@ if (! isset($page)) {
         });
         
         // Fonction pour afficher/masquer le menu de tri
-        function toggleTriMenu() {
+        function toggleTriMenu(event) {
             var menu = $('#tri-menu');
             var toggle = $('#tri-toggle');
             
@@ -588,6 +564,11 @@ if (! isset($page)) {
                 echo '    <div class="album-info">';
                 echo '        <div class="album-title">' . htmlspecialchars($album->TITRE_TOME) . '</div>';
                 echo '        <div class="album-series">' . htmlspecialchars($album->NOM_SERIE) . ' - Tome ' . $album->NUM_TOME . '</div>';
+                if (str_starts_with($view->grid_sort, 'etagere_') && $album->FLG_NUM !== 'O') {
+                    $shelf = trim((string)$album->ETAGERE);
+                    echo '<div class="album-shelf" style="overflow-wrap:anywhere">'
+                        . ($shelf === '' ? 'Sans étagère' : 'Étagère ' . echapperSaisie($shelf)) . '</div>';
+                }
                 if (!empty($badges_html)) {
                     echo '        <div class="album-meta">' . $badges_html . '</div>';
                 }

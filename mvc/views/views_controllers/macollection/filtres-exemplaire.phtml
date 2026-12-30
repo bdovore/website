@@ -1,0 +1,81 @@
+<?php
+$selected = $view->filtresExemplaire;
+$choices = $view->optionsExemplaire;
+?>
+<style>
+    .copy-filters {
+        border-top: 1px solid #dee2e6;
+        margin-top: 15px;
+        padding-top: 12px;
+        text-align: left;
+    }
+    .copy-filters header {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 12px;
+    }
+    .copy-filters button {
+        margin-left: auto;
+        border: 0;
+        background: transparent;
+        color: #155997;
+        cursor: pointer;
+        text-decoration: underline;
+    }
+    .copy-fields {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+        gap: 12px;
+    }
+    .copy-fields label { min-width: 0; font-weight: bold; }
+    .copy-fields select {
+        display: block;
+        box-sizing: border-box;
+        width: 100%;
+        margin-top: 5px;
+        padding: 6px;
+        background: white;
+        border: 1px solid #bcc6cf;
+        border-radius: 5px;
+    }
+    .copy-fields .active select { border-color: #007bff; background: #e8f4ff; }
+</style>
+<section class="copy-filters" aria-label="Mon exemplaire">
+    <header>
+        <strong>Mon exemplaire</strong>
+        <?php foreach (['flg_a_vendre' => 'À vendre', 'flg_tirage_limite' => 'Tirage limité'] as $field => $label): ?>
+            <label class="filter-item <?= isset($selected[$field]) ? 'active' : '' ?>">
+                <input type="checkbox" name="<?= $field ?>" value="O" onchange="this.form.submit()"
+                       <?= isset($selected[$field]) ? 'checked' : '' ?>>
+                <?= $label ?>
+            </label>
+        <?php endforeach; ?>
+        <?php if ($selected): ?>
+            <button type="button" onclick="clearCopyFilters(this)">Effacer les filtres exemplaire</button>
+        <?php endif; ?>
+    </header>
+    <div class="copy-fields">
+        <?php foreach (['etagere' => 'Étagère', 'vendeur' => 'Magasin / Vendeur', 'etat' => 'État',
+                        'num_exemplaire' => 'N° d’exemplaire', 'nb_tirage' => 'Tirage total'] as $field => $label): ?>
+            <label class="<?= isset($selected[$field]) ? 'active' : '' ?>">
+                <?= $label ?>
+                <select name="<?= $field ?>" onchange="this.form.submit()" <?= !$choices[$field] ? 'disabled' : '' ?>>
+                    <option value=""><?= $field === 'etagere' ? 'Toutes' : 'Tous' ?></option>
+                    <?php foreach ($choices[$field] as $key => $value): ?>
+                        <option value="<?= echapperSaisie($key) ?>" <?= ($selected[$field] ?? '') === (string)$key ? 'selected' : '' ?>><?= echapperSaisie($value) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+        <?php endforeach; ?>
+    </div>
+</section>
+<script>
+    function clearCopyFilters(button) {
+        button.closest('.copy-filters').querySelectorAll('input, select').forEach(function (field) {
+            field.disabled = true;
+        });
+        button.form.submit();
+    }
+</script>

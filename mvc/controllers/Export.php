@@ -8,6 +8,15 @@
 
 class Export extends Bdo_Controller {
 
+    const COPY_FIELDS = [
+        21 => 'ETAGERE', 'ETAT', 'VENDEUR', 'FLG_A_VENDRE',
+        'FLG_TIRAGE_LIMITE', 'NUM_EXEMPLAIRE', 'NB_TIRAGE',
+    ];
+    const COPY_LABELS = [
+        21 => 'Étagère', 'État', 'Magasin / Vendeur', 'À vendre',
+        'Tirage limité', 'N° d’exemplaire', 'Tirage total',
+    ];
+
     public function Index() {
         if (User::minAccesslevel(2)) {
             $act = Bdo_Input::get("act","");
@@ -20,7 +29,7 @@ class Export extends Bdo_Controller {
 
                 // met à jour la sélection
                 $codesel = "";
-                for ($i = 0; $i <= 20; $i++) {
+                for ($i = 0; $i <= array_key_last(self::COPY_FIELDS); $i++) {
                     if (in_array($i, $sel_field)) {
                         $codesel .="1";
                     } else {
@@ -62,6 +71,7 @@ class Export extends Bdo_Controller {
                         // Construction de la query
                         $this->loadModel("Useralbum");
                         $this->Useralbum->setWithUserComment(true);
+                        $this->Useralbum->setWithCopyDetails();
                         $dbs_tome = $this->Useralbum->load("c",$where);
                         $entete = array(0 => 'Serie',
                             1 => 'Titre',
@@ -83,7 +93,7 @@ class Export extends Bdo_Controller {
                             17 => 'Cadeau',
                             18 => 'Edition originale',
                             19 => 'EAN',
-                            20 => 'Lu',);
+                            20 => 'Lu') + self::COPY_LABELS;
                         $largeur = array(15,15,5,10,15,15,15,15,15,15,15,15,5,20,5,10,15,10,5,5,5);
                         //$entete = array('Serie', 'Titre', 'Tome', 'ISBN', 'Genre', 'Scenariste', 'Dessinateur', 'Editeur', 'Collection', 'Date parution', 'Date d\'ajout', 'Note', 'Remarque', 'Pret', 'Emprunteur', 'Date d\'achat', 'Prix', 'Cadeau', 'Edition originale');
                         //$largeur = array(20, 20, 5, 10, 15, 15, 15, 15, 15, 15, 15, 5, 20, 5, 10, 15, 10, 5, 5);
@@ -213,7 +223,7 @@ class Export extends Bdo_Controller {
                             $sep_line = "";
                             $txtCol = "";
                             foreach ($a_line as $cell) {
-                                $txtCol .= $sep_line.'"'.($cell ? preg_replace('/"/','""',$cell) : "").'"';
+                                $txtCol .= $sep_line.'"'.($cell !== null ? preg_replace('/"/','""',$cell) : "").'"';
                                 $sep_line = $sep;
                             }
                             echo $txtCol . "\n";
@@ -321,6 +331,11 @@ class Export extends Bdo_Controller {
                                 $xml_private .= "<prix>" . $prix . "</prix>";
                                 $xml_private .= "<cadeau>" . $cadeau . "</cadeau>";
                                 $xml_private .= "<eo>" . $eo . "</eo>";
+                                foreach (self::COPY_FIELDS as $field) {
+                                    $tag = strtolower($field);
+                                    $value = htmlspecialchars($tome->$field ?? '', ENT_XML1 | ENT_QUOTES, 'UTF-8');
+                                    $xml_private .= "<$tag>$value</$tag>";
+                                }
                                 $xml_private .= "</private>";
 
                                 $xml .= $xml_private;
@@ -498,7 +513,7 @@ class Export extends Bdo_Controller {
                 $codesel = $user->PREF_EXPORT;
 
                 // Prérempli les cases à cocher
-                for ($i = 0; $i <= 20; $i++) {
+                for ($i = 0; $i <= array_key_last(self::COPY_FIELDS); $i++) {
                     if (substr($codesel, $i, 1) == "1") {
                         $this->view->set_var("SELFIELD" . $i, 'checked');
                     } else {
@@ -587,6 +602,14 @@ class Export extends Bdo_Controller {
                             if (in_array("19", $sel_field)) $a_line[] = $tome->EAN_EDITION;
                             if (in_array("20", $sel_field))$a_line[] = $tome->FLG_LU;
 
+                            if ($contenu != 2) {
+                                foreach (self::COPY_FIELDS as $index => $field) {
+                                    if (!in_array($index, $sel_field)) continue;
+                                    $value = $field === 'ETAT' ? (Useralbum::ETATS[$tome->ETAT] ?? '') : ($tome->$field ?? '');
+                                    // Ne pas interpréter une saisie libre comme une formule de tableur.
+                                    $a_line[] = preg_match('/^[=+@\-\t\r]/', $value) ? "'" . $value : $value;
+                                }
+                            }
                             $dataArray[] = $a_line;
                         }
              return $dataArray;

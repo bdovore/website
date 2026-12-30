@@ -115,98 +115,74 @@ class Macollection extends Bdo_Controller {
     }
 
     public function majCollection () {
-        // Paramètres lus dans le corps du POST, sinon dans l'URL : l'app mobile
-        // envoie en POST le commentaire et l'emprunteur (nom, e-mail), pour
-        // qu'ils n'apparaissent pas dans les logs d'accès
-        $id_tome = Bdo_Input::requestInteger('id_edition',0);
-        $apiversion = Bdo_Input::request("api_version",1);
-        /* Fonction pour ajouter / mettre à jour un album dans la collection
-         *
-         * seul le user connecté peut mettre à jour
-         * prévu pour un appel en mode ajax
-         * retour : vide si ok, code erreur sinon
-         */
-        if (! empty($_SESSION['userConnect']->user_id)) {
-            $user_id = intval($_SESSION['userConnect']->user_id);
-            $id_edition = Bdo_Input::requestInteger("id_edition",0);
-            $flg_achat = Bdo_Input::request('flg_achat','N');
-            $flg_num = Bdo_Input::request('flg_num','N');
-
-            $flg_pret = Bdo_Input::request('flg_pret','N');
-            $email_pret = Bdo_Input::request('email_pret','');
-            $flg_dedicace = Bdo_Input::request("flg_dedicace",'N');
-            $flg_tete = Bdo_Input::request("flg_tete",'N');
-            $flg_lu = Bdo_Input::request("flg_lu",'N');
-
-            $flg_cadeau = Bdo_Input::request("flg_cadeau",'N');
-            $cote = Bdo_Input::request("cote",'');
-            $nom_pret = Bdo_Input::request("nom_pret","");
-            $date_achat = Bdo_Input::request("date_achat","");
-            $comment = Bdo_Input::request('comment','');
-
-            //echo $comment;
-
+        $this->view->layout = 'ajax';
+        $userId = (int)($_SESSION['userConnect']->user_id ?? 0);
+        $edition = Bdo_Input::requestInteger('id_edition', 0);
+        $v2 = Bdo_Input::request('api_version', 1) == 2;
+        $last = null;
+        $errors = [];
+        if (!$userId || !is_int($edition) || $edition <= 0) {
+            $errors = [
+                'CODE' => $userId ? 'ERR_EDITION' : 'ERR_AUTH',
+                'MSG' => $userId ? 'Id edition nécessaire' : 'Connexion nécessaire',
+            ];
+        } else {
             $this->loadModel('Useralbum');
-
-            if ($id_edition <> 0) {
-                //echo $this->Useralbum->select();
-                $this->Useralbum->load("c"," WHERE ua.user_id = ".$user_id . " and ua.id_edition = ".$id_edition);
-
-                if (isset($this->Useralbum->DATE_AJOUT) and $this->Useralbum->FLG_ACHAT=='N' ) {
-                    $date_ajout = $this->Useralbum->DATE_AJOUT; // si l'album a déja été ajouté dans la collection on en change pas la date
+            try {
+                // Les anciens clients utilisent GET, le site transmet les données privées en POST.
+                $changes = Useralbum::copyChanges($_POST + $_GET);
+                if (array_diff_key($changes, $this->Useralbum->a_column)) {
+                    throw new InvalidArgumentException("Schéma de collection à actualiser.");
                 }
-                else {
-                    $date_ajout = date('d/m/Y H:i:s');
-                    if ($flg_achat == 'N') {
-                        $date_achat = $date_ajout;
+                $this->Useralbum->load('c', " WHERE ua.user_id = $userId AND ua.id_edition = $edition");
+                $exists = isset($this->Useralbum->ID_EDITION);
+                foreach (['achat', 'pret', 'dedicace', 'tete', 'cadeau', 'lu', 'num'] as $name) {
+                    $key = 'flg_' . $name;
+                    $value = Bdo_Input::request($key, $exists ? null : 'N');
+                    if ($value === null) continue;
+                    if (!in_array($value, ['O', 'N'], true)) {
+                        throw new InvalidArgumentException("Valeur incorrecte pour $key.");
+                    }
+                    $changes[in_array($name, ['lu', 'num']) ? strtoupper($key) : $key] = $value;
+                }
+                foreach (['nom_pret', 'email_pret', 'comment', 'date_achat', 'cote'] as $key) {
+                    $value = Bdo_Input::request($key, null);
+                    if ($value === null) continue;
+                    if (!is_string($value)) {
+                        throw new InvalidArgumentException("Valeur incorrecte pour $key.");
+                    }
+                    $changes[$key] = $value;
+                }
+                if (isset($changes['cote']) && $changes['cote'] !== '' &&
+                    !is_numeric(str_replace(',', '.', $changes['cote']))) {
+                    throw new InvalidArgumentException('Prix incorrect.');
+                }
+                $acquired = ($changes['flg_achat'] ?? null) === 'N' &&
+                    (!$exists || $this->Useralbum->FLG_ACHAT === 'O');
+                if (!$exists || $acquired) {
+                    $changes['date_ajout'] = date('d/m/Y H:i:s');
+                    if ($acquired && !isset($changes['date_achat'])) {
+                        $changes['date_achat'] = $changes['date_ajout'];
                     }
                 }
-                $this->Useralbum->set_dataPaste(
-                       array(
-
-                            'id_edition' => $id_tome,
-                            'user_id' => $user_id,
-                            'date_ajout' => $date_ajout,
-
-                            'flg_pret' => $flg_pret,
-                            'nom_pret' =>  $nom_pret,
-                            'email_pret' =>  $email_pret,
-                            'flg_dedicace' => $flg_dedicace,
-                            'flg_tete' => $flg_tete,
-                            'comment' => $comment,
-                           'FLG_NUM' => $flg_num,
-
-                            'flg_achat' => $flg_achat,
-                            'date_achat' => $date_achat,
-                            'cote' => $cote,
-                            'flg_cadeau' => $flg_cadeau,
-                           'FLG_LU' => $flg_lu
-
-                    )
-
-                );
-               
-                $last = $this->majLastUpdate($user_id);
+                $this->Useralbum->set_dataPaste(['id_edition' => $edition, 'user_id' => $userId] + $changes);
                 $this->Useralbum->update();
-                if ($apiversion == 2 ) {
-                    $txtError = empty($this->Useralbum->error) ? "" : $this->Useralbum->error;
-                    $this->view->set_var('json', json_encode(array("error" => $txtError, "timestamp" => $last, "previous_timestamp" => $this->previousLastUpdate) ));
+                if (empty($this->Useralbum->error)) {
+                    $last = $this->majLastUpdate($userId);
                 } else {
-                    $this->view->set_var('json', json_encode( $this->Useralbum->error));
+                    $errors = (array)$this->Useralbum->error;
                 }
-                
-                
-                
+            } catch (InvalidArgumentException $e) {
+                $errors[] = $e->getMessage();
             }
-            else {
-                $this->view->set_var('json', json_encode(array('CODE'=> 'ERR_EDITION', 'MSG' => "Id edition nécessaire")));
-
-            }
-            $this->view->layout = "ajax";
-            $this->view->render();
         }
+        $this->view->set_var('json', json_encode($v2 ? [
+            'error' => $errors['MSG'] ?? implode(' ', $errors), 'timestamp' => $last,
+            'previous_timestamp' => $this->previousLastUpdate,
+        ] : $errors));
+        $this->view->render();
     }
-    
+
     public function addSerie () {
         /*
          * Ajut d'une série complète dans sa collection pour aller plus vite
@@ -306,6 +282,8 @@ class Macollection extends Bdo_Controller {
           $user_id = intval($_SESSION["userConnect"]->user_id);
           $this->loadModel('Useralbum');
 
+          $this->Useralbum->setWithCopyDetails();
+
           $page = Bdo_Input::getInteger("page",1);
           $length = Bdo_Input::getInteger("length",0);
           $sel_type = Bdo_Input::get("sel_type","Tous");
@@ -338,18 +316,8 @@ class Macollection extends Bdo_Controller {
           $l_search = Bdo_Input::get("l_search","" );
 
 
-          // variable $sort donne la colonne pour le tri
-          // on s'assure que la variable est dans le bon intervale de valeur
-          $sort = Bdo_Input::getInteger("sort",9);
-          $sort = max(min($sort,17),1);
-          //if ($sort <= 0) $sort = 1;//inutile grace a max(min()) juste au-dessus
-
-          //TODO getValInArray("order",array("ASC","DESC")); ou quelque chose du genre
-          $order = Bdo_Input::get("order","DESC");
-
-          //évite les injections SQL (inutile quand on aura écrit getValInArray())
-          if ( strcmp($order,"ASC") !== 0 )
-              $order = "DESC";//si ça n'est pas ASC, ça doit être DESC ...
+          $sort = Bdo_Input::getInteger("sort", 9);
+          $order = Bdo_Input::get("order") === "ASC" ? "ASC" : "DESC";
 
           // tableau pour gérer les order by
           $a_order[0]= "IMG_COUV";
@@ -372,6 +340,19 @@ class Macollection extends Bdo_Controller {
           $a_order[17]= "EMAIL_PRET";
           $a_order[18]= "FLG_NUM";
 
+          // Les exemplaires sans étagère restent en fin de liste dans les deux sens.
+          $shelf = "IF(ua.flg_num = 'O', NULL, NULLIF(TRIM(ua.etagere), ''))";
+          $a_order[19] = "($shelf IS NULL), $shelf";
+          $a_order[20] = "ua.vendeur";
+          $a_order[21] = "IF(ua.flg_num = 'O', NULL, ua.etat)";
+          $a_order[22] = "IF(ua.flg_num = 'O', NULL, ua.flg_a_vendre)";
+          $a_order[23] = "IF(ua.flg_num = 'O', NULL, ua.flg_tirage_limite)";
+          $a_order[24] = "IF(ua.flg_num = 'O' OR ua.flg_tirage_limite <> 'O', NULL, ua.num_exemplaire)";
+          $a_order[25] = "IF(ua.flg_num = 'O' OR ua.flg_tirage_limite <> 'O', NULL, ua.nb_tirage)";
+          if (!is_int($sort) || $sort < 1 || $sort > count($a_order)) {
+              $sort = 9;
+          }
+
           $pret = Bdo_Input::get("cb_pret","N");
 
           $cadeau = Bdo_Input::get("cb_cadeau","N");
@@ -383,34 +364,27 @@ class Macollection extends Bdo_Controller {
 
           // Pour la vue grille, on utilise des options de tri simplifiées
           if ($view_mode == "grid") {
-              $grid_sort = Bdo_Input::get("grid_sort", "date_desc"); // date_desc, date_asc, serie_asc, serie_desc, titre_asc, titre_desc
-              
-              switch ($grid_sort) {
-                  case 'date_asc':
-                      $orderby = " order by DATE_ACHAT ASC";
-                      break;
-                  case 'serie_asc':
-                      $orderby = " order by NOM_SERIE ASC, NUM_TOME ASC";
-                      break;
-                  case 'serie_desc':
-                      $orderby = " order by NOM_SERIE DESC, NUM_TOME ASC";
-                      break;
-                  case 'titre_asc':
-                      $orderby = " order by TITRE_TOME ASC";
-                      break;
-                  case 'titre_desc':
-                      $orderby = " order by TITRE_TOME DESC";
-                      break;
-                  case 'date_desc':
-                  default:
-                      $orderby = " order by DATE_ACHAT DESC";
+              $grid_sort = Bdo_Input::get("grid_sort", "date_desc");
+              $gridOrders = [
+                  'date_desc' => 'DATE_ACHAT DESC', 'date_asc' => 'DATE_ACHAT ASC',
+                  'serie_asc' => 'NOM_SERIE ASC, NUM_TOME ASC', 'serie_desc' => 'NOM_SERIE DESC, NUM_TOME ASC',
+                  'titre_asc' => 'TITRE_TOME ASC', 'titre_desc' => 'TITRE_TOME DESC',
+                  'etagere_asc' => $a_order[19] . ' ASC', 'etagere_desc' => $a_order[19] . ' DESC',
+              ];
+              if (!is_string($grid_sort) || !isset($gridOrders[$grid_sort])) {
+                  $grid_sort = 'date_desc';
               }
-              
+              $orderby = " ORDER BY " . $gridOrders[$grid_sort];
+              $byShelf = str_starts_with($grid_sort, 'etagere_');
               $this->view->set_var("grid_sort", $grid_sort);
           } else {
-              $orderby = " order by ".$a_order[$sort-1]." ".$order;
+              $orderby = " ORDER BY " . $a_order[$sort-1] . " " . $order;
+              $byShelf = $sort === 20;
           }
-          
+          if ($byShelf) {
+              $orderby .= ", NOM_SERIE ASC, NUM_TOME ASC, ua.id_edition ASC";
+          }
+
           $limit = " limit ".(($page - 1)*$length).", ".$length;
 
           $where = " where ua.user_id = ".$user_id ." and flg_achat = 'N' ";
@@ -422,6 +396,16 @@ class Macollection extends Bdo_Controller {
           if ($non_lu== "O") $where .= " and FLG_LU <> 'O' ";
           if ($num== "O") $where .= " and FLG_NUM = 'O' ";
           if ($coffret == "O") $where .= " and FLG_TYPE = 1";
+
+          $options = $this->Useralbum->optionsExemplaire($user_id);
+          $selected = [];
+          foreach ($options as $field => $choices) {
+              $key = Bdo_Input::get($field);
+              if (is_string($key) && isset($choices[$key])) {
+                  $selected[$field] = $key;
+              }
+          }
+          $where .= $this->Useralbum->conditionsExemplaire($selected, $options);
 
           if ($sel_type <> "Tous") {
               $where .= " and g.ORIGINE = '".Db_Escape_String($sel_type) ."'";
@@ -449,6 +433,8 @@ class Macollection extends Bdo_Controller {
           $nbr = Db_CountRow($this->Useralbum->select().$where);
 
           $this->view->set_var( array (
+              "optionsExemplaire" => $options,
+              "filtresExemplaire" => $selected,
               "dbs_tome" => $dbs_tome,
               "page" => $page,
               "length" => $length,
@@ -547,6 +533,38 @@ class Macollection extends Bdo_Controller {
       $this->view->render();
     }
 
+    public function rangerSerie() {
+        $this->view->layout = 'ajax';
+        $userId = (int)($_SESSION['userConnect']->user_id ?? 0);
+        $token = Bdo_Input::post('csrf_token');
+        $expected = $_SESSION['rangement_csrf'][$userId] ?? '';
+        $response = ['error' => 'Session expirée. Rechargez la page.'];
+        if (User::minAccesslevel(2) && $userId > 0 && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
+            && $expected !== '' && is_string($token) && hash_equals($expected, $token)) {
+            try {
+                $serie = Bdo_Input::post('id_serie');
+                $shelf = Bdo_Input::post('etagere');
+                if (!is_string($serie) || !ctype_digit($serie) || !is_string($shelf)) {
+                    throw new InvalidArgumentException('Série ou étagère incorrecte.');
+                }
+                $this->loadModel('Useralbum');
+                $changed = $this->Useralbum->rangerSerie($userId, (int)$serie, $shelf);
+                if ($changed) {
+                    $this->majLastUpdate($userId);
+                } elseif (!$this->Useralbum->rangementSeries($userId, [(int)$serie])) {
+                    throw new InvalidArgumentException('Aucun exemplaire physique en collection pour cette série.');
+                }
+                $response = ['changed' => $changed, 'error' => ''];
+            } catch (InvalidArgumentException $e) {
+                $response = ['error' => $e->getMessage()];
+            } catch (RuntimeException $e) {
+                $response = ['error' => 'Rangement impossible. Veuillez réessayer.'];
+            }
+        }
+        $this->view->set_var('json', json_encode($response));
+        $this->view->render();
+    }
+
     public function mesSeries () {
       if (User::minAccesslevel(2)) {
           $user_id = intval($_SESSION["userConnect"]->user_id);
@@ -632,7 +650,10 @@ class Macollection extends Bdo_Controller {
           $stat = $this->Useralbum->getStatistiques($user_id,"album",$auteur,$origin,"",$searchvalue);
           $nbr = $stat["nbseries"];
 
+          $_SESSION['rangement_csrf'][$user_id] ??= bin2hex(random_bytes(32));
           $this->view->set_var( array (
+              "rangement_csrf" => $_SESSION['rangement_csrf'][$user_id],
+              "rangements" => $this->Useralbum->rangementSeries($user_id, array_keys($dbs_serie)),
               "dbs_serie" => $dbs_serie,
               "incomplets" => $incomplets,
               "listExclu" => $listExclu,

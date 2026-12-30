@@ -1,0 +1,264 @@
+#info_collection {
+    color: #302827;
+    border: 1px solid #e1dcd8;
+    border-radius: 12px;
+    overflow: hidden;
+    font: 14px/1.3 Arial, sans-serif;
+    background: white;
+}
+#info_collection * {
+    box-sizing: border-box;
+}
+#info_collection i {
+    font-size: 14px;
+    color: #990000;
+}
+#info_collection .copy-heading,
+#info_collection summary,
+#info_collection .copy-actions,
+#info_collection .marks,
+#info_collection .mark {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+#info_collection .copy-heading {
+    background: #fbf4f2;
+    padding: 12px 16px;
+    font-size: 17px;
+}
+#info_collection .copy-heading span {
+    margin-left: auto;
+    font-size: 12px;
+    color: #745955;
+}
+#info_collection section,
+#info_collection details,
+#info_collection .copy-actions {
+    padding: 13px 16px;
+    border-top: 1px solid #ebe6e2;
+}
+#info_collection .pair,
+#info_collection .buy,
+#info_collection .edition {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    align-items: end;
+}
+#info_collection .buy {
+    grid-template-columns: 1.24fr 0.88fr 1.65fr auto;
+}
+#info_collection .edition {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#info_collection label {
+    font: 600 12px Arial;
+    color: #544a46;
+    min-width: 0;
+}
+#info_collection :is(input:not([type='checkbox']), select, textarea) {
+    font: 14px Arial;
+    display: block;
+    width: 100%;
+    height: 34px;
+    padding: 5px 8px;
+    border: 1px solid #cfc8c4;
+    border-radius: 6px;
+    color: #302827;
+    background: white;
+    margin: 5px 0 0;
+}
+#info_collection .marks {
+    margin-top: 12px;
+    gap: 5px;
+    flex-wrap: wrap;
+}
+#info_collection .mark {
+    position: relative;
+    cursor: pointer;
+    gap: 5px;
+    background: #f4f2f0;
+    border: 1px solid transparent;
+    border-radius: 16px;
+    padding: 7px 8px;
+    font-weight: 500;
+    justify-content: center;
+}
+#info_collection .mark i {
+    font-size: 12px;
+    color: inherit;
+}
+#info_collection .mark input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+}
+
+#info_collection .mark:hover {
+    border-color: #b78a85;
+}
+#info_collection .mark:focus-within {
+    outline: 2px solid #950000;
+}
+#info_collection summary {
+    font-weight: bold;
+    cursor: pointer;
+    list-style: none;
+}
+#info_collection summary span {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    color: #716862;
+    font-weight: 400;
+    text-align: right;
+}
+#info_collection details[open] summary {
+    margin-bottom: 10px;
+}
+#info_collection details[open] summary span {
+    visibility: hidden;
+}
+#info_collection summary:after {
+    content: ' ';
+    width: 6px;
+    height: 6px;
+    border: solid #73615b;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+    color: #73615b;
+}
+#info_collection details[open] summary:after {
+    transform: rotate(225deg);
+}
+#info_collection .copy-actions {
+    justify-content: space-between;
+    flex-wrap: wrap;
+}
+#info_collection button {
+    cursor: pointer;
+    background: transparent;
+    color: #900;
+    border: 0;
+    font: 600 13px Arial;
+    padding: 9px 0;
+}
+#info_collection button[type='submit'] {
+    background: #970900;
+    color: white;
+    padding: 10px 14px;
+    border-radius: 7px;
+    order: 3;
+    margin-left: auto;
+}
+#info_collection textarea {
+    order: 1;
+}
+#info_collection output {
+    order: 2;
+    font-size: 12px;
+}
+#info_collection output:empty,
+#info_collection [hidden],
+#info_collection[hidden] {
+    display: none !important;
+}
+#info_collection .borrower {
+    margin-top: 10px;
+}
+#info_collection .edition .mark:not(.active) i {
+    visibility: hidden;
+}
+#info_collection .mark.active {
+    background: #fbeaea;
+    border-color: #e4abab;
+    color: #960909;
+    font-weight: bold;
+}
+#info_collection .copy-actions textarea {
+    height: 60px;
+}
+#info_collection .copy-actions output {
+    max-width: 100%;
+}
+@media (max-width: 540px) {
+    #info_collection .buy {
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    }
+    #info_collection .edition {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    #info_collection .edition .mark {
+        grid-column: 1/-1;
+        justify-self: start;
+    }
+}
+#info_collection {
+    position: relative;
+}
+#info_collection .copy-field {
+    min-width: 0;
+    font: 12px Arial, sans-serif;
+}
+#info_collection .copy-help {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    vertical-align: middle;
+    position: relative;
+    top: -5px;
+    margin: 0 0 0 3px;
+    width: 13px;
+    height: 13px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid #aba39f;
+    color: #756d69;
+    background: transparent;
+    font: bold 10px/1 Georgia, serif;
+}
+/* Agrandir la cible tactile sans agrandir le pictogramme. */
+#info_collection .copy-help::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+}
+#info_collection summary .copy-help {
+    margin-left: -5px;
+    flex: none;
+}
+#info_collection .copy-help:hover,
+#info_collection .copy-help:focus-visible,
+#info_collection .copy-help[aria-expanded="true"] {
+    border-color: currentColor;
+    color: #900;
+}
+#info_collection .copy-tip {
+    position: absolute;
+    z-index: 1;
+    width: min(250px, 100% - 12px);
+    padding: 9px 12px;
+    border-radius: 7px;
+    color: white;
+    background: #403635;
+    font: 13px/1.4 Arial, sans-serif;
+    box-shadow: 0 3px 8px #0002;
+}
+
+/* jQuery UI place la liste dans le body, hors du formulaire et de son overflow. */
+ul.ui-autocomplete.copy-suggestions {
+    height: auto !important;
+    max-height: min(185px, 40vh);
+    max-width: min(320px, 90vw);
+    overflow: auto;
+    font: 14px/1.4 Arial, sans-serif;
+    border-radius: 6px;
+    box-shadow: 0 3px 8px #0002;
+}
+ul.copy-suggestions .ui-menu-item a {
+    padding: 6px 9px;
+    overflow-wrap: anywhere;
+}

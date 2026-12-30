@@ -119,9 +119,22 @@ class Album extends Bdo_Controller {
         }
         // ajout des commentaires : remplacement du mode précédent en ajax
         $this->loadModel('Comment');         
-        $where = "WHERE c.id_tome = " .$o_tome->ID_TOME ." and c.comment <> '' order by dte_post desc ";
-        $dbs_comment = $this->Comment->load("c",$where);
-        $this->view->set_var("dbs_comment",$dbs_comment);
+        // Inclure aussi la note sans texte du membre, sans la publier dans la liste.
+        $member = User::minAccesslevel(2) ? (int)$_SESSION['userConnect']->user_id : 0;
+        $own = $member ? " OR c.user_id = $member" : '';
+        $where = "WHERE c.id_tome = " . (int)$o_tome->ID_TOME .
+            " AND (c.comment <> ''$own) ORDER BY c.DTE_POST DESC";
+        $reviews = $this->Comment->load("c", $where)->a_dataQuery;
+        $publicId = encodeUserId($member);
+        $myReview = null;
+        foreach ($reviews as $key => $review) {
+            if ($member && (int)$review->user_id === $publicId) {
+                $myReview = $review;
+                unset($reviews[$key]);
+                break;
+            }
+        }
+        $this->view->set_var(['reviews' => $reviews, 'myReview' => $myReview, 'reviewerId' => $publicId]);
         // est ce un tome exclu ?
         $exclu = "false";
         if (Bdo_Cfg::user()->minAccesslevel(2)) {

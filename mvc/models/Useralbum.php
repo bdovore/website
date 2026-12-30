@@ -43,6 +43,110 @@ class Useralbum extends Bdo_Db_Line
         $this->withUserComment = $b;
     }
 
+    const ETATS = [
+        5 => 'Comme neuf', 4 => 'Très bon état', 3 => 'Bon état',
+        2 => 'État moyen', 1 => 'Mauvais état',
+    ];
+
+    // Réservé aux lectures du propriétaire (API et export).
+    private $withCopyDetails = false;
+
+    public function setWithCopyDetails() {
+        $this->withCopyDetails = true;
+    }
+
+    /** Un paramètre absent ne doit jamais effacer les données d'un autre client. */
+    public static function copyChanges(array $params) {
+        $changes = [];
+        foreach (['etagere' => 100, 'vendeur' => 150, 'num_exemplaire' => 30,
+                  'etat' => 1, 'nb_tirage' => 10, 'flg_tirage_limite' => 1, 'flg_a_vendre' => 1] as $key => $max) {
+            if (!isset($params[$key])) {
+                continue;
+            }
+            if (!is_string($params[$key])) {
+                throw new InvalidArgumentException("Valeur incorrecte pour $key.");
+            }
+            $value = trim($params[$key]);
+            if (mb_strlen($value, 'UTF-8') > $max) {
+                throw new InvalidArgumentException("Le champ $key est limité à $max caractères.");
+            }
+            if ($key === 'etat' && $value !== '' && !isset(self::ETATS[$value])) {
+                throw new InvalidArgumentException("État inconnu.");
+            }
+            if ($key === 'nb_tirage' && $value !== '' &&
+                (!ctype_digit($value) || (int)$value < 1 || (int)$value > 4294967295)) {
+                throw new InvalidArgumentException("Le tirage doit être un entier positif.");
+            }
+            if (str_starts_with($key, 'flg_') && !in_array($value, ['O', 'N'], true)) {
+                throw new InvalidArgumentException("Valeur attendue pour $key : O ou N.");
+            }
+            $changes[$key] = $value;
+        }
+        return $changes;
+    }
+
+    /** Valeurs de la collection du membre connecté, hors futurs achats. */
+    public function suggestionsExemplaire(int $userId, $champ): array {
+        if ($userId <= 0 || !in_array($champ, ['etagere', 'vendeur'], true)) {
+            return [];
+        }
+        $result = Db_query("SELECT TRIM($champ) AS libelle
+            FROM users_album
+            WHERE user_id = $userId AND flg_achat = 'N' AND TRIM($champ) <> ''
+            GROUP BY libelle ORDER BY COUNT(*) DESC, libelle");
+        return array_column(Db_fetch_all_obj($result), 'libelle');
+    }
+
+    /** Listes de Mes albums, indépendantes de la page et des filtres en cours. */
+    public function optionsExemplaire(int $userId): array {
+        $options = ['etagere' => [], 'vendeur' => [], 'num_exemplaire' => [], 'nb_tirage' => []];
+        $rows = Db_query("SELECT DISTINCT TRIM(vendeur) AS vendeur,
+                IF(flg_num = 'O', NULL, TRIM(etagere)) AS etagere,
+                IF(flg_num = 'O' OR flg_tirage_limite <> 'O', NULL, num_exemplaire) AS num_exemplaire,
+                IF(flg_num = 'O' OR flg_tirage_limite <> 'O', NULL, nb_tirage) AS nb_tirage
+            FROM users_album WHERE user_id = $userId AND flg_achat = 'N'
+                AND (vendeur IS NOT NULL OR etagere IS NOT NULL OR flg_tirage_limite = 'O')");
+        while ($row = Db_fetch_array($rows)) {
+            foreach ($row as $field => $value) {
+                if ($value !== null && $value !== '') {
+                    // Ne pas placer les libellés privés en clair dans l'URL de recherche.
+                    $key = hash('sha256', "$userId:$field:$value");
+                    $options[$field][$key] = $value;
+                }
+            }
+        }
+        foreach (array_keys($options) as $field) {
+            asort($options[$field], SORT_NATURAL | SORT_FLAG_CASE);
+        }
+        $options['etat'] = self::ETATS;
+        $options['etagere']['absent'] = 'Sans étagère';
+        $options['vendeur']['absent'] = 'Non renseigné';
+        $options['etat']['absent'] = 'Non renseigné';
+        $options['flg_a_vendre'] = $options['flg_tirage_limite'] = ['O' => 'Oui'];
+        return $options;
+    }
+
+    /** Les clés reçues sont validées dans les listes du membre avant cet appel. */
+    public function conditionsExemplaire(array $filters, array $options): string {
+        $sql = '';
+        if (array_diff_key($filters, ['vendeur' => true])) {
+            $sql .= " AND COALESCE(ua.flg_num, 'N') <> 'O'";
+        }
+        if (isset($filters['num_exemplaire']) || isset($filters['nb_tirage'])) {
+            $filters['flg_tirage_limite'] = 'O';
+        }
+        foreach (['etagere', 'vendeur', 'etat', 'flg_a_vendre', 'flg_tirage_limite', 'num_exemplaire', 'nb_tirage'] as $field) {
+            if (!isset($filters[$field])) {
+                continue;
+            }
+            $column = in_array($field, ['etagere', 'vendeur'], true) ? "NULLIF(TRIM(ua.$field), '')" : "ua.$field";
+            $key = $filters[$field];
+            $value = $field === 'etat' || str_starts_with($field, 'flg_') ? $key : $options[$field][$key];
+            $sql .= " AND $column" . ($key === 'absent' ? " IS NULL" : " = '" . Db_Escape_String($value) . "'");
+        }
+        return $sql;
+    }
+
     public function select () {
         $select = "
                   SELECT
@@ -130,6 +234,11 @@ class Useralbum extends Bdo_Db_Line
                 LEFT JOIN bd_auteur dea ON bd_tome.id_dessin_alt = dea.id_auteur
                 LEFT JOIN bd_auteur coa ON bd_tome.id_color_alt = coa.id_auteur";
 
+        if ($this->withCopyDetails) {
+            $select .= ", ua.etagere AS ETAGERE, ua.vendeur AS VENDEUR, ua.etat AS ETAT,
+                ua.flg_tirage_limite AS FLG_TIRAGE_LIMITE, ua.nb_tirage AS NB_TIRAGE,
+                ua.num_exemplaire AS NUM_EXEMPLAIRE, ua.flg_a_vendre AS FLG_A_VENDRE";
+        }
         if ($this->withUserComment) {
             $select .= ",
                 uco.NOTE USER_NOTE,
@@ -541,6 +650,36 @@ class Useralbum extends Bdo_Db_Line
                     from bd_tome "
                 . $this->whereAddSerieForUser($id_serie, $user_id, $only_standard);
          Db_query($query);
+        return Db_affected_rows();
+    }
+
+    // Même périmètre pour le bilan de la carte et le rangement, même avec un filtre auteur.
+    private const SERIE_PHYSIQUE = "users_album ua
+        JOIN bd_edition e ON e.id_edition = ua.id_edition
+        JOIN bd_tome t ON t.id_tome = e.id_tome";
+    private const EN_COLLECTION = "ua.flg_achat = 'N' AND COALESCE(ua.flg_num, 'N') <> 'O'";
+
+    public function rangementSeries(int $userId, array $series): array {
+        if (!$series || $userId <= 0) return [];
+        $ids = implode(',', array_map('intval', $series));
+        $result = Db_query("SELECT t.id_serie AS ID_SERIE, COUNT(*) AS total,
+                COUNT(NULLIF(TRIM(ua.etagere), '')) AS ranges,
+                IF(COUNT(DISTINCT BINARY ua.etagere) = 1, MIN(ua.etagere), NULL) AS etagere
+            FROM " . self::SERIE_PHYSIQUE . "
+            WHERE ua.user_id = $userId AND t.id_serie IN ($ids) AND " . self::EN_COLLECTION . "
+            GROUP BY t.id_serie");
+        return Db_fetch_all_obj($result, 'ID_SERIE');
+    }
+
+    public function rangerSerie(int $userId, int $serieId, string $etagere): int {
+        $etagere = self::copyChanges(['etagere' => $etagere])['etagere'];
+        if ($userId <= 0 || $serieId <= 0 || $etagere === '') {
+            throw new InvalidArgumentException('Indiquez une série et une étagère.');
+        }
+        $ok = Db_query("UPDATE " . self::SERIE_PHYSIQUE . "
+            SET ua.etagere = '" . Db_Escape_String($etagere) . "'
+            WHERE ua.user_id = $userId AND t.id_serie = $serieId AND " . self::EN_COLLECTION);
+        if (!$ok) throw new RuntimeException('Échec du rangement.');
         return Db_affected_rows();
     }
 

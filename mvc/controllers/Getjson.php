@@ -58,6 +58,9 @@ class GetJSON extends Bdo_Controller {
             case "Serie" :
                 $this->Serie();
                 break;
+            case "SuggestionsExemplaire":
+                $this->suggestionsExemplaire();
+                break;
             case "Useralbum" :
                 $this->Useralbum();
                 break;
@@ -573,6 +576,19 @@ class GetJSON extends Bdo_Controller {
         $this->view->render();
     }
 
+    private function suggestionsExemplaire() {
+        header('Cache-Control: private, no-store');
+        $suggestions = [];
+        $userId = (int)($_SESSION['userConnect']->user_id ?? 0);
+        if ($userId > 0 && Bdo_Cfg::user()->minAccesslevel(2)) {
+            $this->loadModel('Useralbum');
+            $suggestions = $this->Useralbum->suggestionsExemplaire($userId, Bdo_Input::get('champ'));
+        }
+        $this->view->layout = 'json';
+        $this->view->set_var('json', json_encode($suggestions));
+        $this->view->render();
+    }
+
     private function Useralbum(){
         $id_tome = Bdo_Input::getInteger("id_tome",0);
         $id_edition = Bdo_Input::getInteger("id_edition",0);
@@ -598,6 +614,7 @@ class GetJSON extends Bdo_Controller {
         }
         if ($length > 30000) $length = 30000;
         if (Bdo_Cfg::user()->minAccesslevel(2)) {
+            $this->Useralbum->setWithCopyDetails();
             if ($mode ) {
                 $limit = " limit ".($from+($page - 1)*$length).", ".$length;
                 $where = " where ua.user_id = ".intval($_SESSION['userConnect']->user_id)." and flg_achat = '". Db_Escape_String($flg_achat)."' ";

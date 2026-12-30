@@ -201,17 +201,7 @@ function addAlbum(id_serie, id_tome, id_edition, exclu, flg_achat) {
   $.getJSON(url, function(data) {
 
       if (data.error == "") {
-          $("#info_collection").show();
-          if (flg_achat == "O") {
-              $("#cb_achat").attr('checked', true);
-              $('#cb_achat_view').show();
-          } else {
-            $("#cb_achat").attr('checked', false);
-          }
-          if (typeof toggleFutureAchatFields === "function") {
-              toggleFutureAchatFields();
-          }
-          getInfoCollectionFromTome(id_serie, id_tome, id_edition, exclu);
+          getInfoCollectionFromTome(id_serie, id_tome, id_edition, exclu, flg_achat === "N");
       }
       else {
           bdovoreModal.alert(bdovoreModal.defaultErrorMessage);
@@ -233,7 +223,7 @@ function deleteEdition(id_serie, id_tome, id_edition, exclu) {
       $.getJSON(url, function(data) {
           if (data.error == "") {
               $("#addAlbum" + id_edition).add(collectionNodesForTome(id_tome)).html("Album supprimé de votre collection !");
-              $("#info_collection").hide();
+              $("#info_collection").prop("hidden", true);
               getInfoCollectionFromTome(id_serie, id_tome, id_edition, exclu);
           }
           else {
@@ -286,7 +276,7 @@ function collectionNodesForTome(id_tome) {
   return $(".info-collection-lazy[data-id-tome='" + id_tome + "']");
 }
 
-function getInfoCollectionFromTome(id_serie, id_tome, id_edition, exclu) {
+function getInfoCollectionFromTome(id_serie, id_tome, id_edition, exclu, nouvelAjout) {
   var $fiches = collectionNodesForTome(id_tome);
   var $cibles = $fiches.length ? $fiches : $("#infoCollection" + id_tome);
   $fiches.addClass("info-collection-loaded");
@@ -305,6 +295,9 @@ function getInfoCollectionFromTome(id_serie, id_tome, id_edition, exclu) {
       })[0] || data.data[0];
       if (entree && entree.ID_EDITION) {
         edition = Number(entree.ID_EDITION);
+      }
+      if (!$fiches.length) {
+        $("#info_collection").trigger("editionChargee", [edition, entree, nouvelAjout]);
       }
       $fiche.html(collectionMarkup(id_serie, id_tome, edition, !!exclu, data.nbAlbumSerie, entree, !$fiches.length));
     });
