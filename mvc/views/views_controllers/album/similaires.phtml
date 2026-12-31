@@ -1,0 +1,14 @@
+<link rel="stylesheet" href="<?= BDO_URL ?>style/albums-similaires.css?v=5">
+<section id="simil" aria-labelledby="simil-title" hidden
+         data-tome="<?= (int)$view->tome->ID_TOME ?>"
+         data-mobile="<?= echapperSaisie($view->mobile) ?>"
+         data-frame="<?= echapperSaisie($view->frame) ?>"
+         data-couvertures="<?= BDO_URL_COUV ?>">
+    <div class="simil-heading">
+        <i class="fas fa-book-open" aria-hidden="true"></i>
+        <h2 id="simil-title">Vous aimerez peut-être aussi</h2>
+        <a class="simil-more" href="<?= BDO_URL ?>discovery?ID_TOME=<?= (int)$view->tome->ID_TOME ?>" target="_parent">Voir plus</a>
+    </div>
+    <ul></ul>
+</section>
+<script src="<?= BDO_URL ?>script/albums-similaires.js?v=2"></script>
