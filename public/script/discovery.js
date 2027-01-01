@@ -1,152 +1,325 @@
-/* 
- * To change this license header, choose License Headers in Project Properties.
- * To change this template file, choose Tools | Templates
- * and open the template in the editor.
- */
-var listAlbum = [];
-var listId = [];
-var nbcall = 0;
-var require_call = 5;
-var nbmaxalbum = 0;
-var nbcircle = 2;
-function computeDiscovery(id_tome) {
-    nbmaxalbum = f(2);
-    listId.push( id_tome+"");
-    getListSimil(id_tome);
-
-}
-
-function addCircle () {
-    // ajoute un cercle et ajoute les albums en plus dans les places libres
-    // on commence par agrandir le tableau
-    // on va ajouter déjà une colonne à droite et une à gauche, puis une ligne en haut et une ligne en bas
-    $("#disco_couv tr").prepend("<td></td>");
-    $("#disco_couv tr").append("<td></td>");
-    var row = "<td></td>";
-    nbcircle++;
-    for (var i = 1;i< 2*nbcircle+1;i++) {
-        row +=  row;
+// Page Découverte : fresque d'albums similaires construite en spirale de proche en proche.
+(function ($) {
+    // Nombre de cases d'un carré de rayon k : (2k + 1)^2.
+    function gridCapacity(radius) {
+        var side = 2 * radius + 1;
+        return side * side;
     }
-    $("#disco_couv").prepend("<tr>"+row+"</tr>");
-    $("#disco_couv").append("<tr>"+row+"</tr>");
-    tmpList = [];
-    if (listAlbum.length > nbmaxalbum) { // on a chargé plus d'album que nécessaire la fois précédente
-        var nbprevious = listAlbum.length;
-        
-        for (var i=0;i < nbprevious - nbmaxalbum +1;i++){
-            tmpList.push(listAlbum.pop());
-            listId.pop(); // on enlève également de listId
+
+    // Rayon k (k >= 1) de l'anneau contenant l'indice de spirale n (n >= 1).
+    function spiralRing(n) {
+        var k = 1;
+        while (gridCapacity(k) <= n) {
+            k++;
         }
-       nbmaxalbum = f(nbcircle);
-       require_call += (nbmaxalbum - tmpList.length - listAlbum.length)%5;
-     
-    } else {
-        
-       
-        require_call = 2*nbcircle + 1;
-        nbmaxalbum = f(nbcircle);
+        return k;
     }
-    // on complète la liste avec des albums existants pour lesquels on ira chercher des similaires non calculés
-    // on part des 5 derniers ajouts pour lesquels il faudra aller chercher des albums similaires si besoin
-     for (var i=1;i < listAlbum.length - nbcall;i++){
-            tmpList.push(listAlbum[listAlbum.length-i]);
-      }
-    // nbcall = 0;
-     pushAlbum(tmpList);
-}
-function pushAlbum(data) {
-    // on ajuste le nb d'itération
-    var add_iteration = false;
-    var nbnew = 0;
-    for (var i=0;i < data.length;i++) {
-        if (listId.indexOf(data[i].ID_TOME) > 0 ) {
-            add_iteration = true;
+
+    // Coordonnées [dRow, dCol] relatives au centre (0, 0) pour l'indice n >= 1.
+    function spiralPos(n) {
+        var k = spiralRing(n);
+        var perimeter = 8 * k;
+        var h = (perimeter + (n - gridCapacity(k)) + 1) % perimeter;
+        var side = 2 * k;
+        var q = Math.floor(h / side);
+        var r = h - q * side;
+        var row = -k;
+        var col = -k;
+
+        if (q === 0) {
+            col += r;
+        } else if (q === 1) {
+            col += side;
+            row += r;
+        } else if (q === 2) {
+            row += side;
+            col += side - r;
         } else {
-            nbnew++;
-        } 
-        
+            row += side - r;
+        }
+        return [row, col];
     }
-    if (add_iteration && (listAlbum.length + nbnew) < nbmaxalbum) require_call ++; // il manque un ou plusieurs albums pour compléter : on fera un tour de plus
-   
-   // ajout des albums
-    for (var i=0;i< data.length;i++) {
-        if (listId.indexOf(data[i].ID_TOME) < 0 ) {
-            // l'album n'est pas dans la liste : on l'ajoute
-            p = Pos(listAlbum.push(data[i]));
-            listId.push(data[i].ID_TOME);
-            if (listAlbum.length < nbmaxalbum) {
-                $("#disco_couv tr:eq("+(nbcircle + p[0])+") td:eq("+ (nbcircle + p[1])+")").append("<a href='"+ $.bdovore.URL+ "/Album?id_tome="+data[i].ID_TOME+ ($.browser.mobile ? "&mobile=T" : "") + "' title= '" + addslashes(data[i].TITRE_TOME) + "' class='fancybox fancybox.iframe {width:600,height:600}'>" + "<img src='https://www.bdovore.com/images/couv/"+(data[i].IMG_COUV ? data[i].IMG_COUV : "default.png")+"' class='couvBig'> </a>");
-            } 
-            if (nbcall < require_call && listAlbum.length < nbmaxalbum) {
-                
-              
-                 nbcall++;
-                getListSimil(data[i].ID_TOME);
-            }      
-         } 
+
+    function initDiscovery() {
+        var page = document.getElementById('discovery-page');
+        var grid = document.getElementById('disco_couv');
+        var stage = document.getElementById('disco-stage');
+        var centerTile = document.getElementById('disco-center-tile');
+        var expandBtn = document.getElementById('disco-expand');
+        var centerBtn = document.getElementById('disco-center');
+        var fullscreenBtn = document.getElementById('disco-fullscreen');
+        var statusEl = document.getElementById('disco-status');
+
+        if (!page || !grid || !stage || !centerTile) return null;
+
+        var startId = String(page.dataset.tome || '');
+        var couvertures = page.dataset.couvertures || '';
+        var isMobile = !!($.browser && $.browser.mobile);
+        var radius = 2;
+        var maxRadius = 5;
+        var maxInFlight = 3;
+        var inFlight = 0;
+        var seenIds = {};
+        var queue = [];
+        var pending = [];
+        var placedCount = 0;
+        var isFullscreen = false;
+        var tiles = [{ el: centerTile, dRow: 0, dCol: 0 }];
+
+        if (startId) {
+            seenIds[startId] = true;
+            queue.push(startId);
+        }
+
+        function maxNeighbors() {
+            return gridCapacity(radius) - 1;
+        }
+
+        function applyPositions() {
+            var side = 2 * radius + 1;
+            var centerIndex = radius + 1;
+            grid.style.setProperty('--disco-size', String(side));
+            for (var i = 0; i < tiles.length; i++) {
+                tiles[i].el.style.gridRow = String(centerIndex + tiles[i].dRow);
+                tiles[i].el.style.gridColumn = String(centerIndex + tiles[i].dCol);
+            }
+        }
+
+        function centerView(smooth) {
+            if (!stage || !centerTile) return;
+            var targetLeft = centerTile.offsetLeft + (centerTile.offsetWidth - stage.clientWidth) / 2;
+            var left = Math.max(0, targetLeft);
+            var top = isFullscreen
+                ? Math.max(0, centerTile.offsetTop + (centerTile.offsetHeight - stage.clientHeight) / 2)
+                : stage.scrollTop;
+            var reduceMotion = typeof window !== 'undefined'
+                && typeof window.matchMedia === 'function'
+                && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            var behavior = smooth && !reduceMotion ? 'smooth' : 'auto';
+
+            if (typeof stage.scrollTo === 'function') {
+                stage.scrollTo({
+                    left: left,
+                    top: top,
+                    behavior: behavior
+                });
+            } else {
+                stage.scrollLeft = left;
+                if (isFullscreen) stage.scrollTop = top;
+            }
+
+            if (smooth && !isFullscreen && typeof centerTile.scrollIntoView === 'function') {
+                centerTile.scrollIntoView({
+                    block: 'center',
+                    inline: 'nearest',
+                    behavior: behavior
+                });
+            }
+        }
+
+        function updateUi() {
+            var atMaxRadius = radius >= maxRadius;
+            var exhausted = queue.length === 0 && pending.length === 0 && inFlight === 0;
+            if (expandBtn) {
+                expandBtn.disabled = inFlight > 0 || exhausted || atMaxRadius;
+                expandBtn.setAttribute('aria-busy', inFlight > 0 ? 'true' : 'false');
+            }
+            if (!statusEl) return;
+
+            var cercles = radius === 1 ? '1 cercle' : radius + ' cercles';
+            var albumsTxt = placedCount > 1
+                ? placedCount + ' albums proches'
+                : (placedCount === 1 ? '1 album proche' : 'Aucun album proche');
+
+            if (inFlight > 0) {
+                statusEl.textContent = 'Chargement… (' + albumsTxt + ' · ' + cercles + ')';
+            } else if (exhausted && placedCount === 0) {
+                statusEl.textContent = 'Aucune suggestion similaire disponible pour cet album.';
+            } else if (atMaxRadius) {
+                statusEl.textContent = albumsTxt + ' · taille maximale atteinte (' + cercles + ')';
+            } else if (exhausted) {
+                statusEl.textContent = albumsTxt + ' · toutes les suggestions proches sont affichées';
+            } else {
+                statusEl.textContent = albumsTxt + ' · ' + cercles;
+            }
+        }
+
+        function buildTileElement(album) {
+            var id = String(album.ID_TOME);
+            var titre = album.TITRE_TOME || album.NOM_SERIE || '';
+            var serie = album.NOM_SERIE && album.NOM_SERIE !== titre ? album.NOM_SERIE : '';
+            var libelle = echapper(titre + (serie ? ' (' + serie + ')' : ''));
+            var params = isMobile ? { id_tome: id, mobile: 'T' } : { id_tome: id };
+            var albumHref = $.bdovore.URL + 'Album?' + $.param(params);
+            var discoHref = $.bdovore.URL + 'discovery?' + $.param({ ID_TOME: id });
+            var imgSrc = couvertures + (album.IMG_COUV || 'default.png');
+            var linkClass = isMobile
+                ? 'disco-cover-link'
+                : 'disco-cover-link fancybox fancybox.iframe {width:600,height:600}';
+
+            var wrapper = document.createElement('div');
+            wrapper.className = 'disco-tile';
+            wrapper.innerHTML =
+                '<a class="' + linkClass + '" href="' + echapper(albumHref) + '" title="' + libelle + '">'
+                + '<img src="' + echapper(imgSrc) + '" alt="' + libelle + '" loading="lazy">'
+                + '</a>'
+                + '<a class="disco-recenter-link" href="' + echapper(discoHref) + '"'
+                + ' title="Recentrer la fresque sur ' + libelle + '"'
+                + ' aria-label="Recentrer la fresque sur ' + libelle + '">'
+                + '<i class="fas fa-compass" aria-hidden="true"></i>'
+                + '</a>';
+            return wrapper;
+        }
+
+        function placeNextFromBuffer() {
+            var centerIndex = radius + 1;
+            while (pending.length > 0 && placedCount < maxNeighbors()) {
+                var album = pending.shift();
+                placedCount++;
+                var coords = spiralPos(placedCount);
+                var tileEl = buildTileElement(album);
+                tileEl.style.gridRow = String(centerIndex + coords[0]);
+                tileEl.style.gridColumn = String(centerIndex + coords[1]);
+                grid.appendChild(tileEl);
+                tiles.push({ el: tileEl, dRow: coords[0], dCol: coords[1] });
+            }
+        }
+
+        function pumpQueue() {
+            placeNextFromBuffer();
+
+            while (inFlight < maxInFlight && placedCount + pending.length < maxNeighbors() && queue.length > 0) {
+                var nextId = queue.shift();
+                inFlight++;
+                (function (idTome) {
+                    var req = $.getJSON($.bdovore.URL + 'simil/getTopSimil', { ID_TOME: idTome }, function (albums) {
+                        if (Array.isArray(albums)) {
+                            for (var i = 0; i < albums.length; i++) {
+                                var item = albums[i];
+                                if (!item || !item.ID_TOME) continue;
+                                var key = String(item.ID_TOME);
+                                if (seenIds[key]) continue;
+                                seenIds[key] = true;
+                                pending.push(item);
+                                queue.push(key);
+                            }
+                        }
+                    });
+                    if (req && typeof req.always === 'function') {
+                        req.always(function () {
+                            inFlight--;
+                            pumpQueue();
+                        });
+                    } else {
+                        inFlight--;
+                        pumpQueue();
+                    }
+                })(nextId);
+            }
+
+            updateUi();
+        }
+
+        function expand() {
+            if (inFlight > 0 || radius >= maxRadius) return;
+            var prevLeft = centerTile.offsetLeft;
+            var prevTop = centerTile.offsetTop;
+
+            radius++;
+            applyPositions();
+
+            // Conserve la position visuelle de l'album au centre dans le viewport scrollable.
+            var deltaX = centerTile.offsetLeft - prevLeft;
+            var deltaY = centerTile.offsetTop - prevTop;
+            if (deltaX !== 0) {
+                stage.scrollLeft = Math.max(0, stage.scrollLeft + deltaX);
+            }
+            if (isFullscreen && deltaY !== 0) {
+                stage.scrollTop = Math.max(0, stage.scrollTop + deltaY);
+            }
+
+            pumpQueue();
+        }
+
+        function setFullscreen(active) {
+            isFullscreen = !!active;
+            if (page.classList) {
+                page.classList.toggle('is-fullscreen', isFullscreen);
+            }
+            if (document.body && document.body.classList) {
+                document.body.classList.toggle('disco-fullscreen-open', isFullscreen);
+            }
+            if (fullscreenBtn) {
+                fullscreenBtn.setAttribute('aria-pressed', isFullscreen ? 'true' : 'false');
+                var icon = fullscreenBtn.querySelector ? fullscreenBtn.querySelector('i') : null;
+                var label = fullscreenBtn.querySelector ? fullscreenBtn.querySelector('span') : null;
+                if (icon) {
+                    icon.className = isFullscreen ? 'fas fa-compress' : 'fas fa-expand';
+                }
+                if (label) {
+                    label.textContent = isFullscreen ? 'Quitter le plein écran' : 'Plein écran';
+                }
+            }
+            centerView(false);
+        }
+
+        if (expandBtn) {
+            expandBtn.addEventListener('click', expand);
+        }
+        if (centerBtn) {
+            centerBtn.addEventListener('click', function () {
+                centerView(true);
+            });
+        }
+        if (fullscreenBtn) {
+            fullscreenBtn.addEventListener('click', function () {
+                setFullscreen(!isFullscreen);
+            });
+        }
+        if (typeof document.addEventListener === 'function') {
+            document.addEventListener('keydown', function (event) {
+                if (!isFullscreen || event.key !== 'Escape') return;
+                if ($.fancybox && $.fancybox.isOpen) return;
+                if (document.querySelector && document.querySelector('.fancybox-overlay')) return;
+                setFullscreen(false);
+            });
+        }
+
+        applyPositions();
+        centerView(false);
+        pumpQueue();
+
+        return {
+            expand: expand,
+            centerView: centerView,
+            setFullscreen: setFullscreen,
+            getState: function () {
+                return {
+                    radius: radius,
+                    placedCount: placedCount,
+                    pendingCount: pending.length,
+                    queueCount: queue.length,
+                    isFullscreen: isFullscreen
+                };
+            }
+        };
     }
-   // console.log(listAlbum);
-}
-function getListSimil(id_tome) {
-     var url_simil = "./simil/getTopSimil?ID_TOME="+id_tome;
-      $.getJSON(url_simil, function (data) {
-            if (data.length > 0) {
-                pushAlbum( data);
-               
-            }});
-        
- }
- 
-// retourne les carrés des nombres impairs
-function f( k)
-{ return (2*k+1)*(2*k+1);}
 
-// détermine sur quel cercle on se trouve
-function Trouve_k(n)
-{ 
-   var i;
-   for( i=0; f(i)<=n;i++);
-   return i;
-}
+    // API exportée pour les tests unitaires et la rétrocompatibilité.
+    var api = {
+        gridCapacity: gridCapacity,
+        spiralRing: spiralRing,
+        spiralPos: spiralPos,
+        initDiscovery: initDiscovery
+    };
+    if (typeof window !== 'undefined') {
+        window.BdoDiscovery = api;
+    }
 
-// détermine la position sur le cercle
-// à partir du coin inférieur gauche
-function Trouve_h(n)
-{  
-    var k= Trouve_k(n);
-    return ((8*k+(n-f(k))+1))%(8*k);
-}
-
-
-// calcule le décalage par rapport à ce même coin
-function Offset ( k, h,O)
-{ 
-    
-    q=Math.floor(h/(2*k));
-    r=h-q*2*k;
-  switch (q)
-  { case 0: O[0]+=0;O[1]+=r; break;
-    case 1: O[1]+=2*k;O[0]+=r; break;
-    case 2: O[0]+=2*k;O[1]+=2*k-r;break;
-    default: O[1]+=0;O[0]+=2*k-r;break;
-  }
-  return O;
-}
-
-// met dans P les coordonnées du point d'indice n de la spirale (n>1)
-function Pos ( n)
-{ 
-  var k=Trouve_k(n);
-  var h=Trouve_h(n);
-  var P = [];
-  P[0]=-k;
-  P[1]=-k;
- return Offset(k,h,P);
-}
-
-function addslashes(ch) { 
-   // ch = ch.replace(/\\/g,"\\\\"); 
-    ch = ch.replace(/\'/g," "); 
-    //ch = ch.replace(/\"/g,"\\\""); 
-    return ch; 
-}
+    var instance = initDiscovery();
+    if (typeof window !== 'undefined') {
+        window.addCircle = function () {
+            if (instance) instance.expand();
+        };
+    }
+})(jQuery);

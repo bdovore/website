@@ -1,12 +1,13 @@
 // Fiche album : suggestions d'albums proches. La section reste masquée s'il n'y en a pas.
 (function ($) {
     var section = document.getElementById('simil');
+    if (!section) return;
     var donnees = section.dataset;
 
     $.getJSON($.bdovore.URL + 'simil/getTopSimil', { ID_TOME: donnees.tome }, function (albums) {
-        if (!albums || !albums.length) return;
+        if (!Array.isArray(albums) || !albums.length) return;
 
-        var html = albums.slice(0, 3).map(function (album) {
+        var html = albums.slice(0, 5).map(function (album) {
             var titre = album.TITRE_TOME || album.NOM_SERIE || '';
             var serie = album.NOM_SERIE && album.NOM_SERIE !== titre ? album.NOM_SERIE : '';
             var lien = $.bdovore.URL + 'Album?' + $.param({

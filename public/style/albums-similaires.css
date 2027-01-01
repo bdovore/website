@@ -1,17 +1,20 @@
 /* Suggestions « Vous aimerez peut-être aussi » de la fiche album, sous le synopsis. */
 #simil {
+    container-type: inline-size;
+    margin-top: 16px;
     border: 1px solid #e1dcd8;
     border-radius: 12px;
     background: white;
     color: #302827;
     font: 14px/1.3 Arial, sans-serif;
-    overflow: hidden;
+    overflow: clip;
 }
 #simil[hidden] { display: none; }
 #simil .simil-heading {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: 6px 8px;
     background: #fbf4f2;
     border-bottom: 1px solid #ebe6e2;
     padding: 8px 12px;
@@ -25,18 +28,24 @@
 }
 #simil .simil-more { margin-left: auto; font-size: 12px; font-weight: 600; white-space: nowrap; }
 #simil ul {
-    display: flex;
-    align-items: flex-end;
-    gap: 10px;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
     list-style: none;
     margin: 0;
     padding: 12px;
 }
-#simil li { flex: 0 1 97px; margin: 0; min-width: 0; }
+@container (inline-size < 360px) {
+    #simil ul {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+#simil li { margin: 0; min-width: 0; }
 #simil li a { display: block; }
 #simil li img {
     display: block;
     width: 100%;
+    height: auto;
     aspect-ratio: 97 / 140;
     object-fit: cover;
     border: 0;
