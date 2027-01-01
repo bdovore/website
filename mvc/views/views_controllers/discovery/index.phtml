@@ -1,54 +1,64 @@
 <?php
 $ficheAlbum = $view->getHelper('ficheAlbum');
+$tome = $view->tome;
+$tomeId = (int)$tome->ID_TOME;
+$titreTome = (string)($tome->TITRE_TOME ?? '');
+$nomSerie = (string)($tome->NOM_SERIE ?? '');
+$libelleCentre = $titreTome !== '' ? $titreTome : $nomSerie;
+if ($nomSerie !== '' && $nomSerie !== $libelleCentre) {
+    $libelleCentre .= ' (' . $nomSerie . ')';
+}
+$couvCentre = !empty($tome->IMG_COUV) ? BDO_URL_COUV . $tome->IMG_COUV : BDO_URL_COUV . 'default.png';
 ?>
-
-<div class="cadre1" style="overflow:auto">
-     <p>Si vous avez aimé <?php echo $ficheAlbum->urlalbum($view->tome,$class='albTitle'); ?> <?php if ($view->tome->NOM_SERIE <> $view->tome->TITRE_TOME) { ?> (série  <?php echo $ficheAlbum->urlserie($view->tome); ?> )<?php } ?> vous aimerez peut être aussi...
-                                            <br></p>
-     <div class="scrollauto">
-    <table id="disco_couv" align="center" >
-        <tr>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td></td>
-        </tr>
-         <tr>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td></td>
-        </tr>
-         <tr>
-            <td></td>
-            <td></td>
-            <td><?php echo urlAlbum($view->tome); ?></td>
-            <td></td>
-            <td></td>
-        </tr>
-         <tr>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td></td>
-        </tr>
-         <tr>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td></td>
-            <td></td>
-        </tr>
-        
-    </table>
-     </div>
-     <a href="#" onclick="addCircle();">Voir plus d'albums !</a>
-</div>
-<script type="text/javascript" src="<?php echo BDO_URL;?>script/discovery.js"></script>
-<script>
-    computeDiscovery(<?php echo $view->tome->ID_TOME;?>);
-    </script>
- 
+<link rel="stylesheet" href="<?= BDO_URL ?>style/discovery.css?v=3">
+<section id="discovery-page"
+         aria-labelledby="discovery-title"
+         data-tome="<?= $tomeId ?>"
+         data-couvertures="<?= echapperSaisie(BDO_URL_COUV) ?>">
+    <div class="discovery-heading">
+        <i class="fas fa-compass" aria-hidden="true"></i>
+        <h1 id="discovery-title">Fresque d’albums similaires</h1>
+    </div>
+    <p class="discovery-subtitle">
+        Si vous avez aimé <?= $ficheAlbum->urlalbum($tome, $class = 'albTitle') ?>
+        <?php if ($nomSerie !== '' && $nomSerie !== $titreTome) { ?>
+            (série <?= $ficheAlbum->urlserie($tome) ?>)
+        <?php } ?>,
+        explorez les albums proches de proche en proche autour de l’album de départ.
+    </p>
+    <div class="discovery-toolbar">
+        <button type="button" id="disco-expand" class="discovery-btn discovery-btn--primary">
+            <i class="fas fa-plus-circle" aria-hidden="true"></i>
+            <span>Élargir la fresque</span>
+        </button>
+        <button type="button" id="disco-center" class="discovery-btn">
+            <i class="fas fa-crosshairs" aria-hidden="true"></i>
+            <span>Recentrer</span>
+        </button>
+        <button type="button" id="disco-fullscreen" class="discovery-btn" aria-pressed="false">
+            <i class="fas fa-expand" aria-hidden="true"></i>
+            <span>Plein écran</span>
+        </button>
+        <output id="disco-status" class="discovery-status" role="status">Chargement des suggestions…</output>
+    </div>
+    <div class="discovery-stage" id="disco-stage" tabindex="0" aria-label="Fresque d’albums similaires, zone défilable">
+        <div class="discovery-canvas">
+            <div id="disco_couv">
+                <div class="disco-tile disco-tile--center" id="disco-center-tile" style="grid-row: 3; grid-column: 3;">
+                    <span class="disco-center-badge">
+                        <i class="fas fa-bullseye" aria-hidden="true"></i> Départ
+                    </span>
+                    <a class="disco-cover-link fancybox fancybox.iframe {width:600,height:600}"
+                       href="<?= BDO_URL ?>Album?id_tome=<?= $tomeId ?>"
+                       title="<?= echapperSaisie($libelleCentre) ?>">
+                        <img src="<?= echapperSaisie($couvCentre) ?>" alt="<?= echapperSaisie($libelleCentre) ?>">
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <p class="discovery-legend">
+        Cliquez sur une couverture pour consulter sa fiche, ou sur l’icône <i class="fas fa-compass" aria-hidden="true"></i> pour recentrer la fresque sur un autre album.
+    </p>
+</section>
+<script type="text/javascript" src="<?= BDO_URL ?>script/discovery.js?v=5"></script>

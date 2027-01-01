@@ -880,6 +880,113 @@ div.conteneuralb .action {
     width: 100%;
 }
 
+div.conteneuralb #action-menu {
+    background: #fbf4f2;
+    border: 1px solid #e1dcd8;
+    border-radius: 10px;
+    box-sizing: border-box;
+    margin-top: 14px;
+    padding: 10px 12px;
+    text-align: center;
+}
+
+div.conteneuralb #action-menu [id^="addAlbum"] {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    justify-content: center;
+    margin: 0;
+}
+
+div.conteneuralb #action-menu .button-simple {
+    float: none;
+    text-align: center;
+    width: auto;
+}
+
+div.conteneuralb #action-menu .button-simple a,
+div.conteneuralb #action-menu [id^="addAlbum"] > a.button-collection {
+    align-items: center;
+    background: #fff;
+    border: 1px solid #d8c9c7;
+    border-radius: 8px;
+    color: #302827;
+    cursor: pointer;
+    display: inline-flex;
+    gap: 6px;
+    justify-content: center;
+    margin: 0;
+    padding: 6px 12px;
+    text-decoration: none;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+div.conteneuralb #action-menu .button-simple a {
+    font: 600 13px/1.2 Arial, sans-serif;
+}
+
+div.conteneuralb #action-menu [id^="addAlbum"] > a.button-collection {
+    color: #745955;
+    font-size: 13px;
+    line-height: 1;
+    padding: 6px 8px;
+}
+
+div.conteneuralb #action-menu .button-simple a:hover,
+div.conteneuralb #action-menu .button-simple a:focus-visible,
+div.conteneuralb #action-menu .button-simple a:active,
+div.conteneuralb #action-menu [id^="addAlbum"] > a.button-collection:hover,
+div.conteneuralb #action-menu [id^="addAlbum"] > a.button-collection:focus-visible,
+div.conteneuralb #action-menu [id^="addAlbum"] > a.button-collection:active {
+    background: #f9eded;
+    border-color: #b78a85;
+    color: #900;
+    text-decoration: none;
+}
+
+div.conteneuralb #action-menu .button-simple .button-collection {
+    background: transparent;
+    border: 0;
+    color: inherit;
+    font-size: 13px;
+    line-height: 1;
+    margin: 0;
+    padding: 0;
+}
+
+div.conteneuralb #action-menu .button-simple .fa-check {
+    color: #245b32;
+}
+
+div.conteneuralb #action-menu .button-simple .fa-heart {
+    color: #900;
+}
+
+div.conteneuralb #action-menu .button-simple .fa-ban,
+div.conteneuralb #action-menu .button-simple .fa-trash-alt {
+    color: #745955;
+}
+
+div.conteneuralb #action-menu .for-big-screen {
+    font-size: 1em !important;
+}
+
+div.conteneuralb #action-menu .collection-status-date {
+    margin: 0;
+}
+
+div.conteneuralb #action-menu .collection-status-wishlist .collection-status-date {
+    flex-basis: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    div.conteneuralb #action-menu .button-simple a,
+    div.conteneuralb #action-menu [id^="addAlbum"] > a.button-collection {
+        transition: none;
+    }
+}
+
 .album-genre {
     color: #555;
     font-style: italic;
