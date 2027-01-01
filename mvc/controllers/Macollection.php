@@ -538,9 +538,12 @@ class Macollection extends Bdo_Controller {
         $userId = (int)($_SESSION['userConnect']->user_id ?? 0);
         $token = Bdo_Input::post('csrf_token');
         $expected = $_SESSION['rangement_csrf'][$userId] ?? '';
+        // L'app mobile n'a pas de session web. Son Bearer, déjà vérifié par User::autoLogin(), vaut
+        // jeton CSRF : un autre site ne peut pas faire envoyer cet en-tête au navigateur du membre.
+        $authorized = is_string(AccountSecurity::bearer($_SERVER))
+            || ($expected !== '' && is_string($token) && hash_equals($expected, $token));
         $response = ['error' => 'Session expirée. Rechargez la page.'];
-        if (User::minAccesslevel(2) && $userId > 0 && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
-            && $expected !== '' && is_string($token) && hash_equals($expected, $token)) {
+        if (User::minAccesslevel(2) && $userId > 0 && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && $authorized) {
             try {
                 $serie = Bdo_Input::post('id_serie');
                 $shelf = Bdo_Input::post('etagere');
@@ -549,12 +552,17 @@ class Macollection extends Bdo_Controller {
                 }
                 $this->loadModel('Useralbum');
                 $changed = $this->Useralbum->rangerSerie($userId, (int)$serie, $shelf);
+                $dates = [];
                 if ($changed) {
-                    $this->majLastUpdate($userId);
+                    $last = $this->majLastUpdate($userId);
+                    // Dates de synchronisation de l'app, comme majCollection. Absentes si rien n'a changé.
+                    if (Bdo_Input::request('api_version', 1) == 2) {
+                        $dates = ['timestamp' => $last, 'previous_timestamp' => $this->previousLastUpdate];
+                    }
                 } elseif (!$this->Useralbum->rangementSeries($userId, [(int)$serie])) {
                     throw new InvalidArgumentException('Aucun exemplaire physique en collection pour cette série.');
                 }
-                $response = ['changed' => $changed, 'error' => ''];
+                $response = ['changed' => $changed, 'error' => ''] + $dates;
             } catch (InvalidArgumentException $e) {
                 $response = ['error' => $e->getMessage()];
             } catch (RuntimeException $e) {
