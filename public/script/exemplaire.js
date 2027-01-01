@@ -133,7 +133,7 @@
     form.onsubmit = function (event) {
         event.preventDefault();
         if (submit.disabled) return;
-        var data = { id_edition: form.dataset.edition, api_version: 2 };
+        var data = { id_edition: form.dataset.edition, api_version: 2, csrf_token: $.bdovore.CSRF };
         $(form)
             .find('[name]:enabled')
             .each(function () {

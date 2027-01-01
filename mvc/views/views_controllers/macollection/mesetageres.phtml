@@ -33,6 +33,7 @@
 
     function saveCollection() {
          $("#save_collection").html("<img src='./script/ajax-loader.gif'>");
+         var erreurSignalee = false;
 
          for (var i=0;i< changeEdition.length;i++) {
                 var url = $.bdovore.URL + "Macollection/majcollection?id_edition="+changeEdition[i];
@@ -52,7 +53,10 @@
 
 
 
-                $.getJSON(url, function (data) {  });
+                modifierCollection(url).fail(function (xhr) {
+                    if (!erreurSignalee) erreurCollection(xhr);
+                    erreurSignalee = true;
+                });
          }
          $("#save_collection").html('<input type="button" value="Enregistrer les modifications" onclick="saveCollection();"/> <br>Données mises à jour !');
 

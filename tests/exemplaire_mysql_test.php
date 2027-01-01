@@ -12,9 +12,11 @@ $db = new mysqli('localhost', getenv('ADMIN_TEST_USER') ?: 'root', getenv('ADMIN
     BDO_DB_SID, 3306, getenv('ADMIN_TEST_SOCKET') ?: ini_get('mysqli.default_socket'));
 $db->set_charset('utf8');
 require BDO_DIR.'inc/mysql.inc.php';
+require BDO_DIR.'inc/account_security.php';
 foreach (['Cfg','Input','Date','Security','Db/Schema','Db/Line','Db/Select'] as $name) {
-    require BDO_DIR."library/Bdo/$name.php";
+    require_once BDO_DIR."library/Bdo/$name.php";
 }
+require_once BDO_DIR.'inc/util.inc.php';
 require BDO_DIR.'mvc/models/Useralbum.php';
 require BDO_DIR.'mvc/controllers/Macollection.php';
 require BDO_DIR.'mvc/controllers/Export.php';
@@ -59,7 +61,8 @@ $id = $db->query('SELECT e.id_edition FROM bd_edition e JOIN bd_tome t USING(id_
 function saveCopy($values, $valid = true) {
     global $id;
     $_GET = ['id_edition'=>$id,'api_version'=>'2'];
-    $_POST = $values;
+    $_SERVER['REQUEST_METHOD'] = 'POST';
+    $_POST = $values + ['csrf_token'=>adminCsrfToken('collection')];
     $c = new Macollection();
     $c->view = $c;
     $c->majCollection();

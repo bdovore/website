@@ -114,7 +114,29 @@ class Macollection extends Bdo_Controller {
         return $user;
     }
 
+    /**
+     * Contrôle commun aux modifications de la collection. Depuis le site : POST et jeton de
+     * session. L'app s'authentifie à chaque requête (Bearer ou API_TOKEN, déjà vérifiés par
+     * User::autoLogin()) et garde ses appels actuels, GET compris.
+     */
+    private function modificationAutorisee() {
+        if (empty($_SESSION['userConnect']->user_id)
+            || is_string(AccountSecurity::bearer($_SERVER)) || isset($_GET['API_TOKEN'])) {
+            return true;
+        }
+        if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
+            && adminValidateCsrf('collection', Bdo_Input::post('csrf_token'))) {
+            return true;
+        }
+        http_response_code(403);
+        $this->view->layout = 'ajax';
+        $this->view->set_var('json', json_encode(['error' => 'Session expirée. Rechargez la page.']));
+        $this->view->render();
+        return false;
+    }
+
     public function majCollection () {
+        if (!$this->modificationAutorisee()) return;
         $this->view->layout = 'ajax';
         $userId = (int)($_SESSION['userConnect']->user_id ?? 0);
         $edition = Bdo_Input::requestInteger('id_edition', 0);
@@ -184,6 +206,7 @@ class Macollection extends Bdo_Controller {
     }
 
     public function addSerie () {
+        if (!$this->modificationAutorisee()) return;
         /*
          * Ajut d'une série complète dans sa collection pour aller plus vite
          * On met l'édition par défaut pour tous les albums de la série
@@ -218,6 +241,7 @@ class Macollection extends Bdo_Controller {
     }
 
     public function wishlistSerie () {
+        if (!$this->modificationAutorisee()) return;
         /*
          * Bouton "je veux tout" : met en wishlist (futur achat) tous les albums
          * "standard" d'une série (hors coffrets, intégrales, éditions spéciales),
@@ -755,6 +779,7 @@ class Macollection extends Bdo_Controller {
     }
 
     public function deleteAlbum() {
+        if (!$this->modificationAutorisee()) return;
         /*
          * fonction pour supprimer un album de sa collection
          * s'execute en mode ajax
@@ -810,6 +835,7 @@ class Macollection extends Bdo_Controller {
     }
 
     public function excludeSerie() {
+        if (!$this->modificationAutorisee()) return;
       if (! empty($_SESSION['userConnect']->user_id)) {
         $user_id = intval($_SESSION['userConnect']->user_id);
         $id_serie = Bdo_Input::getInteger("id_serie",0);
@@ -828,6 +854,7 @@ class Macollection extends Bdo_Controller {
     }
 
     public function includeSerie() {
+        if (!$this->modificationAutorisee()) return;
       if (! empty($_SESSION['userConnect']->user_id)) {
         $user_id = intval($_SESSION['userConnect']->user_id);
         $id_serie = Bdo_Input::getInteger("id_serie",0);
@@ -847,6 +874,7 @@ class Macollection extends Bdo_Controller {
     }
 
     public function excludeAlbum() {
+        if (!$this->modificationAutorisee()) return;
       if (! empty($_SESSION['userConnect']->user_id)) {
         $user_id = intval($_SESSION['userConnect']->user_id);
         $id_serie = Bdo_Input::getInteger("id_serie",0);
@@ -866,6 +894,7 @@ class Macollection extends Bdo_Controller {
     }
 
     public function includeAlbum() {
+        if (!$this->modificationAutorisee()) return;
       if (! empty($_SESSION['userConnect']->user_id)) {
         $user_id = intval($_SESSION['userConnect']->user_id);
         $id_serie = Bdo_Input::getInteger("id_serie",0);
