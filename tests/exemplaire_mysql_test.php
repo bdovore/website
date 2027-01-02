@@ -12,6 +12,7 @@ $db = new mysqli('localhost', getenv('ADMIN_TEST_USER') ?: 'root', getenv('ADMIN
     BDO_DB_SID, 3306, getenv('ADMIN_TEST_SOCKET') ?: ini_get('mysqli.default_socket'));
 $db->set_charset('utf8');
 require BDO_DIR.'inc/mysql.inc.php';
+require BDO_DIR.'inc/account_security.php';
 foreach (['Cfg','Input','Date','Security','Db/Schema','Db/Line','Db/Select'] as $name) {
     require BDO_DIR."library/Bdo/$name.php";
 }
@@ -29,7 +30,10 @@ class Bdo_Controller {
     public $view, $Comment, $Notetome, $Useralbum, $User, $Edition, $Users_exclusions, $json, $layout;
     public function loadModel($name) {
         $this->$name = $name !== 'User' ? new $name() : new class {
-            public function set_dataPaste($data) {}
+            public static $date = '2026-12-01 10:00:00';
+            public $LAST_UPDATE;
+            public function __construct() { $this->LAST_UPDATE = self::$date; }
+            public function set_dataPaste($data) { self::$date = $data['LAST_UPDATE'] ?? self::$date; }
             public function load() {}
             public function update() {}
         };
@@ -219,6 +223,32 @@ $rows = $db->query("SELECT id_edition,etagere FROM users_album WHERE user_id=4")
 $actual = array_column($rows, 'etagere', 'id_edition');
 checkCopy($actual[$editions[2]] === 'Numérique' && $actual[$editions[3]] === 'Futur'
     && $actual[$other] === 'Autre série' && suggestions(5, 'etagere') === ['Privé'], 'Isolation du rangement');
+// L'app mobile s'authentifie par Bearer, sans session web ni jeton CSRF.
+function moveFromApp($serie, $shelf, $authorization, $method = 'POST') {
+    $_SESSION['rangement_csrf'] = [];
+    $_GET = ['api_version'=>'2'];
+    $_SERVER['HTTP_AUTHORIZATION'] = $authorization;
+    try {
+        return moveSeries($serie, $shelf, null, $method);
+    } finally {
+        unset($_SERVER['HTTP_AUTHORIZATION']);
+        $_GET = [];
+    }
+}
+$_SESSION['userConnect']->user_id = 4;
+$bearer = 'Bearer bdo2_' . str_repeat('a', 64);
+checkCopy(moveFromApp($serie, 'App', 'Bearer invalide')['error'] !== '', 'Bearer malformé');
+checkCopy(moveFromApp($serie, 'App', $bearer, 'GET')['error'] !== '', 'POST obligatoire pour l’app');
+checkCopy(moveSeries($serie, 'App', null)['error'] !== '', 'Jeton obligatoire sans Bearer');
+$moved = moveFromApp($serie, 'App', $bearer);
+checkCopy($moved['error'] === '' && $moved['changed'] === 2, 'Rangement depuis l’app');
+checkCopy(!empty($moved['timestamp']) && !empty($moved['previous_timestamp']), 'Dates de synchronisation');
+// Contrat de l'app : sans ces dates, elle efface son état de synchronisation.
+$same = moveFromApp($serie, 'App', $bearer);
+checkCopy($same === ['changed'=>0, 'error'=>'', 'timestamp'=>$moved['timestamp'],
+    'previous_timestamp'=>$moved['timestamp']], 'Rangement identique depuis l’app : date courante inchangée');
+$_SESSION['rangement_csrf'][4] = 'test';
+checkCopy(!isset(moveSeries($serie, 'Site')['timestamp']), 'Réponse du site inchangée');
 echo "Exemplaire OK\n";
 
 // Les avis publics portent sur le tome et ne modifient jamais le mémo privé.

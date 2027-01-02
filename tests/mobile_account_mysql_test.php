@@ -289,7 +289,9 @@ try {
     } else {
     $oldToken = '1-abcdef0123456'; $oldHash = md5($oldToken);
     $db->query("INSERT INTO users (username,password,email,API_TOKEN,DATE_TOKEN,LAST_UPDATE) VALUES ('historique','" . md5('ancien') . "','same@example.test','$oldHash','2020-01-01','2026-01-01 12:00:00')");
-    $clock = strtotime('2026-11-12 12:00:00'); $messages = array();
+    // Real-clock code paths (User::autoLogin(), Apicompte) validate the sessions created here,
+    // so the fake clock must stay on real time instead of a fixed date.
+    $clock = time(); $messages = array();
     $service = new MobileAccount($db, function ($email, $subject, $body) use (&$messages) { $messages[] = compact('email', 'subject', 'body'); return true; }, function () use (&$clock) { return $clock; });
     $login = $service->login(array('username' => 'historique', 'password' => 'ancien', 'device_name' => 'test'), 'ip1');
     check(preg_match('/^bdo2_[a-f0-9]{64}$/D', $login['token']) === 1, 'jeton moderne cryptographique');
