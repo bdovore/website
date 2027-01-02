@@ -30,7 +30,10 @@ class Bdo_Controller {
     public $view, $Comment, $Notetome, $Useralbum, $User, $Edition, $Users_exclusions, $json, $layout;
     public function loadModel($name) {
         $this->$name = $name !== 'User' ? new $name() : new class {
-            public function set_dataPaste($data) {}
+            public static $date = '2026-12-01 10:00:00';
+            public $LAST_UPDATE;
+            public function __construct() { $this->LAST_UPDATE = self::$date; }
+            public function set_dataPaste($data) { self::$date = $data['LAST_UPDATE'] ?? self::$date; }
             public function load() {}
             public function update() {}
         };
@@ -239,9 +242,11 @@ checkCopy(moveFromApp($serie, 'App', $bearer, 'GET')['error'] !== '', 'POST obli
 checkCopy(moveSeries($serie, 'App', null)['error'] !== '', 'Jeton obligatoire sans Bearer');
 $moved = moveFromApp($serie, 'App', $bearer);
 checkCopy($moved['error'] === '' && $moved['changed'] === 2, 'Rangement depuis l’app');
-checkCopy(!empty($moved['timestamp']) && array_key_exists('previous_timestamp', $moved), 'Dates de synchronisation');
+checkCopy(!empty($moved['timestamp']) && !empty($moved['previous_timestamp']), 'Dates de synchronisation');
+// Contrat de l'app : sans ces dates, elle efface son état de synchronisation.
 $same = moveFromApp($serie, 'App', $bearer);
-checkCopy($same === ['changed'=>0, 'error'=>''], 'Rangement identique depuis l’app');
+checkCopy($same === ['changed'=>0, 'error'=>'', 'timestamp'=>$moved['timestamp'],
+    'previous_timestamp'=>$moved['timestamp']], 'Rangement identique depuis l’app : date courante inchangée');
 $_SESSION['rangement_csrf'][4] = 'test';
 checkCopy(!isset(moveSeries($serie, 'Site')['timestamp']), 'Réponse du site inchangée');
 echo "Exemplaire OK\n";

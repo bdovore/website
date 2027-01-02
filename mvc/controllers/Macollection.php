@@ -263,13 +263,18 @@ class Macollection extends Bdo_Controller {
 
     }
 
-    private function majLastUpdate ($user_id) {
-         // Mise à jour du timestamp
-        $last =  date("Y-m-d H:i:s");;
+    /** Date de dernière modification de la collection. */
+    private function lastUpdate ($user_id) {
         $this->loadModel("User");
         $this->User->set_dataPaste(array("user_id" => $user_id ));
         $this->User->load();
-        $this->previousLastUpdate = $this->User->LAST_UPDATE ?? null;
+        return $this->User->LAST_UPDATE ?? null;
+    }
+
+    private function majLastUpdate ($user_id) {
+         // Mise à jour du timestamp
+        $last =  date("Y-m-d H:i:s");;
+        $this->previousLastUpdate = $this->lastUpdate($user_id);
         $this->User->set_dataPaste(array("user_id" =>$user_id,
                "LAST_UPDATE" => $last ));
          $this->User->update();
@@ -552,16 +557,17 @@ class Macollection extends Bdo_Controller {
                 }
                 $this->loadModel('Useralbum');
                 $changed = $this->Useralbum->rangerSerie($userId, (int)$serie, $shelf);
-                $dates = [];
                 if ($changed) {
                     $last = $this->majLastUpdate($userId);
-                    // Dates de synchronisation de l'app, comme majCollection. Absentes si rien n'a changé.
-                    if (Bdo_Input::request('api_version', 1) == 2) {
-                        $dates = ['timestamp' => $last, 'previous_timestamp' => $this->previousLastUpdate];
-                    }
                 } elseif (!$this->Useralbum->rangementSeries($userId, [(int)$serie])) {
                     throw new InvalidArgumentException('Aucun exemplaire physique en collection pour cette série.');
+                } else {
+                    // Rien n'a changé : la date courante est lue, sans être modifiée.
+                    $last = $this->previousLastUpdate = $this->lastUpdate($userId);
                 }
+                // Dates de synchronisation, toujours présentes : sans elles, l'app efface les siennes.
+                $dates = Bdo_Input::request('api_version', 1) == 2
+                    ? ['timestamp' => $last, 'previous_timestamp' => $this->previousLastUpdate] : [];
                 $response = ['changed' => $changed, 'error' => ''] + $dates;
             } catch (InvalidArgumentException $e) {
                 $response = ['error' => $e->getMessage()];
