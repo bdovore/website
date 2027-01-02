@@ -1,98 +1,494 @@
+<link href="<?php echo BDO_URL; ?>style/collection-ui.css?v=20270102b" rel="stylesheet" type="text/css" />
+<link href="<?php echo BDO_URL; ?>style/seriecomplete.css?v=20270102a" rel="stylesheet" type="text/css" />
+<script src="<?php echo BDO_URL; ?>script/seriecomplete.js?v=20270102a" type="text/javascript" defer></script>
 <?php
-
 $ficheAlbum = $view->getHelper('ficheAlbum');
- $page = $view->getHelper('pagination');
+$pageHelper = $view->getHelper('pagination');
 
+$couvBaseUrl = defined('BDO_URL_COUV') ? BDO_URL_COUV : (BDO_URL . 'images/couv/');
+$listSerie = is_array($view->listSerie ?? null) ? $view->listSerie : array();
+$listExclu = is_array($view->listExclu ?? null) ? $view->listExclu : array();
+$tomes = is_array($view->dbs_tome->a_dataQuery ?? null) ? $view->dbs_tome->a_dataQuery : array();
+$activeSerieId = (int) ($view->id_serie ?? 0);
+$hideWishlist = !empty($view->hide_wishlist) || !empty($view->flg_achat);
+$activeTab = (($view->active_tab ?? 'series') === 'all') ? 'all' : 'series';
+$rawInitialRayon = (string) ($view->initial_rayon ?? 'Tous');
+$initialRayon = in_array($rawInitialRayon, array('Tous', 'BD', 'Mangas', 'Comics'), true)
+    ? $rawInitialRayon
+    : 'Tous';
+$initialSearch = (string) ($view->initial_search ?? '');
 
+$buildSerieUrl = static function ($idSerie, $nomSerie) use ($ficheAlbum) {
+    $idSerie = (int) $idSerie;
+    if ($idSerie <= 0) {
+        return BDO_URL . 'macollection/messeries';
+    }
+    if (function_exists('clean_url') && method_exists($ficheAlbum, 'getURLSerie')) {
+        return $ficheAlbum->getURLSerie((object) array(
+            'ID_SERIE' => $idSerie,
+            'NOM_SERIE' => (string) $nomSerie,
+        ));
+    }
+    return BDO_URL . 'Seriebd?id_serie=' . $idSerie;
+};
+
+$activeSerie = null;
+$totalSeries = count($listSerie);
+$totalMissing = 0;
+foreach ($listSerie as $serieItem) {
+    $nbItem = (int) ($serieItem->nb_album ?? 0);
+    $totalMissing += $nbItem;
+    if ((int) ($serieItem->ID_SERIE ?? 0) === $activeSerieId) {
+        $activeSerie = $serieItem;
+    }
+}
+if ($activeSerie === null && $totalSeries > 0) {
+    $activeSerie = $listSerie[0];
+    $activeSerieId = (int) ($activeSerie->ID_SERIE ?? 0);
+}
+
+$activeSerieName = $activeSerie ? (string) ($activeSerie->NOM_SERIE ?? '') : '';
+$activeSerieCouv = ($activeSerie && !empty($activeSerie->IMG_COUV_SERIE)) ? (string) $activeSerie->IMG_COUV_SERIE : 'default.png';
+$activeSerieRayon = $activeSerie ? (string) ($activeSerie->ORIGINE ?? '') : '';
+$activeSerieGenre = $activeSerie ? (string) ($activeSerie->NOM_GENRE ?? '') : '';
+$activeSerieMissing = $activeSerie ? max((int) ($activeSerie->nb_album ?? 0), count($tomes)) : 0;
+$activeSerieUrl = $activeSerie ? $buildSerieUrl($activeSerieId, $activeSerieName) : '';
+$nbExclu = count($listExclu);
+$todayIso = date('Y-m-d');
 ?>
-<div align="center" class="cadre1">
- <?php echo $page->menuCollection(); ?>
-                        <!-- Column 1 start -->
 
-                                                <div class="middle_title">
-                                                <h3>Séries à compléter </h3>
-                                                </div>
-<?php if (!empty($view->erreur)): ?>
-<p role="alert"><strong><?php echo echapperSaisie($view->erreur); ?></strong></p>
-<?php endif; ?>
-<form name ="selSerie" action="<?php echo BDO_URL; ?>macollection/seriecomplete" method="get">
+<div class="cadre1">
+    <?php echo $pageHelper->menuCollection(); ?>
 
-<div class="genBlock">
-    <table width="100%">
-        <tr>
-            <td class="mw50"><p>Rechercher les albums manquants dans :</p>
-<p><select name="lstSerie" size="1" id="lstSerie" onChange="submit();">
-        <?php foreach ($view->listSerie as $serie) {
-            echo "<option value='".$serie->ID_SERIE."'".($serie->ID_SERIE == $view->id_serie ? "selected" : "" ) .">".$serie->NOM_SERIE."</option>";
+    <div id="scApp"
+         class="collec-page sc-page"
+         data-sc-app
+         data-base-url="<?php echo echapperSaisie(BDO_URL); ?>"
+         data-couv-url="<?php echo echapperSaisie($couvBaseUrl); ?>"
+         data-active-tab="<?php echo echapperSaisie($activeTab); ?>"
+         data-active-serie="<?php echo $activeSerieId; ?>"
+         data-hide-wishlist="<?php echo $hideWishlist ? '1' : '0'; ?>"
+         data-exclusions-count="<?php echo $nbExclu; ?>">
 
-        }
-?>
+        <header class="collec-header">
+            <div class="collec-header-main">
+                <h1>Séries à compléter</h1>
+                <p class="collec-subtitle" id="scHeaderSubtitle">
+                    <span data-sc-series-count><?php echo number_format($totalSeries, 0, ',', ' '); ?></span>
+                    <span data-sc-series-label><?php echo $totalSeries > 1 ? 'séries' : 'série'; ?></span>
+                    ·
+                    <span data-sc-missing-count><?php echo number_format($totalMissing, 0, ',', ' '); ?></span>
+                    <span data-sc-missing-label><?php echo $totalMissing > 1 ? 'albums manquants' : 'album manquant'; ?></span>
+                </p>
+            </div>
 
+            <div class="collec-header-actions">
+                <button type="button"
+                        class="collec-btn collec-btn--secondary"
+                        id="scExclusionsBtn"
+                        aria-haspopup="dialog"
+                        aria-controls="scExclusionsDialog">
+                    <i class="fas fa-ban" aria-hidden="true"></i>
+                    <span>Exclusions</span>
+                    <span class="sc-exclu-badge" data-sc-exclusions-count>(<?php echo $nbExclu; ?>)</span>
+                </button>
+            </div>
+        </header>
 
-    </select><br>Inclure les futurs achats : <input name="flg_achat" type="checkbox" id="flg_achat" value="1" <?php echo ($view->flg_achat ? "checked" : "");  ?> onchange="submit();"></p>
-    </td>
-    <td class="mw50">   
-                        <h3>Action</h3>
-                        <p><button type="submit" form="exclusionSerie" name="action" value="exclude">Exclure cette série de mes albums à compléter</button></p>
-<p><button type="submit" form="exclusionSerie" name="action" value="raz">Annuler les exclusions pour cette série</button></p>
-    </td>
-        </tr>
-        
-    </table>
+        <?php if (!empty($view->erreur)): ?>
+        <div class="sc-alert sc-alert--error" role="alert">
+            <strong><?php echo echapperSaisie($view->erreur); ?></strong>
+        </div>
+        <?php endif; ?>
 
+        <div class="collec-tabs sc-tabs" role="tablist" aria-label="Affichage des albums manquants">
+            <button type="button"
+                    id="scTabSeries"
+                    role="tab"
+                    class="<?php echo $activeTab === 'series' ? 'is-active' : ''; ?>"
+                    aria-selected="<?php echo $activeTab === 'series' ? 'true' : 'false'; ?>"
+                    tabindex="<?php echo $activeTab === 'series' ? '0' : '-1'; ?>"
+                    data-sc-tab="series">
+                <i class="fas fa-layer-group" aria-hidden="true"></i>
+                <span>Par série</span>
+            </button>
+            <button type="button"
+                    id="scTabAll"
+                    role="tab"
+                    class="<?php echo $activeTab === 'all' ? 'is-active' : ''; ?>"
+                    aria-selected="<?php echo $activeTab === 'all' ? 'true' : 'false'; ?>"
+                    tabindex="<?php echo $activeTab === 'all' ? '0' : '-1'; ?>"
+                    data-sc-tab="all">
+                <i class="fas fa-th-list" aria-hidden="true"></i>
+                <span>Tous les manquants</span>
+            </button>
+        </div>
+
+        <section class="sc-filters-bar" aria-label="Filtrer et trier les albums manquants">
+            <div class="sc-filters-top">
+                <fieldset class="collec-rayons">
+                    <legend class="collec-sr-only">Rayon</legend>
+                    <div class="collec-rayon-row">
+                        <span class="collec-rayon-label" aria-hidden="true">Rayon :</span>
+                        <div class="browser-rayon-seg">
+                            <label>
+                                <input type="radio" name="sc_rayon" value="Tous" <?php echo $initialRayon === 'Tous' ? 'checked' : ''; ?>>
+                                <span><i class="fas fa-th-large" aria-hidden="true"></i> Tous</span>
+                            </label>
+                            <?php foreach (array('BD', 'Mangas', 'Comics') as $rayonLabel): ?>
+                            <label>
+                                <input type="radio" name="sc_rayon" value="<?php echo echapperSaisie($rayonLabel); ?>" <?php echo $initialRayon === $rayonLabel ? 'checked' : ''; ?>>
+                                <span>
+                                    <img src="<?php echo echapperSaisie(BDO_URL . 'style/guide/guide-rayon-' . strtolower($rayonLabel) . '.png'); ?>" width="18" height="18" alt="">
+                                    <?php echo echapper($rayonLabel); ?>
+                                </span>
+                            </label>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <label class="sc-toggle-wishlist" for="scHideWishlist">
+                    <input type="checkbox" id="scHideWishlist" <?php echo $hideWishlist ? 'checked' : ''; ?>>
+                    <span class="sc-toggle-track" aria-hidden="true"></span>
+                    <span class="sc-toggle-text">Masquer ma wishlist</span>
+                </label>
+            </div>
+
+            <div class="collec-toolbar sc-toolbar">
+                <div class="collec-toolbar-group">
+                    <div class="collec-search-field">
+                        <label for="scSearchInput" class="collec-sr-only">Rechercher une série ou un tome manquant</label>
+                        <div class="collec-search-input-wrap">
+                            <i class="fas fa-search collec-search-icon" aria-hidden="true"></i>
+                            <input type="search"
+                                   id="scSearchInput"
+                                   placeholder="Filtrer par série ou album…"
+                                   value="<?php echo echapperSaisie($initialSearch); ?>"
+                                   autocomplete="off" />
+                            <button type="button"
+                                    id="scSearchClear"
+                                    class="sc-clear-search"
+                                    aria-label="Effacer la recherche"
+                                    title="Effacer la recherche"
+                                    <?php echo $initialSearch === '' ? 'hidden' : ''; ?>>&times;</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="collec-toolbar-group">
+                    <label for="scSortSeries" id="scSortSeriesWrap" <?php echo $activeTab !== 'series' ? 'hidden' : ''; ?>>
+                        Trier :
+                        <select id="scSortSeries" class="collec-select">
+                            <option value="nom_asc" selected>Nom (A-Z)</option>
+                            <option value="missing_desc">Plus de manquants</option>
+                            <option value="missing_asc">Moins de manquants</option>
+                        </select>
+                    </label>
+
+                    <label for="scSortAll" id="scSortAllWrap" <?php echo $activeTab !== 'all' ? 'hidden' : ''; ?>>
+                        Trier :
+                        <select id="scSortAll" class="collec-select">
+                            <option value="parution_desc" selected>Parution récente</option>
+                            <option value="parution_asc">Parution ancienne</option>
+                            <option value="serie_asc">Série (A-Z)</option>
+                        </select>
+                    </label>
+                </div>
+            </div>
+        </section>
+
+        <!-- Onglet 1 : Par série (maître-détail) -->
+        <section id="scPanelSeries"
+                 role="tabpanel"
+                 aria-labelledby="scTabSeries"
+                 class="sc-panel"
+                 <?php echo $activeTab !== 'series' ? 'hidden' : ''; ?>>
+
+            <div class="sc-master-detail" id="scMasterDetail">
+                <aside class="sc-series-pane" aria-label="Liste des séries à compléter">
+                    <div class="sc-series-pane-head">
+                        <span class="sc-pane-title">Vos séries incomplètes</span>
+                        <span class="sc-pane-count" id="scVisibleSeriesCount"><?php echo $totalSeries; ?></span>
+                    </div>
+
+                    <div id="scSeriesList" class="sc-series-list" role="list">
+                        <?php foreach ($listSerie as $serie):
+                            $sId = (int) ($serie->ID_SERIE ?? 0);
+                            $sName = (string) ($serie->NOM_SERIE ?? '');
+                            $sNb = (int) ($serie->nb_album ?? 0);
+                            $sCouv = !empty($serie->IMG_COUV_SERIE) ? (string) $serie->IMG_COUV_SERIE : 'default.png';
+                            $sRayon = (string) ($serie->ORIGINE ?? '');
+                            $sGenre = (string) ($serie->NOM_GENRE ?? '');
+                            $sUrl = $buildSerieUrl($sId, $sName);
+                            $isSelected = ($sId === $activeSerieId);
+                        ?>
+                        <button type="button"
+                                role="listitem"
+                                class="sc-series-item <?php echo $isSelected ? 'is-active' : ''; ?>"
+                                data-id-serie="<?php echo $sId; ?>"
+                                data-nom="<?php echo echapperSaisie($sName); ?>"
+                                data-origine="<?php echo echapperSaisie($sRayon); ?>"
+                                data-genre="<?php echo echapperSaisie($sGenre); ?>"
+                                data-nb-album="<?php echo $sNb; ?>"
+                                data-couv="<?php echo echapperSaisie($sCouv); ?>"
+                                data-serie-url="<?php echo echapperSaisie($sUrl); ?>"
+                                <?php echo $isSelected ? 'aria-current="true"' : ''; ?>>
+                            <img src="<?php echo echapperSaisie($couvBaseUrl . $sCouv); ?>"
+                                 alt=""
+                                 class="sc-series-thumb"
+                                 loading="lazy" />
+                            <span class="sc-series-meta">
+                                <span class="sc-series-name"><?php echo echapper($sName); ?></span>
+                                <?php if ($sRayon !== '' || $sGenre !== ''): ?>
+                                <span class="sc-series-sub">
+                                    <?php echo echapper($sRayon); ?>
+                                    <?php if ($sRayon !== '' && $sGenre !== ''): ?> · <?php endif; ?>
+                                    <?php echo echapper($sGenre); ?>
+                                </span>
+                                <?php endif; ?>
+                            </span>
+                            <span class="collec-badge collec-badge--wine sc-series-count"
+                                  data-serie-badge="<?php echo $sId; ?>"
+                                  title="<?php echo $sNb; ?> <?php echo $sNb > 1 ? 'albums manquants' : 'album manquant'; ?>">
+                                <?php echo $sNb; ?>
+                            </span>
+                        </button>
+                        <?php endforeach; ?>
+                    </div>
+
+                    <div id="scSeriesEmpty" class="collec-empty sc-series-empty" <?php echo $totalSeries > 0 ? 'hidden' : ''; ?>>
+                        <p id="scSeriesEmptyText">
+                            <?php echo $totalSeries > 0 ? 'Aucune série ne correspond aux filtres sélectionnés.' : 'Félicitations ! Aucune série à compléter pour le moment.'; ?>
+                        </p>
+                    </div>
+                </aside>
+
+                <div class="sc-detail-pane" id="scDetailPane">
+                    <div class="sc-mobile-back-bar">
+                        <button type="button" class="collec-btn collec-btn--ghost collec-btn--sm" id="scMobileBackBtn">
+                            <i class="fas fa-arrow-left" aria-hidden="true"></i>
+                            <span>Séries à compléter</span>
+                        </button>
+                    </div>
+
+                    <div id="scDetailContent" <?php echo $activeSerie === null ? 'hidden' : ''; ?>>
+                        <div class="sc-detail-header">
+                            <div class="sc-detail-identity">
+                                <img id="scDetailCover"
+                                     src="<?php echo echapperSaisie($couvBaseUrl . $activeSerieCouv); ?>"
+                                     alt="<?php echo echapperSaisie($activeSerieName); ?>"
+                                     class="sc-detail-cover" />
+                                <div class="sc-detail-title-wrap">
+                                    <h2 class="sc-detail-title">
+                                        <a id="scDetailLink" href="<?php echo echapperSaisie($activeSerieUrl); ?>">
+                                            <?php echo echapper($activeSerieName); ?>
+                                        </a>
+                                    </h2>
+                                    <div class="sc-detail-meta">
+                                        <span class="collec-badge collec-badge--wine" id="scDetailMissingBadge">
+                                            <?php echo $activeSerieMissing; ?> <?php echo $activeSerieMissing > 1 ? 'manquants' : 'manquant'; ?>
+                                        </span>
+                                        <span class="sc-detail-genre" id="scDetailGenre">
+                                            <?php
+                                            $metaParts = array_filter(array($activeSerieRayon, $activeSerieGenre));
+                                            echo echapper(implode(' · ', $metaParts));
+                                            ?>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <form id="scExcludeSerieForm"
+                                  action="<?php echo BDO_URL; ?>macollection/seriecomplete"
+                                  method="post"
+                                  class="sc-detail-actions">
+                                <?php echo adminCsrfField('collection'); ?>
+                                <input type="hidden" name="action" value="exclude" />
+                                <input type="hidden" name="lstSerie" id="scExcludeSerieIdInput" value="<?php echo $activeSerieId; ?>" />
+                                <button type="submit"
+                                        class="collec-btn collec-btn--danger collec-btn--sm"
+                                        id="scIgnoreSerieBtn">
+                                    <i class="fas fa-ban" aria-hidden="true"></i>
+                                    <span>Ignorer cette série</span>
+                                </button>
+                            </form>
+                        </div>
+
+                        <div id="scDetailStatus" class="sc-inline-status" aria-live="polite" hidden></div>
+
+                        <form id="scExcludeTomeForm"
+                              action="<?php echo BDO_URL; ?>macollection/seriecomplete"
+                              method="post">
+                            <?php echo adminCsrfField('collection'); ?>
+                            <input type="hidden" name="action" value="exclude_tome" />
+                            <input type="hidden" name="lstSerie" id="scExcludeTomeSerieInput" value="<?php echo $activeSerieId; ?>" />
+
+                            <div id="scDetailList" class="collec-album-grid is-grid-medium sc-album-grid">
+                                <?php foreach ($tomes as $tome):
+                                    $idTome = (int) ($tome->ID_TOME ?? 0);
+                                    $idEdition = (int) ($tome->ID_EDITION ?? 0);
+                                    $idSerieTome = (int) ($tome->ID_SERIE ?? $activeSerieId);
+                                    $titreTome = (string) ($tome->TITRE_TOME ?? '');
+                                    $numTome = (string) ($tome->NUM_TOME ?? '');
+                                    $nomSerieTome = (string) ($tome->NOM_SERIE ?? $activeSerieName);
+                                    $imgCouv = !empty($tome->IMG_COUV) ? (string) $tome->IMG_COUV : 'default.png';
+                                    $isIntegrale = (($tome->FLG_INT_TOME ?? '') === 'O');
+                                    $isCoffret = ((int) ($tome->FLG_TYPE_TOME ?? 0) === 1);
+                                    $parutionRaw = substr((string) ($tome->DTE_PARUTION ?? ''), 0, 10);
+                                    $hasParution = false;
+                                    if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $parutionRaw, $dateMatches) && $parutionRaw !== '0000-00-00') {
+                                        $hasParution = checkdate((int) $dateMatches[2], (int) $dateMatches[3], (int) $dateMatches[1]);
+                                    }
+                                    $isUpcoming = $hasParution && $parutionRaw > $todayIso;
+                                    $formattedDate = $hasParution ? Bdo_Date::frDate($parutionRaw) : '';
+                                    $albumUrl = BDO_URL . 'Album?id_tome=' . $idTome . ($idEdition > 0 ? '&id_edition=' . $idEdition : '');
+                                ?>
+                                <article class="collec-album-card sc-album-card"
+                                         data-id-tome="<?php echo $idTome; ?>"
+                                         data-id-edition="<?php echo $idEdition; ?>"
+                                         data-id-serie="<?php echo $idSerieTome; ?>">
+                                    <div class="collec-album-cover-wrap">
+                                        <a class="fancybox fancybox.iframe {width:600,height:600} collec-album-cover-link"
+                                           href="<?php echo echapperSaisie($albumUrl); ?>"
+                                           title="<?php echo echapperSaisie($titreTome); ?>">
+                                            <img src="<?php echo echapperSaisie($couvBaseUrl . $imgCouv); ?>"
+                                                 alt="<?php echo echapperSaisie($titreTome !== '' ? $titreTome : 'Couverture album'); ?>"
+                                                 class="collec-album-cover"
+                                                 loading="lazy" />
+                                        </a>
+                                    </div>
+
+                                    <div class="collec-album-info">
+                                        <h3 class="collec-album-title">
+                                            <a class="fancybox fancybox.iframe {width:600,height:600}"
+                                               href="<?php echo echapperSaisie($albumUrl); ?>"
+                                               title="<?php echo echapperSaisie($titreTome); ?>">
+                                                <?php if ($numTome !== ''): ?>T<?php echo echapper($numTome); ?> · <?php endif; ?><?php echo echapper($titreTome); ?>
+                                            </a>
+                                        </h3>
+
+                                        <?php if ($formattedDate !== ''): ?>
+                                        <div class="collec-album-meta">
+                                            <i class="far fa-calendar-alt" aria-hidden="true"></i>
+                                            <?php echo echapper($formattedDate); ?>
+                                        </div>
+                                        <?php endif; ?>
+
+                                        <div class="collec-album-badges">
+                                            <?php if ($isUpcoming): ?>
+                                            <span class="collec-badge collec-badge--upcoming"><i class="far fa-clock" aria-hidden="true"></i> À paraître</span>
+                                            <?php endif; ?>
+                                            <?php if ($isCoffret): ?>
+                                            <span class="collec-badge collec-badge--wine">Coffret</span>
+                                            <?php elseif ($isIntegrale): ?>
+                                            <span class="collec-badge collec-badge--wine">Intégrale</span>
+                                            <?php endif; ?>
+                                        </div>
+                                    </div>
+
+                                    <div class="collec-album-actions sc-card-actions">
+                                        <button type="button"
+                                                class="collec-card-action collec-card-action--primary js-sc-own"
+                                                title="Ajouter à ma collection">
+                                            <i class="fas fa-check" aria-hidden="true"></i>
+                                            <span>J'ai</span>
+                                        </button>
+                                        <button type="button"
+                                                class="collec-card-action js-sc-wish"
+                                                title="Ajouter à ma wishlist">
+                                            <i class="far fa-heart" aria-hidden="true"></i>
+                                            <span>Je veux</span>
+                                        </button>
+                                        <button type="button"
+                                                class="collec-card-action collec-card-action--danger js-sc-ignore-tome"
+                                                title="Ignorer ce tome">
+                                            <i class="fas fa-ban" aria-hidden="true"></i>
+                                            <span class="collec-sr-only">Ignorer ce tome</span>
+                                        </button>
+                                    </div>
+                                </article>
+                                <?php endforeach; ?>
+                            </div>
+
+                            <div id="scDetailEmpty" class="collec-empty" <?php echo count($tomes) > 0 ? 'hidden' : ''; ?>>
+                                <p>Aucun album manquant dans cette série.</p>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div id="scDetailPlaceholder" class="collec-empty" <?php echo $activeSerie !== null ? 'hidden' : ''; ?>>
+                        <p>Sélectionnez une série dans la liste pour afficher ses albums manquants.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Onglet 2 : Tous les manquants -->
+        <section id="scPanelAll"
+                 role="tabpanel"
+                 aria-labelledby="scTabAll"
+                 class="sc-panel"
+                 <?php echo $activeTab !== 'all' ? 'hidden' : ''; ?>>
+            <div class="sc-all-summary">
+                <span id="scAllSummaryText">Chargement des albums manquants…</span>
+            </div>
+
+            <div id="scAllList" class="collec-album-grid is-grid-medium sc-album-grid"></div>
+
+            <div id="scAllEmpty" class="collec-empty" hidden>
+                <p>Aucun album manquant ne correspond à vos critères.</p>
+            </div>
+
+            <nav id="scAllPagination" class="sc-pagination" aria-label="Pagination des albums manquants" hidden>
+                <button type="button" class="collec-btn collec-btn--sm" id="scAllPrevBtn">← Précédent</button>
+                <span class="sc-page-indicator" id="scAllPageIndicator">Page 1</span>
+                <button type="button" class="collec-btn collec-btn--sm" id="scAllNextBtn">Suivant →</button>
+            </nav>
+        </section>
+
+        <!-- Modale Exclusions -->
+        <dialog id="scExclusionsDialog"
+                class="collec-modal sc-exclusions-modal"
+                closedby="any"
+                aria-labelledby="scExclusionsTitle">
+            <header class="collec-modal-header">
+                <h2 id="scExclusionsTitle">
+                    <i class="fas fa-ban" aria-hidden="true"></i>
+                    Séries et tomes ignorés
+                </h2>
+                <button type="button"
+                        class="collec-btn collec-btn--ghost collec-btn--sm"
+                        data-sc-close-exclusions
+                        autofocus
+                        aria-label="Fermer la fenêtre des exclusions">
+                    <i class="fas fa-times" aria-hidden="true"></i>
+                </button>
+            </header>
+
+            <div class="collec-modal-body">
+                <p class="sc-modal-hint">
+                    Rétablissez en un clic une série complète ou des tomes que vous aviez ignorés.
+                </p>
+                <div id="scExclusionsStatus" class="sc-alert" role="status" aria-live="polite" hidden></div>
+                <div id="scExclusionsList" class="sc-exclusions-list"></div>
+                <p id="scExclusionsEmpty" class="collec-empty" hidden>
+                    Aucune série ni aucun tome ignoré pour le moment.
+                </p>
+
+                <form id="scRestoreSerieForm"
+                      action="<?php echo BDO_URL; ?>macollection/seriecomplete"
+                      method="post"
+                      hidden>
+                    <?php echo adminCsrfField('collection'); ?>
+                    <input type="hidden" name="action" value="raz" />
+                    <input type="hidden" name="idSerieExclu" id="scRestoreSerieInput" value="0" />
+                </form>
+            </div>
+
+            <footer class="collec-modal-footer">
+                <button type="button" class="collec-btn collec-btn--primary" data-sc-close-exclusions>Fermer</button>
+            </footer>
+        </dialog>
     </div>
-<hr class="genSep"/>
-</form>
-
-<form id="exclusionSerie" action="<?php echo BDO_URL; ?>macollection/seriecomplete" method="post">
-    <?php echo adminCsrfField('collection'); ?>
-    <input type="hidden" name="lstSerie" value="<?php echo $view->id_serie; ?>">
-    <input type="hidden" name="idSerieExclu" value="<?php echo $view->id_serie; ?>">
-</form>
-
- <form name="selAlbum" action="<?php echo BDO_URL; ?>macollection/seriecomplete" method="post">
-    <?php echo adminCsrfField('collection'); ?>
-    <div class="cadre1">
-        <table>
-           <?php
-           foreach ($view->dbs_tome->a_dataQuery as $tome) {
-               echo "<tr>";
-               echo "<td class='colselect'><input type='checkbox' name='sel_tome[]' value='$tome->ID_TOME'></td>";
-                echo "<td>".$ficheAlbum->big($tome)."</td>";
-
-
-               echo "</tr>";
-            }
-           ?>
-     </table>
-        <input type="hidden" name="action" value="exclude_tome">
-        <input type="hidden" name="lstSerie" value="<?php echo $view->id_serie; ?>">
-     <p><input type="submit" id="B_Add2" value="Exclure la sélection des albums manquants"></p>
-     </div>
-
- </form>
-
-                       
-<hr class="genSep"/>
-
-<form action="<?php echo BDO_URL; ?>macollection/seriecomplete" method="post">
-    <?php echo adminCsrfField('collection'); ?>
-    <input type="hidden" name="action" value="raz">
-<div class="genBlock">
-<p>Liste des séries avec au moins un album exclu :</p>
-
-<p><select name="idSerieExclu" size="1" id="idSerieExclu" >
-        <?php
-        foreach ($view->listExclu as $serie) {
-            echo "<option value='".$serie->ID_SERIE."'>".$serie->NOM_SERIE."</option>";
-        }
-        ?>
-    </select></p>
-<p><input name="actAnnExclu" type="submit" id="B_annEclu" value="Annuler les exclusions pour cette série"></p>
 </div>
-<hr class="genSep"/>
-</form>
-
-
-</div>
-

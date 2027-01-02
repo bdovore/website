@@ -1,197 +1,232 @@
-
-<script language ='javascript'>
- var order = "<?php echo $view->order; ?>";
- var column = <?php echo $view->sort ?>;
-
-
-
- $(document).ready(function() {
-
-
-
-   $("#length").on('change', function (e) {
-
-      $("#f_collection").submit();
-
-   });
-
-   var uri = "./futursachats?";
-
-   q = param();
-   for (k in q) {
-       if (k.substring(0,4)!= "sort" && k.substring(0,5)!= "order") {
-           uri += k+"="+ encodeURIComponent( q[k][0]) + "&";
-       }
-   }
-
-   $("th").each(function () {
-     $(this).on("click", function (e) {
-       e.preventDefault();
-       var index = $("th").index(this);
-
-       length = $("#length").val();
-       if (index + 1 == <?php echo $view->sort ?>) {
-           if (order == "ASC") {
-               lorder = "DESC";
-           }
-           else {
-               lorder = "ASC";
-           }
-       } else {
-           lorder = "ASC";
-       }
-       window.location = uri +"order="+lorder+"&sort="+ (index + 1);
-     });
-   });
-
-   $("#t_collection th:eq( <?php echo ($view->sort - 1) ?>)").attr("aria-sort","<?php if ($view->order == 'ASC') {echo "ascending";} else{echo "descending";} ?>");
-
-   $("#t_collection th:eq( <?php echo ($view->sort - 1) ?> )").addClass( "sorting_"+order.toLowerCase());
-} );
-
-
-</script>
-
+<link href="<?php echo BDO_URL; ?>style/collection-ui.css?v=20270102b" rel="stylesheet" type="text/css" />
+<script src="<?php echo BDO_URL; ?>script/collection-grid.js?v=20270102a" type="text/javascript" defer></script>
 <?php
-    $ficheAlbum = $view->getHelper('ficheAlbum');
-    $page = $view->getHelper('pagination');
-    
-    // Calcul pour la pagination
-    $nbpage = ceil($view->nbr / $view->length);
-    $uri = "";
-    $a_uri = explode("?",$_SERVER['REQUEST_URI']);
-    if (count($a_uri) > 1) {
-        $a_uri = explode("&", $a_uri [1]);
-        foreach($a_uri as $key => $value) {
-            if (substr($a_uri[$key],0,4) <> "page" and $a_uri[$key] <> "") {
-                $uri .= "&".$a_uri[$key];
-            }
-        }
-    }
-    $url = BDO_URL."macollection/futursachats?".$uri."&";
-    
-    // Génère les paginations haut et bas
-    $paginations = $page->paginateTopAndBottom($url,"page=",$nbpage,$view->page);
+$ficheAlbum = $view->getHelper('ficheAlbum');
+$page = $view->getHelper('pagination');
 
+$viewMode = ($view->view_mode ?? 'table') === 'grid' ? 'grid' : 'table';
+$gridSize = (string) ($view->grid_size ?? 'medium');
+$currentSelType = (string) ($view->sel_type ?? 'Tous');
+$currentGridSort = (string) ($view->grid_sort ?? 'parution_desc');
+$currentSearch = (string) ($view->searchvalue ?? '');
+$currentSort = (int) ($view->sort ?? 9);
+$currentOrder = ($view->order ?? 'DESC') === 'ASC' ? 'ASC' : 'DESC';
+
+$wishLength = max(1, (int) ($view->length ?? 24));
+$wishNbr = (int) ($view->nbr ?? 0);
+$wishPage = max(1, (int) ($view->page ?? 1));
+$nbpage = (int) ceil($wishNbr / $wishLength);
+
+$paginationParams = $_GET;
+unset($paginationParams['page']);
+$paginationQuery = http_build_query($paginationParams);
+$url = echapperSaisie(BDO_URL . 'macollection/futursachats?' . ($paginationQuery !== '' ? $paginationQuery . '&' : ''));
+$paginations = $page->paginateTopAndBottom($url, 'page=', $nbpage, $wishPage);
+$todayIso = date('Y-m-d');
 ?>
-<div align="center" class="cadre1">
-     <?php echo $page->menuCollection(); ?>
 
-    <div class="middle_title"><h3 >Albums à acheter prochainement</h3></div>
+<?php if ($viewMode !== 'grid'): ?>
+<script type="text/javascript">
+    var order = "<?php echo $currentOrder; ?>";
+    var column = <?php echo $currentSort; ?>;
 
-    <b> <?php echo $view->nbr; ?> albums. </b>
+    $(document).ready(function () {
+        $("#t_collection thead th").on("click", function () {
+            var sort = this.cellIndex + 1;
+            var url = new URL(window.location.href);
+            url.searchParams.set("view", "table");
+            url.searchParams.set("sort", sort);
+            url.searchParams.set("order", sort === column && order === "ASC" ? "DESC" : "ASC");
+            url.searchParams.delete("page");
+            window.location.href = url.href;
+        });
 
-    <br>
-     <input type="hidden" name="page" id="page" value="<?php echo $view->page; ?>" />
-    <br>
-    <div class="dataTables_wrapper">
-        <form id="f_collection" method="GET" action="" >
-            
-            
-           
-                <!-- Voir n lignes -->
-                <div id="data_length" class="dataTables_length">
-                    <label>
-                        Voir :
-                        <select class="" id="length" name="length">
-                            <option value="10" <?php if ($view->length== 10) {echo "selected" ;}?> >  10</option>
-                            <option value="25" <?php if ($view->length== 25) {echo "selected" ;}?>>  25</option>
-                            <option value="50" <?php if ($view->length== 50) {echo "selected" ;}?>>  50</option>
-                            <option value="100" <?php if ($view->length== 100) {echo "selected" ;}?>> 100</option>
-                        </select>
-                         lignes
-                    </label>
+        $("#t_collection th:eq(<?php echo ($currentSort - 1); ?>)")
+            .attr("aria-sort", "<?php echo $currentOrder === 'ASC' ? 'ascending' : 'descending'; ?>")
+            .addClass("sorting_" + order.toLowerCase());
+    });
+</script>
+<?php endif; ?>
+
+<div class="cadre1">
+    <?php echo $page->menuCollection(); ?>
+
+    <div class="collec-page">
+        <?php
+        $displayBarConfig = array(
+            'title' => 'Wishlist — Albums à acheter',
+            'count' => $wishNbr,
+            'singular' => 'album',
+            'plural' => 'albums',
+            'context' => 'wishlist',
+            'viewMode' => $viewMode,
+            'gridSize' => $gridSize,
+        );
+        include __DIR__ . '/../_partials/collection-display-bar.phtml';
+        ?>
+
+        <input type="hidden" name="page" id="page" value="<?php echo $wishPage; ?>" />
+
+        <div class="dataTables_wrapper">
+            <form id="f_collection" method="GET" action="<?php echo echapperSaisie(BDO_URL . 'macollection/futursachats'); ?>">
+                <input type="hidden" name="view" value="<?php echo echapperSaisie($viewMode); ?>" />
+                <?php if ($viewMode !== 'grid'): ?>
+                <input type="hidden" id="sort" name="sort" value="<?php echo $currentSort; ?>" />
+                <input type="hidden" id="order" name="order" value="<?php echo echapperSaisie($currentOrder); ?>" />
+                <?php endif; ?>
+
+                <fieldset class="collec-rayons">
+                    <legend class="collec-sr-only">Rayon</legend>
+                    <div class="collec-rayon-row">
+                        <span class="collec-rayon-label" aria-hidden="true">Rayon :</span>
+                        <div class="browser-rayon-seg">
+                            <label>
+                                <input type="radio" name="sel_type" value="Tous" onchange="this.form.submit()" <?php echo $currentSelType === 'Tous' ? 'checked' : ''; ?>>
+                                <span><i class="fas fa-th-large" aria-hidden="true"></i> Tous</span>
+                            </label>
+                            <?php foreach (array('BD', 'Mangas', 'Comics') as $rayonLabel): ?>
+                            <label>
+                                <input type="radio" name="sel_type" value="<?php echo echapperSaisie($rayonLabel); ?>" onchange="this.form.submit()" <?php echo $currentSelType === $rayonLabel ? 'checked' : ''; ?>>
+                                <span>
+                                    <img src="<?php echo echapperSaisie(BDO_URL . 'style/guide/guide-rayon-' . strtolower($rayonLabel) . '.png'); ?>" width="18" height="18" alt="">
+                                    <?php echo echapper($rayonLabel); ?>
+                                </span>
+                            </label>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <div class="collec-toolbar">
+                    <div class="collec-toolbar-group">
+                        <label for="length">
+                            Voir :
+                            <select id="length" name="length" class="collec-select" onchange="this.form.submit()">
+                                <?php foreach (array(12, 24, 48, 96) as $lenOpt): ?>
+                                <option value="<?php echo $lenOpt; ?>" <?php echo $wishLength === $lenOpt ? 'selected' : ''; ?>><?php echo $lenOpt; ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            albums par page
+                        </label>
+                    </div>
+
+                    <div class="collec-toolbar-group">
+                        <div class="collec-search-field">
+                            <label for="l_search" class="collec-sr-only">Rechercher dans ma wishlist</label>
+                            <div class="collec-search-input-wrap">
+                                <input type="search" id="l_search" name="l_search" placeholder="Rechercher titre, série, auteur…" value="<?php echo echapperSaisie($currentSearch); ?>" />
+                            </div>
+                            <button type="submit" class="collec-btn collec-btn--secondary collec-btn--sm">OK</button>
+                        </div>
+
+                        <?php if ($viewMode === 'grid'): ?>
+                        <label for="grid_sort">
+                            Trier :
+                            <select id="grid_sort" name="grid_sort" class="collec-select" onchange="this.form.submit()">
+                                <?php foreach (array(
+                                    'parution_desc' => 'Parution (récente / à venir)',
+                                    'parution_asc' => 'Parution (ancienne)',
+                                    'date_desc' => "Date d'ajout (récent)",
+                                    'date_asc' => "Date d'ajout (ancien)",
+                                    'serie_asc' => 'Série (A-Z)',
+                                    'serie_desc' => 'Série (Z-A)',
+                                    'titre_asc' => 'Titre (A-Z)',
+                                    'titre_desc' => 'Titre (Z-A)',
+                                ) as $sortKey => $sortLabel): ?>
+                                <option value="<?php echo echapperSaisie($sortKey); ?>" <?php echo $currentGridSort === $sortKey ? 'selected' : ''; ?>><?php echo echapper($sortLabel); ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </label>
+                        <?php endif; ?>
+                    </div>
                 </div>
-                
-                
-                
-                <!-- Rechercher -->
-                <div id="filter" class="dataTables_filter">
-                    <label>
-                        Rechercher:
-                        <input class="" type="search" placeholder="" id="l_search" name="l_search" value="<?php echo echapperSaisie($view->searchvalue); ?>" />
-                    </label>
-                </div>
+            </form>
 
-
-                <input type="hidden" id="sort" name="sort" value="<?php echo $view->sort; ?>" />
-                <input type="hidden" id="order" name="order" value="<?php echo $view->order; ?>" />
-        </form>
-        <!-- Pagination centrée -->
-                <div align="center" style="padding:8px">
-                    <?php echo $paginations['top']; ?>
-                </div>
-        <div class="scrollauto">
-        <table id="t_collection" class="display dataTable">
-            <thead>
-                <tr>
-
-                    <th class="sorting">Couv.</th>
-                    <th class="sorting">Titre</th>
-                    <th class="sorting">Série</th>
-
-                    <th class="sorting">Edition</th>
-
-                    <th class="sorting">Collection</th>
-                    <th class="sorting">Scenario</th>
-                    <th class="sorting">Dessin</th>
-                    <th class="sorting">Date d'ajout</th>
-                    <th class="sorting">Date de parution</th>
-
-
-                </tr>
-            </thead>
-            <tbody>
-                <?php
-                $i = 0;
-                foreach ($view->dbs_tome->a_dataQuery as $album) { $i++; ?>
-                <tr class="<?php if($i%2 == 0) {echo "even";} else {echo "odd";}  ?>" role="row">
-
-                    <td><?php echo $ficheAlbum->urlAlbum($album,"couvSmall", true); ?></td>
-                    <td><?php echo $ficheAlbum->urlAlbum($album,"albTitle", true); ?></td>
-                    <td><?php echo $ficheAlbum->urlSerie($album); ?></td>
-
-                    <td><?php echo $album->NOM_EDITION; ?></td>
-
-                    <td><?php echo $album->NOM_COLLECTION; ?></td>
-                    <td><?php echo $album->scpseudo ; ?></td>
-                    <td><?php echo $album->depseudo ; ?></td>
-                    <td><?php echo date('d/m/Y',strtotime($album->DATE_AJOUT)); ?></td>
-                    <td><?php echo date('d/m/Y',strtotime($album->DTE_PARUTION)); ?></td>
-
-
-                </tr>
-               <?php
-
-                }
-                ?>
-            </tbody>
-
-        </table>
-        </div>
-            <div align="center">
-              <?php
-                    $nbpage = ceil($view->nbr / $view->length);
-                    $uri = "";
-                    $a_uri = explode("?",$_SERVER['REQUEST_URI']);
-                    if (count($a_uri) > 1) {
-                        
-                    
-                        $a_uri = explode("&", $a_uri [1]);
-                        foreach($a_uri as $key => $value) {
-
-                            if (substr($a_uri[$key],0,4) <> "page" and $a_uri[$key] <> "") {
-                                $uri .= "&".$a_uri[$key];
-                            }
-
-                        }
-                      }
-                    //$url = BDO_URL."macollection/mesetageres?length=".$view->length."&order=".$view->order."&sort=".$view->sort."&";
-                    $url = BDO_URL."macollection/futursachats?".$uri."&";
-
-                    // Affiche la pagination en bas
-                    echo $paginations['bottom'];
-                ?>
+            <?php if (!empty($paginations['top'])): ?>
+            <div class="collec-pagination-wrap">
+                <?php echo $paginations['top']; ?>
             </div>
+            <?php endif; ?>
+
+            <?php if ($viewMode === 'grid'): ?>
+                <?php
+                $gridAlbums = $view->dbs_tome->a_dataQuery ?? array();
+                $gridContext = 'wishlist';
+                $gridSize = $view->grid_size ?? 'medium';
+                include __DIR__ . '/../_partials/collection-album-grid.phtml';
+                ?>
+            <?php else: ?>
+                <?php $tableAlbums = $view->dbs_tome->a_dataQuery ?? array(); ?>
+                <?php if (empty($tableAlbums)): ?>
+                <div class="collec-empty">
+                    <p>Aucun album dans votre wishlist pour ces critères.</p>
+                </div>
+                <?php else: ?>
+                <div class="collec-table-wrap">
+                    <table id="t_collection" class="collec-table display dataTable">
+                        <thead>
+                            <tr>
+                                <th class="sorting">Couv.</th>
+                                <th class="sorting">Titre</th>
+                                <th class="sorting">Série</th>
+                                <th class="sorting">Édition</th>
+                                <th class="sorting">Collection</th>
+                                <th class="sorting">Scénario</th>
+                                <th class="sorting">Dessin</th>
+                                <th class="sorting">Date d'ajout</th>
+                                <th class="sorting">Date de parution</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php
+                            $i = 0;
+                            foreach ($tableAlbums as $album):
+                                $i++;
+                                $ajoutRaw = isset($album->DATE_AJOUT) ? substr((string) $album->DATE_AJOUT, 0, 10) : '';
+                                $ajoutDisplay = '—';
+                                if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $ajoutRaw, $ajoutParts)
+                                    && checkdate((int) $ajoutParts[2], (int) $ajoutParts[3], (int) $ajoutParts[1])) {
+                                    $ajoutDisplay = $ajoutParts[3] . '/' . $ajoutParts[2] . '/' . $ajoutParts[1];
+                                }
+
+                                $parutionRaw = isset($album->DTE_PARUTION) ? substr((string) $album->DTE_PARUTION, 0, 10) : '';
+                                $hasParution = false;
+                                $parutionDisplay = '—';
+                                if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $parutionRaw, $parutionParts)
+                                    && checkdate((int) $parutionParts[2], (int) $parutionParts[3], (int) $parutionParts[1])) {
+                                    $hasParution = true;
+                                    $parutionDisplay = $parutionParts[3] . '/' . $parutionParts[2] . '/' . $parutionParts[1];
+                                }
+                                $isUpcoming = $hasParution && $parutionRaw > $todayIso;
+                            ?>
+                            <tr class="<?php echo $i % 2 === 0 ? 'even' : 'odd'; ?>" role="row">
+                                <td><?php echo $ficheAlbum->urlAlbum($album, 'couvSmall', true); ?></td>
+                                <td><?php echo $ficheAlbum->urlAlbum($album, 'albTitle', true); ?></td>
+                                <td><?php echo $ficheAlbum->urlSerie($album); ?></td>
+                                <td><?php echo echapper($album->NOM_EDITION ?? ''); ?></td>
+                                <td><?php echo echapper($album->NOM_COLLECTION ?? ''); ?></td>
+                                <td><?php echo echapper($album->scpseudo ?? ''); ?></td>
+                                <td><?php echo echapper($album->depseudo ?? ''); ?></td>
+                                <td><?php echo echapper($ajoutDisplay); ?></td>
+                                <td>
+                                    <?php echo echapper($parutionDisplay); ?>
+                                    <?php if ($isUpcoming): ?>
+                                    <span class="collec-badge collec-badge--upcoming"><i class="far fa-clock" aria-hidden="true"></i> À paraître</span>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+                <?php endif; ?>
+            <?php endif; ?>
+
+            <?php if (!empty($paginations['bottom'])): ?>
+            <div class="collec-pagination-wrap">
+                <?php echo $paginations['bottom']; ?>
+            </div>
+            <?php endif; ?>
+        </div>
     </div>
 </div>

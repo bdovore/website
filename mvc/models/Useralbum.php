@@ -249,23 +249,139 @@ class Useralbum extends Bdo_Db_Line
         return $select.$from;
     }
 
-    private function getReqAuteur($user_id,$champ,$search="") {
-      $req = "select t.".$champ." as auteur
-              from users_album u
-              inner join bd_edition e using (id_edition)
-              inner join bd_tome t using (id_tome)
-              inner join bd_genre g using (id_genre)
-              inner join bd_auteur a on (id_auteur = ".$champ.")
-              where ".$champ." <> 0
-                and u.user_id = " . $user_id ."
-                and pseudo not in ('<n&b>','<indéterminé>','Collectif')";
-      if ($search) {
-        $search = ($search[0] == '^') ? substr($search,1) : '%' . $search;
-        $search = (substr($search,-1) == '$') ? substr($search,0,-1) : $search . '%'; 
-        $req .= " and ( pseudo like '". $search ."' or nom like '". $search ."' or prenom like '". $search ."' ) ";
-      }
-      
-          return $req;
+    private function buildAuthorSubquery($user_id, $origin = '', $travail = '') {
+        $user_id = intval($user_id);
+        $parabdEnabled = function_exists('parabdMenuVisible') && parabdMenuVisible();
+
+        $activeRoles = array('Scénariste', 'Dessinateur', 'Coloriste');
+        if ($parabdEnabled) {
+            $activeRoles = array_merge($activeRoles, array('Sculpteur', 'Designer', 'Peintre', 'Artiste'));
+        }
+
+        if (!is_array($travail)) {
+            $selectedRoles = $activeRoles;
+        } else {
+            $selectedRoles = array_values(array_intersect($activeRoles, $travail));
+        }
+        if (empty($selectedRoles)) {
+            return null;
+        }
+
+        $validBdOrigins = array('BD', 'Mangas', 'Comics');
+        if (is_array($origin)) {
+            if (in_array('Tous', $origin, true)) {
+                $bdOrigins = $validBdOrigins;
+                $includeParabd = $parabdEnabled;
+            } else {
+                $bdOrigins = array_values(array_intersect($validBdOrigins, $origin));
+                $includeParabd = $parabdEnabled && in_array('Para-BD', $origin, true);
+            }
+        } else {
+            $originStr = trim((string) $origin);
+            if ($originStr === '' || $originStr === 'Tous') {
+                $bdOrigins = $validBdOrigins;
+                $includeParabd = $parabdEnabled;
+            } elseif (in_array($originStr, $validBdOrigins, true)) {
+                $bdOrigins = array($originStr);
+                $includeParabd = false;
+            } elseif ($originStr === 'Para-BD') {
+                $bdOrigins = array();
+                $includeParabd = $parabdEnabled;
+            } else {
+                $bdOrigins = array();
+                $includeParabd = false;
+            }
+        }
+
+        $branches = array();
+        if (!empty($bdOrigins)) {
+            $originSql = "'" . implode("','", $bdOrigins) . "'";
+            $bdRoles = array(
+                'Scénariste' => array('cols' => array('id_scenar', 'id_scenar_alt'), 'scenar' => 1, 'dessin' => 0, 'color' => 0),
+                'Dessinateur' => array('cols' => array('id_dessin', 'id_dessin_alt'), 'scenar' => 0, 'dessin' => 1, 'color' => 0),
+                'Coloriste' => array('cols' => array('id_color', 'id_color_alt'), 'scenar' => 0, 'dessin' => 0, 'color' => 1),
+            );
+            foreach ($bdRoles as $roleName => $roleDef) {
+                if (!in_array($roleName, $selectedRoles, true)) {
+                    continue;
+                }
+                foreach ($roleDef['cols'] as $col) {
+                    $branches[] = "
+                        SELECT t.$col AS auteur, a.pseudo, a.nom, a.prenom, a.img_aut,
+                            t.id_tome, 0 AS id_parabd,
+                            CASE g.origine WHEN 'BD' THEN 1 ELSE 0 END AS gbd,
+                            CASE g.origine WHEN 'Mangas' THEN 1 ELSE 0 END AS gmangas,
+                            CASE g.origine WHEN 'Comics' THEN 1 ELSE 0 END AS gcomics,
+                            {$roleDef['scenar']} AS scenar,
+                            {$roleDef['dessin']} AS dessin,
+                            {$roleDef['color']} AS color,
+                            0 AS sculpt, 0 AS design, 0 AS paint, 0 AS artist
+                        FROM users_album u
+                        INNER JOIN bd_edition e USING (id_edition)
+                        INNER JOIN bd_tome t USING (id_tome)
+                        INNER JOIN bd_auteur a ON (a.id_auteur = t.$col)
+                        INNER JOIN bd_genre g USING (id_genre)
+                        WHERE t.$col <> 0
+                          AND u.user_id = $user_id
+                          AND u.flg_achat = 'N'
+                          AND g.ORIGINE IN ($originSql)";
+                }
+            }
+        }
+
+        if ($includeParabd) {
+            $parabdRoleMap = array(
+                'Dessinateur' => 'ILLUSTRATOR',
+                'Sculpteur' => 'SCULPTOR',
+                'Designer' => 'DESIGNER',
+                'Peintre' => 'PAINTER',
+                'Artiste' => 'ARTIST',
+            );
+            $selectedParabdRoles = array();
+            foreach ($parabdRoleMap as $roleName => $dbRole) {
+                if (in_array($roleName, $selectedRoles, true)) {
+                    $selectedParabdRoles[] = "'" . $dbRole . "'";
+                }
+            }
+            if (!empty($selectedParabdRoles)) {
+                $parabdRoleSql = implode(',', $selectedParabdRoles);
+                $branches[] = "
+                    SELECT pia.AUTHOR_ID AS auteur, a.pseudo, a.nom, a.prenom, a.img_aut,
+                        0 AS id_tome, pi.ID_ITEM AS id_parabd,
+                        0 AS gbd, 0 AS gmangas, 0 AS gcomics,
+                        0 AS scenar,
+                        CASE WHEN pia.ROLE = 'ILLUSTRATOR' THEN 1 ELSE 0 END AS dessin,
+                        0 AS color,
+                        CASE WHEN pia.ROLE = 'SCULPTOR' THEN 1 ELSE 0 END AS sculpt,
+                        CASE WHEN pia.ROLE = 'DESIGNER' THEN 1 ELSE 0 END AS design,
+                        CASE WHEN pia.ROLE = 'PAINTER' THEN 1 ELSE 0 END AS paint,
+                        CASE WHEN pia.ROLE = 'ARTIST' THEN 1 ELSE 0 END AS artist
+                    FROM users_parabd up
+                    INNER JOIN parabd_item pi ON (pi.ID_ITEM = up.ITEM_ID)
+                    INNER JOIN parabd_item_author pia ON (pia.ITEM_ID = pi.ID_ITEM)
+                    INNER JOIN bd_auteur a ON (a.id_auteur = pia.AUTHOR_ID)
+                    WHERE up.USER_ID = $user_id
+                      AND up.STATE = 'OWNED'
+                      AND pi.STATUS = 'ACTIVE'
+                      AND pia.ROLE IN ($parabdRoleSql)";
+            }
+        }
+
+        if (empty($branches)) {
+            return null;
+        }
+
+        return implode("\n            UNION\n", $branches);
+    }
+
+    private function buildAuthorSearchWhere($search) {
+        $search = (string) $search;
+        if ($search === '') {
+            return '';
+        }
+        $search = ($search[0] === '^') ? substr($search, 1) : '%' . $search;
+        $search = (substr($search, -1) === '$') ? substr($search, 0, -1) : $search . '%';
+        return " AND ( pseudo LIKE '" . $search . "' OR nom LIKE '" . $search . "' OR prenom LIKE '" . $search . "' ) ";
     }
 
     public function getStatistiques($user_id,$stat="all",$auteur="",$origin="",$travail="",$search="") {
@@ -388,43 +504,18 @@ class Useralbum extends Bdo_Db_Line
         
         // Auteurs
         if ($stat == "all" or $stat == "auteur") {
-
-          if ($origin == "")
-            $where = " ";
-          else
-            $where = " and g.origine in ('" . implode("','",$origin) . "')" ;
-
-          $req = "";
-          if (is_array($travail)) {
-            if (in_array("Scénariste",$travail)) {
-              $req .= ($req) ? " union " : "";
-              $req .=             $this->getReqAuteur($user_id,'id_scenar',$search) . $where;
-              $req .= " union " . $this->getReqAuteur($user_id,'id_scenar_alt',$search) . $where;
-            }
-
-            if (in_array("Dessinateur",$travail)) {
-              $req .= ($req) ? " union " : "";
-              $req .=             $this->getReqAuteur($user_id,'id_dessin',$search) . $where;
-              $req .= " union " . $this->getReqAuteur($user_id,'id_dessin_alt',$search) . $where;
-            }
-
-            if (in_array("Coloriste",$travail)) {
-              $req .= ($req) ? " union " : "";
-              $req .=             $this->getReqAuteur($user_id,'id_color',$search) . $where;
-              $req .= " union " . $this->getReqAuteur($user_id,'id_color_alt',$search) . $where;
-            }
-            $req  = "
-          select distinct auteur
-          from (" . $req . "
-            ) a 
-          ";
-          
-          $nbauteurs  = Db_CountRow($req);
-          } else {
+          $authorSubquery = $this->buildAuthorSubquery($user_id, $origin, $travail);
+          if ($authorSubquery === null) {
               $nbauteurs = 0;
+          } else {
+              $req = "
+                  SELECT DISTINCT auteur
+                  FROM (" . $authorSubquery . ") a
+                  WHERE left(pseudo,1) REGEXP '[[:alnum:]]'
+                    AND pseudo NOT IN ('<n&b>','<indéterminé>','Collectif')"
+                  . $this->buildAuthorSearchWhere($search);
+              $nbauteurs = Db_CountRow($req);
           }
-
-          
         }
         
         $a_result = array(
@@ -848,149 +939,44 @@ class Useralbum extends Bdo_Db_Line
       return $obj;
     }
 
-    public function getUserAuteur ($user_id, $page=1, $length=10, $search = "", $origin = "",$travail="") {
-      $select = " 
-        select auteur
+    public function getUserAuteur ($user_id, $page=1, $length=24, $search='', $origin='', $travail='', $tri='alpha') {
+      $authorSubquery = $this->buildAuthorSubquery($user_id, $origin, $travail);
+      if ($authorSubquery === null) {
+        return array();
+      }
+
+      $page = max(1, intval($page));
+      $length = max(1, intval($length));
+      $orderBy = ($tri === 'works_desc')
+        ? "ORDER BY (COUNT(DISTINCT CASE WHEN id_tome > 0 THEN id_tome END) + COUNT(DISTINCT CASE WHEN id_parabd > 0 THEN id_parabd END)) DESC, pseudo ASC, auteur ASC"
+        : "ORDER BY pseudo ASC, auteur ASC";
+
+      $query = "
+        SELECT auteur
             , pseudo
             , nom
             , prenom
             , img_aut
-            , sum(gbd) as gbd
-            , sum(gcomics) as gcomics
-            , sum(gmangas) as gmangas
-            , count(distinct id_tome) as nbtomes
-            , sum(scenar) as scenar
-            , sum(dessin) as dessin
-            , sum(color) as color
-        from (
-            select t.id_scenar as auteur, pseudo, nom, prenom, img_aut, t.id_tome
-                , case g.origine when 'BD'     then 1 else 0 end gbd
-                , case g.origine when 'Mangas' then 1 else 0 end gmangas
-                , case g.origine when 'Comics' then 1 else 0 end gcomics
-                , 1 as scenar
-                , 0 as dessin
-                , 0 as color
-            from users_album u
-            inner join bd_edition e using (id_edition)
-            inner join bd_tome t using (id_tome)
-            inner join bd_auteur a on (id_auteur = id_scenar)
-            inner join bd_genre g using (id_genre)
-            where id_scenar <> 0
-              and u.user_id = " . $user_id . "
+            , SUM(gbd) AS gbd
+            , SUM(gcomics) AS gcomics
+            , SUM(gmangas) AS gmangas
+            , COUNT(DISTINCT CASE WHEN id_tome > 0 THEN id_tome END) AS nbtomes
+            , COUNT(DISTINCT CASE WHEN id_parabd > 0 THEN id_parabd END) AS nbparabd
+            , SUM(scenar) AS scenar
+            , SUM(dessin) AS dessin
+            , SUM(color) AS color
+            , SUM(sculpt) AS sculpt
+            , SUM(design) AS design
+            , SUM(paint) AS paint
+            , SUM(artist) AS artist
+        FROM (" . $authorSubquery . ") a
+        WHERE left(pseudo,1) REGEXP '[[:alnum:]]'
+          AND pseudo NOT IN ('<n&b>','<indéterminé>','Collectif')"
+        . $this->buildAuthorSearchWhere($search) . "
+        GROUP BY auteur, pseudo, nom, prenom, img_aut
+        " . $orderBy . "
+        LIMIT " . (($page - 1) * $length) . ", " . $length;
 
-            union
-            
-            select t.id_scenar_alt as auteur, pseudo, nom, prenom, img_aut, t.id_tome
-                , case g.origine when 'BD'     then 1 else 0 end gbd
-                , case g.origine when 'Mangas' then 1 else 0 end gmangas
-                , case g.origine when 'Comics' then 1 else 0 end gcomics
-                , 1 as scenar
-                , 0 as dessin
-                , 0 as color
-            from users_album u
-            inner join bd_edition e using (id_edition)
-            inner join bd_tome t using (id_tome)
-            inner join bd_genre g using (id_genre)
-            inner join bd_auteur a on (id_auteur = id_scenar_alt)
-            where id_scenar_alt <> 0
-              and u.user_id = " . $user_id . "
-            
-            union
-            
-            select t.id_dessin as auteur, pseudo, nom, prenom, img_aut, t.id_tome
-                , case g.origine when 'BD'     then 1 else 0 end gbd
-                , case g.origine when 'Mangas' then 1 else 0 end gmangas
-                , case g.origine when 'Comics' then 1 else 0 end gcomics
-                , 0 as scenar
-                , 1 as dessin
-                , 0 as color
-            from users_album u
-            inner join bd_edition e using (id_edition)
-            inner join bd_tome t using (id_tome)
-            inner join bd_genre g using (id_genre)
-            inner join bd_auteur a on (id_auteur = id_dessin)
-            where id_dessin <> 0
-              and u.user_id = " . $user_id . "
-            
-            union
-            
-            select t.id_dessin_alt as auteur, pseudo, nom, prenom, img_aut, t.id_tome
-                , case g.origine when 'BD'     then 1 else 0 end gbd
-                , case g.origine when 'Mangas' then 1 else 0 end gmangas
-                , case g.origine when 'Comics' then 1 else 0 end gcomics
-                , 0 as scenar
-                , 1 as dessin
-                , 0 as color     
-            from users_album u
-            inner join bd_edition e using (id_edition)
-            inner join bd_tome t using (id_tome)
-            inner join bd_genre g using (id_genre)
-            inner join bd_auteur a on (id_auteur = id_dessin_alt)
-            where id_dessin_alt <> 0
-              and u.user_id = " . $user_id . "
-            
-            union
-            
-            select t.id_color as auteur, pseudo, nom, prenom, img_aut, t.id_tome
-                , case g.origine when 'BD'     then 1 else 0 end gbd
-                , case g.origine when 'Mangas' then 1 else 0 end gmangas
-                , case g.origine when 'Comics' then 1 else 0 end gcomics
-                , 0 as scenar
-                , 0 as dessin
-                , 1 as color
-            from users_album u
-            inner join bd_edition e using (id_edition)
-            inner join bd_tome t using (id_tome)
-            inner join bd_genre g using (id_genre)
-            inner join bd_auteur a on (id_auteur = id_color)
-            where id_color <> 0
-              and u.user_id = " . $user_id . "
-            
-            union
-            
-            select t.id_color_alt as auteur, pseudo, nom, prenom, img_aut, t.id_tome
-                , case g.origine when 'BD'     then 1 else 0 end gbd
-                , case g.origine when 'Mangas' then 1 else 0 end gmangas
-                , case g.origine when 'Comics' then 1 else 0 end gcomics
-                , 0 as scenar
-                , 0 as dessin
-                , 1 as color
-            from users_album u
-            inner join bd_edition e using (id_edition)
-            inner join bd_tome t using (id_tome)
-            inner join bd_genre g using (id_genre)
-            inner join bd_auteur a on (id_auteur = id_color_alt)
-            where id_color_alt <> 0
-              and u.user_id = " . $user_id . "
-        ) a
-      ";
-      
-      $where = " WHERE left(pseudo,1) REGEXP '[[:alnum:]]' and pseudo <> 'Collectif'";
-
-      $type = "";
-      if (in_array("BD",$origin))                                   $type .= " gbd > 0 "  ;
-      if (in_array("Comics",$origin)) { if ($type) $type .= " or "; $type .= " gcomics > 0 "; }
-      if (in_array("Mangas",$origin)) { if ($type) $type .= " or "; $type .= " gmangas > 0 "; }
-      $where .= " and (" .$type.") ";
-
-      $type = "";
-      if (in_array("Scénariste",$travail))                                $type .= " scenar > 0 "  ;
-      if (in_array("Dessinateur",$travail)) { if ($type) $type .= " or "; $type .= " dessin > 0 "; }
-      if (in_array("Coloriste",$travail))   { if ($type) $type .= " or "; $type .= " color > 0 "; }
-      $where .= " and (" .$type.") ";
-
-      if($search) {
-        $search = ($search[0] == '^') ? substr($search,1) : '%' . $search;
-        $search = (substr($search,-1) == '$') ? substr($search,0,-1) : $search . '%'; 
-        $where .= " and ( pseudo like '". $search ."' or nom like '". $search ."' or prenom like '". $search ."' ) ";
-      }
-      
-      $order= "
-        group by auteur,pseudo,nom,prenom,img_aut
-        order by pseudo
-        LIMIT ".(($page - 1)*$length).", ".$length
-      ;
-      $query = $select.$where.$order;
       $resultat = Db_query($query);
       $obj = Db_fetch_all_obj($resultat);
 
@@ -1089,7 +1075,7 @@ class Useralbum extends Bdo_Db_Line
     function getStatByNotes ($user_id) {
         $query = "
         SELECT note, count(*) as nbnotes FROM users_comment
-        WHERE user_id =". intval($user_id) ." AND note IS NOT NULL
+        WHERE user_id =". intval($user_id) ." AND note IS NOT NULL AND note > 0
         GROUP BY note
         ORDER BY note
         ";
@@ -1097,7 +1083,7 @@ class Useralbum extends Bdo_Db_Line
         $stat = array();
         $obj = Db_fetch_object($resultat);
         for ($i = 1; $i <= 10 ; $i++) {
-          if (($obj->note ?? -1) == $i) {
+          if (is_object($obj) && intval($obj->note ?? -1) === $i) {
               $stat[] = $obj;
               $obj = Db_fetch_object($resultat);
           }  else {

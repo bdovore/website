@@ -1,75 +1,518 @@
-<?php
-    $ficheAlbum = $view->getHelper('ficheAlbum');
-    $page = $view->getHelper('pagination');
-
-
-?>
-<style>
-   div.tooltip {
-    position: absolute;
-    text-align: center;
-    width: 120px;
-    min-height: 28px;
-    padding: 2px;
-    font: 12px sans-serif;
-    background: lightsteelblue;
-    border: 0px;
-    border-radius: 8px;
-    pointer-events: none;
-}
-
-
-</style>
+<link href="<?php echo BDO_URL; ?>style/collection-ui.css?v=20270102b" rel="stylesheet" type="text/css" />
+<link href="<?php echo BDO_URL; ?>style/statistiques.css?v=20270102a" rel="stylesheet" type="text/css" />
 <script src="https://d3js.org/d3.v7.min.js"></script>
-<script src="<?php echo BDO_URL; ?>/script/bdochart.js"></script>
-<script>
-    
-    
-    $(document).ready(function() {
-        d3.json($.bdovore.URL + "getjson?data=CollectionStat&by=genre").then( data => {
-            hbarchart("chart-genre",{top: 30, right: 30, bottom: 90, left: 120}, data.slice(0,20), d => d.libelle , d => d.nbtome, "Collection par Genre (top 20)");
-        });
-        d3.json($.bdovore.URL + "getjson?data=CollectionStat&by=editeur").then( data => {
-            hbarchart("chart-editeur",{top: 30, right: 30, bottom: 90, left: 120}, data.slice(0,20), d => d.nom, d => d.nbtome, "Collection par éditeur (top 20)" );
-        });
-        
-        d3.json($.bdovore.URL + "getjson?data=CollectionStat&by=auteur").then( data => {
-            hbarchart("chart-auteur",{top: 30, right: 30, bottom: 90, left: 120}, data.slice(0,20), d => d.pseudo, d => d.score, "Collection par auteur (top 20 par score)" );
-        });
-        
-         d3.json($.bdovore.URL + "getjson?data=CollectionStat&by=note").then( data => {
-            vbarchart("chart-notes",{top: 60, right: 30, bottom: 90, left: 30}, data, d => d.note, d => d.nbnotes, "Collection par notes" );
-        });
-             
-         });
-</script>
-<div align="center" class="cadre1">
-   <?php echo $page->menuCollection(); ?>
-    <h1>Statistiques de la collection</h1>
+<script src="<?php echo BDO_URL; ?>script/bdochart.js?v=20270102a"></script>
+<?php
+$page = $view->getHelper('pagination');
 
-        <p>
+$statRaw = $view->stat ?? array();
+$stat = is_object($statRaw) ? (array) $statRaw : (is_array($statRaw) ? $statRaw : array());
 
-                        Nombre d'albums : <?php echo $view->stat["nbtomes"];?> dont <?php echo $view->stat["nbintegrales"];?> int&eacute;grales.
+$detailRaw = $view->statsDetaillees ?? array();
+$details = is_object($detailRaw) ? (array) $detailRaw : (is_array($detailRaw) ? $detailRaw : array());
 
-                        <br />
+$parabdEnabled = !empty($view->parabdEnabled);
+$nbSeriesACompleter = isset($view->nb_series_a_completer) ? (int) $view->nb_series_a_completer : null;
 
-                        Nombre de coffrets : <?php echo $view->stat["nbcoffrets"];?>
+$nbAlbums = (int) ($details['nb_albums'] ?? $stat['nbtomes'] ?? $stat['nbalbums'] ?? 0);
+$nbTomes = (int) ($stat['nbtomes'] ?? $stat['nbalbums'] ?? $nbAlbums);
+$nbEditions = (int) ($stat['nbeditions'] ?? $nbAlbums);
+$nbIntegrales = (int) ($stat['nbintegrales'] ?? 0);
+$nbSeries = (int) ($stat['nbseries'] ?? 0);
+$nbCoffrets = (int) ($stat['nbcoffrets'] ?? 0);
+$nbWishlist = (int) ($stat['nbfuturs_achats'] ?? $stat['nbachats'] ?? 0);
 
-                        <br />
+$nbLus = (int) ($details['nb_lus'] ?? 0);
+$nbNonLus = (int) ($details['nb_non_lus'] ?? 0);
+$pctLus = (float) ($details['pct_lus'] ?? 0.0);
 
-                        Nombre de s&eacute;ries suivies  : <?php echo $view->stat["nbseries"];?>
+$nbBd = (int) ($details['nb_bd'] ?? 0);
+$nbMangas = (int) ($details['nb_mangas'] ?? 0);
+$nbComics = (int) ($details['nb_comics'] ?? 0);
+$pctBd = (float) ($details['pct_bd'] ?? 0.0);
+$pctMangas = (float) ($details['pct_mangas'] ?? 0.0);
+$pctComics = (float) ($details['pct_comics'] ?? 0.0);
 
-                        <br />
+$nbEo = (int) ($details['nb_eo'] ?? 0);
+$nbDedicace = (int) ($details['nb_dedicace'] ?? 0);
+$nbNum = (int) ($details['nb_num'] ?? 0);
+$nbPret = (int) ($details['nb_pret'] ?? 0);
+$nbCadeau = (int) ($details['nb_cadeau'] ?? 0);
 
-                        Nombre d'achats pr&eacute;vus : <?php echo $view->stat["nbfuturs_achats"];?>
-        </p>
-        <br>
-        <div id="chart-genre"></div>
-        <div id="chart-editeur"></div>
-        <div id="chart-auteur"></div>
-        <div id="chart-notes"></div>
+$nbNotes = (int) ($details['nb_notes'] ?? 0);
+$moyenneNote = isset($details['moyenne_note']) && $details['moyenne_note'] !== null
+    ? (float) $details['moyenne_note']
+    : null;
+$nbParabd = (int) ($details['nb_parabd'] ?? 0);
 
-       
-       
+$totalRayons = $nbBd + $nbMangas + $nbComics;
+$fmtInt = static function ($n) {
+    return number_format((int) $n, 0, ',', ' ');
+};
+$fmtPct = static function ($pct) {
+    return number_format((float) $pct, 1, ',', ' ') . ' %';
+};
+$plural = static function ($n, $singular, $pluralForm) {
+    return ((int) $n > 1) ? $pluralForm : $singular;
+};
 
+$albumsMetaParts = array();
+if ($nbEditions > 0 && $nbEditions !== $nbTomes) {
+    $albumsMetaParts[] = $fmtInt($nbEditions) . ' ' . $plural($nbEditions, 'édition', 'éditions');
+}
+$albumsMetaParts[] = ($nbEditions === $nbTomes ? 'dont ' : '') . $fmtInt($nbIntegrales) . ' ' . $plural($nbIntegrales, 'intégrale', 'intégrales');
+$albumsMeta = implode(' · ', $albumsMetaParts);
+?>
+<div class="cadre1">
+    <?php echo $page->menuCollection(); ?>
+
+    <div class="collec-page stats-page">
+        <header class="collec-header">
+            <div class="collec-header-main">
+                <h1>Statistiques de la collection</h1>
+                <p class="collec-subtitle">
+                    <?php echo $fmtInt($nbTomes); ?> <?php echo $plural($nbTomes, 'album', 'albums'); ?>
+                    · <?php echo $fmtInt($nbSeries); ?> <?php echo $plural($nbSeries, 'série', 'séries'); ?>
+                    <?php if ($parabdEnabled && $nbParabd > 0): ?>
+                    · <?php echo $fmtInt($nbParabd); ?> Para-BD
+                    <?php endif; ?>
+                </p>
+            </div>
+            <div class="collec-header-actions">
+                <a href="<?php echo BDO_URL; ?>macollection/addition" class="collec-btn collec-btn--secondary">
+                    <i class="fas fa-euro-sign" aria-hidden="true"></i>
+                    <span>L’Addition</span>
+                </a>
+            </div>
+        </header>
+
+        <section class="collec-kpis stats-kpis" aria-label="Indicateurs clés de la collection">
+            <a href="<?php echo BDO_URL; ?>macollection/mesetageres" class="collec-kpi collec-kpi--link">
+                <span class="collec-kpi-label">
+                    <span>Albums</span>
+                    <i class="fas fa-chevron-right collec-kpi-arrow" aria-hidden="true"></i>
+                </span>
+                <span class="collec-kpi-value"><?php echo $fmtInt($nbTomes); ?></span>
+                <span class="collec-kpi-meta"><?php echo echapper($albumsMeta); ?></span>
+            </a>
+
+            <a href="<?php echo BDO_URL; ?>macollection/messeries" class="collec-kpi collec-kpi--link">
+                <span class="collec-kpi-label">
+                    <span>Séries suivies</span>
+                    <i class="fas fa-chevron-right collec-kpi-arrow" aria-hidden="true"></i>
+                </span>
+                <span class="collec-kpi-value"><?php echo $fmtInt($nbSeries); ?></span>
+                <span class="collec-kpi-meta">Voir mes séries</span>
+            </a>
+
+            <a href="<?php echo BDO_URL; ?>macollection/futursachats" class="collec-kpi collec-kpi--link">
+                <span class="collec-kpi-label">
+                    <span>Coffrets &amp; Wishlist</span>
+                    <i class="fas fa-chevron-right collec-kpi-arrow" aria-hidden="true"></i>
+                </span>
+                <span class="collec-kpi-value"><?php echo $fmtInt($nbWishlist); ?></span>
+                <span class="collec-kpi-meta">
+                    en wishlist · <?php echo $fmtInt($nbCoffrets); ?> <?php echo $plural($nbCoffrets, 'coffret', 'coffrets'); ?>
+                </span>
+            </a>
+
+            <?php if ($parabdEnabled && $nbParabd > 0): ?>
+            <a href="<?php echo BDO_URL; ?>macollection/parabd" class="collec-kpi collec-kpi--link">
+                <span class="collec-kpi-label">
+                    <span>Para-BD</span>
+                    <i class="fas fa-chevron-right collec-kpi-arrow" aria-hidden="true"></i>
+                </span>
+                <span class="collec-kpi-value"><?php echo $fmtInt($nbParabd); ?></span>
+                <span class="collec-kpi-meta"><?php echo $plural($nbParabd, 'objet possédé', 'objets possédés'); ?></span>
+            </a>
+            <?php endif; ?>
+
+            <div class="collec-kpi">
+                <span class="collec-kpi-label">Albums lus</span>
+                <span class="collec-kpi-value"><?php echo $fmtPct($pctLus); ?></span>
+                <span class="collec-kpi-meta">
+                    <?php echo $fmtInt($nbLus); ?> <?php echo $plural($nbLus, 'lu', 'lus'); ?>
+                    ·
+                    <?php if ($nbNonLus > 0): ?>
+                    <a href="<?php echo BDO_URL; ?>macollection/mesetageres?cb_lu=O"><?php echo $fmtInt($nbNonLus); ?> à lire</a>
+                    <?php else: ?>
+                    <?php echo $fmtInt($nbNonLus); ?> à lire
+                    <?php endif; ?>
+                </span>
+            </div>
+
+            <div class="collec-kpi">
+                <span class="collec-kpi-label">Note moyenne</span>
+                <span class="collec-kpi-value"><?php echo $moyenneNote !== null ? number_format($moyenneNote, 2, ',', ' ') . ' / 10' : '—'; ?></span>
+                <span class="collec-kpi-meta">
+                    <?php echo $nbNotes > 0 ? $fmtInt($nbNotes) . ' avis' : 'Aucune note enregistrée'; ?>
+                </span>
+            </div>
+        </section>
+
+        <section class="stats-profile-card" aria-labelledby="stats-profile-title">
+            <div class="stats-section-head">
+                <h2 id="stats-profile-title">Profil de la collection</h2>
+            </div>
+
+            <div class="stats-profile-grid">
+                <div class="stats-subblock">
+                    <h3 class="stats-subblock-title">Répartition par rayon</h3>
+                    <?php if ($totalRayons > 0):
+                        $rayonItems = array(
+                            array('key' => 'bd', 'label' => 'BD', 'count' => $nbBd, 'pct' => $pctBd),
+                            array('key' => 'mangas', 'label' => 'Mangas', 'count' => $nbMangas, 'pct' => $pctMangas),
+                            array('key' => 'comics', 'label' => 'Comics', 'count' => $nbComics, 'pct' => $pctComics),
+                        );
+                        $rayonAria = 'Répartition par rayon : BD ' . $fmtPct($pctBd)
+                            . ', Mangas ' . $fmtPct($pctMangas)
+                            . ', Comics ' . $fmtPct($pctComics);
+                    ?>
+                    <div class="stats-rayon-bar" role="img" aria-label="<?php echo echapperSaisie($rayonAria); ?>">
+                        <?php foreach ($rayonItems as $rayon):
+                            if ($rayon['count'] <= 0) {
+                                continue;
+                            }
+                        ?>
+                        <span class="stats-rayon-seg stats-rayon-seg--<?php echo $rayon['key']; ?>"
+                              style="width: <?php echo number_format($rayon['pct'], 2, '.', ''); ?>%;"></span>
+                        <?php endforeach; ?>
+                    </div>
+                    <ul class="stats-rayon-legend">
+                        <?php foreach ($rayonItems as $rayon): ?>
+                        <li class="stats-rayon-item">
+                            <a href="<?php echo BDO_URL . 'macollection/mesetageres?sel_type=' . urlencode($rayon['label']); ?>">
+                                <span class="stats-swatch stats-swatch--<?php echo $rayon['key']; ?>" aria-hidden="true"></span>
+                                <strong><?php echo echapper($rayon['label']); ?></strong>
+                                <span><?php echo $fmtInt($rayon['count']); ?></span>
+                                <span class="stats-rayon-pct">(<?php echo $fmtPct($rayon['pct']); ?>)</span>
+                            </a>
+                        </li>
+                        <?php endforeach; ?>
+                    </ul>
+                    <?php else: ?>
+                    <p class="stats-empty-note">Aucun album enregistré dans votre collection pour le moment.</p>
+                    <?php endif; ?>
+                </div>
+
+                <div class="stats-subblock">
+                    <h3 class="stats-subblock-title">Particularités des exemplaires</h3>
+                    <div class="stats-attr-chips">
+                        <a href="<?php echo BDO_URL; ?>macollection/mesetageres?cb_tete=O" class="stats-attr-chip stats-attr-chip--eo">
+                            <i class="fas fa-award" aria-hidden="true"></i>
+                            <span>Éditions originales</span>
+                            <span class="stats-attr-count"><?php echo $fmtInt($nbEo); ?></span>
+                        </a>
+                        <a href="<?php echo BDO_URL; ?>macollection/mesetageres?cb_dedicace=O" class="stats-attr-chip stats-attr-chip--dedicace">
+                            <i class="fas fa-pen-nib" aria-hidden="true"></i>
+                            <span>Dédicacés</span>
+                            <span class="stats-attr-count"><?php echo $fmtInt($nbDedicace); ?></span>
+                        </a>
+                        <a href="<?php echo BDO_URL; ?>macollection/mesetageres?cb_num=O" class="stats-attr-chip stats-attr-chip--num">
+                            <i class="fas fa-tablet-alt" aria-hidden="true"></i>
+                            <span>Numériques</span>
+                            <span class="stats-attr-count"><?php echo $fmtInt($nbNum); ?></span>
+                        </a>
+                        <a href="<?php echo BDO_URL; ?>macollection/mesetageres?cb_pret=O" class="stats-attr-chip stats-attr-chip--pret">
+                            <i class="fas fa-handshake" aria-hidden="true"></i>
+                            <span>Prêtés</span>
+                            <span class="stats-attr-count"><?php echo $fmtInt($nbPret); ?></span>
+                        </a>
+                        <a href="<?php echo BDO_URL; ?>macollection/mesetageres?cb_cadeau=O" class="stats-attr-chip stats-attr-chip--cadeau">
+                            <i class="fas fa-gift" aria-hidden="true"></i>
+                            <span>Cadeaux</span>
+                            <span class="stats-attr-count"><?php echo $fmtInt($nbCadeau); ?></span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stats-complete-cta">
+                <div class="stats-complete-text">
+                    <i class="fas fa-layer-group" aria-hidden="true"></i>
+                    <?php if ($nbSeriesACompleter !== null): ?>
+                        <?php if ($nbSeriesACompleter > 0): ?>
+                        <span><strong><?php echo $fmtInt($nbSeriesACompleter); ?></strong> <?php echo $plural($nbSeriesACompleter, 'série à compléter', 'séries à compléter'); ?> dans votre collection</span>
+                        <?php else: ?>
+                        <span>Toutes vos séries suivies sont complètes</span>
+                        <?php endif; ?>
+                    <?php else: ?>
+                    <span>Consultez les tomes manquants de vos séries suivies</span>
+                    <?php endif; ?>
+                </div>
+                <a href="<?php echo BDO_URL; ?>macollection/seriecomplete" class="collec-btn collec-btn--secondary collec-btn--sm">
+                    <span>Séries à compléter</span>
+                    <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                </a>
+            </div>
+        </section>
+
+        <section class="stats-charts-grid" aria-label="Graphiques détaillés de la collection">
+            <article class="stats-chart-card" aria-labelledby="chart-title-genre">
+                <div class="stats-chart-head">
+                    <div class="stats-chart-title-wrap">
+                        <h2 id="chart-title-genre">Top Genres</h2>
+                    </div>
+                    <div class="collec-segmented" role="group" aria-label="Nombre de genres affichés">
+                        <button type="button" class="collec-seg-item is-active" data-chart-limit="genre" data-limit="10" aria-pressed="true">Top 10</button>
+                        <button type="button" class="collec-seg-item" data-chart-limit="genre" data-limit="20" aria-pressed="false">Top 20</button>
+                    </div>
+                </div>
+                <div class="stats-chart-body">
+                    <div id="chart-genre"></div>
+                </div>
+            </article>
+
+            <article class="stats-chart-card" aria-labelledby="chart-title-editeur">
+                <div class="stats-chart-head">
+                    <div class="stats-chart-title-wrap">
+                        <h2 id="chart-title-editeur">Top Éditeurs</h2>
+                    </div>
+                    <div class="collec-segmented" role="group" aria-label="Nombre d'éditeurs affichés">
+                        <button type="button" class="collec-seg-item is-active" data-chart-limit="editeur" data-limit="10" aria-pressed="true">Top 10</button>
+                        <button type="button" class="collec-seg-item" data-chart-limit="editeur" data-limit="20" aria-pressed="false">Top 20</button>
+                    </div>
+                </div>
+                <div class="stats-chart-body">
+                    <div id="chart-editeur"></div>
+                </div>
+            </article>
+
+            <article class="stats-chart-card" aria-labelledby="chart-title-auteur">
+                <div class="stats-chart-head">
+                    <div class="stats-chart-title-wrap">
+                        <h2 id="chart-title-auteur">Top Auteurs</h2>
+                        <button type="button"
+                                class="stats-help-btn"
+                                id="stats-authors-help-btn"
+                                interestfor="stats-authors-help"
+                                popovertarget="stats-authors-help"
+                                popovertargetaction="show"
+                                aria-label="Comment est calculé le score des auteurs ?">?</button>
+                        <div id="stats-authors-help" popover="hint" role="tooltip" class="stats-help-popover">
+                            <p><strong>Score pondéré par album possédé :</strong></p>
+                            <ul>
+                                <li><strong>1,5 pt</strong> en auteur complet (scénario et dessin)</li>
+                                <li><strong>1 pt</strong> en scénariste ou dessinateur</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="collec-segmented" role="group" aria-label="Nombre d'auteurs affichés">
+                        <button type="button" class="collec-seg-item is-active" data-chart-limit="auteur" data-limit="10" aria-pressed="true">Top 10</button>
+                        <button type="button" class="collec-seg-item" data-chart-limit="auteur" data-limit="20" aria-pressed="false">Top 20</button>
+                    </div>
+                </div>
+                <div class="stats-chart-body">
+                    <div id="chart-auteur"></div>
+                </div>
+            </article>
+
+            <article class="stats-chart-card" aria-labelledby="chart-title-notes">
+                <div class="stats-chart-head">
+                    <div class="stats-chart-title-wrap">
+                        <h2 id="chart-title-notes">Répartition des notes</h2>
+                    </div>
+                    <?php if ($nbNotes > 0 && $moyenneNote !== null): ?>
+                    <span class="collec-badge collec-badge--wine stats-chart-recap">
+                        Moyenne : <?php echo number_format($moyenneNote, 2, ',', ' '); ?> / 10 (<?php echo $fmtInt($nbNotes); ?> avis)
+                    </span>
+                    <?php else: ?>
+                    <span class="collec-badge collec-badge--muted stats-chart-recap">Aucun avis</span>
+                    <?php endif; ?>
+                </div>
+                <div class="stats-chart-body">
+                    <div id="chart-notes"></div>
+                </div>
+            </article>
+        </section>
+    </div>
 </div>
+<script>
+$(document).ready(function() {
+    const totalAlbums = <?php echo $nbAlbums; ?>;
+    const totalNotes = <?php echo $nbNotes; ?>;
+    const intFmt = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });
+    const scoreFmt = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
+
+    const chartState = {
+        genre: { data: null, limit: 10 },
+        editeur: { data: null, limit: 10 },
+        auteur: { data: null, limit: 10 },
+        note: { data: null }
+    };
+
+    function showChartError(containerId) {
+        const el = document.getElementById(containerId);
+        if (el) {
+            el.innerHTML = '<p class="bdo-chart-empty">Impossible de charger ces statistiques pour le moment.</p>';
+        }
+    }
+
+    function renderChart(key) {
+        const state = chartState[key];
+        if (!state || state.data === null) {
+            return;
+        }
+        if (key === "genre") {
+            hbarchart(
+                "chart-genre",
+                { top: 14, right: 48, bottom: 28 },
+                state.data.slice(0, state.limit),
+                d => d.libelle,
+                d => d.nbtome,
+                "Top Genres",
+                {
+                    showTitle: false,
+                    totalForPercent: totalAlbums,
+                    emptyMessage: "Aucun genre à afficher.",
+                    formatValue: v => intFmt.format(v),
+                    formatTooltipValue: v => intFmt.format(v) + (v > 1 ? " albums" : " album")
+                }
+            );
+        } else if (key === "editeur") {
+            hbarchart(
+                "chart-editeur",
+                { top: 14, right: 48, bottom: 28 },
+                state.data.slice(0, state.limit),
+                d => d.nom,
+                d => d.nbtome,
+                "Top Éditeurs",
+                {
+                    showTitle: false,
+                    totalForPercent: totalAlbums,
+                    emptyMessage: "Aucun éditeur à afficher.",
+                    formatValue: v => intFmt.format(v),
+                    formatTooltipValue: v => intFmt.format(v) + (v > 1 ? " albums" : " album")
+                }
+            );
+        } else if (key === "auteur") {
+            hbarchart(
+                "chart-auteur",
+                { top: 14, right: 48, bottom: 28 },
+                state.data.slice(0, state.limit),
+                d => d.pseudo,
+                d => d.score,
+                "Top Auteurs (par score)",
+                {
+                    showTitle: false,
+                    integerTicks: false,
+                    emptyMessage: "Aucun auteur à afficher.",
+                    formatValue: v => scoreFmt.format(v),
+                    formatTooltipValue: v => scoreFmt.format(v) + (v > 1 ? " pts" : " pt")
+                }
+            );
+        } else if (key === "note") {
+            vbarchart(
+                "chart-notes",
+                { top: 20, right: 16, bottom: 34, left: 40 },
+                state.data,
+                d => d.note + "/10",
+                d => d.nbnotes,
+                "Répartition des notes",
+                {
+                    showTitle: false,
+                    height: 290,
+                    totalForPercent: totalNotes,
+                    emptyMessage: "Vous n’avez pas encore noté d’album.",
+                    formatValue: v => intFmt.format(v),
+                    formatTooltipValue: v => intFmt.format(v) + " avis"
+                }
+            );
+        }
+    }
+
+    function renderAllCharts() {
+        renderChart("genre");
+        renderChart("editeur");
+        renderChart("auteur");
+        renderChart("note");
+    }
+
+    // Commutateurs Top 10 | Top 20
+    $(document).on("click", "[data-chart-limit]", function() {
+        const $btn = $(this);
+        const key = $btn.attr("data-chart-limit");
+        const limit = parseInt($btn.attr("data-limit"), 10) || 10;
+        if (!chartState[key] || chartState[key].limit === limit) {
+            return;
+        }
+        chartState[key].limit = limit;
+        $('[data-chart-limit="' + key + '"]').each(function() {
+            const isCurrent = parseInt($(this).attr("data-limit"), 10) === limit;
+            $(this).toggleClass("is-active", isCurrent)
+                .attr("aria-pressed", isCurrent ? "true" : "false");
+        });
+        renderChart(key);
+    });
+
+    // Chargement initial des 4 graphiques
+    const endpoints = [
+        { key: "genre", by: "genre", containerId: "chart-genre" },
+        { key: "editeur", by: "editeur", containerId: "chart-editeur" },
+        { key: "auteur", by: "auteur", containerId: "chart-auteur" },
+        { key: "note", by: "note", containerId: "chart-notes" }
+    ];
+
+    endpoints.forEach(function(item) {
+        d3.json($.bdovore.URL + "getjson?data=CollectionStat&by=" + item.by)
+            .then(function(data) {
+                chartState[item.key].data = Array.isArray(data) ? data : [];
+                renderChart(item.key);
+            })
+            .catch(function() {
+                showChartError(item.containerId);
+            });
+    });
+
+    // Redessin responsive avec debounce
+    let resizeTimer = null;
+    $(window).on("resize", function() {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(renderAllCharts, 150);
+    });
+
+    // Toggletip accessible (?) pour le score auteurs (popover="hint" + fallback)
+    const helpBtn = document.getElementById("stats-authors-help-btn");
+    const helpPopover = document.getElementById("stats-authors-help");
+    if (helpBtn && helpPopover) {
+        const supportsPopover = Object.hasOwn(HTMLElement.prototype, "popover");
+        if (supportsPopover) {
+            helpBtn.setAttribute("aria-expanded", helpPopover.matches(":popover-open") ? "true" : "false");
+            const probe = document.createElement("div");
+            probe.popover = "hint";
+            if (probe.popover !== "hint") {
+                document.addEventListener("beforetoggle", function(event) {
+                    if (event.target === helpPopover && event.newState === "open") {
+                        helpPopover.popover = "auto";
+                    }
+                }, true);
+            }
+            document.addEventListener("toggle", function(event) {
+                if (event.target === helpPopover) {
+                    helpBtn.setAttribute("aria-expanded", event.newState === "open" ? "true" : "false");
+                }
+            }, true);
+        } else {
+            helpBtn.setAttribute("aria-expanded", "false");
+            helpBtn.addEventListener("click", function(event) {
+                event.stopPropagation();
+                const isOpen = helpPopover.classList.toggle("is-open");
+                helpBtn.setAttribute("aria-expanded", isOpen ? "true" : "false");
+            });
+            document.addEventListener("click", function(event) {
+                if (helpPopover.classList.contains("is-open") && !helpPopover.contains(event.target) && event.target !== helpBtn) {
+                    helpPopover.classList.remove("is-open");
+                    helpBtn.setAttribute("aria-expanded", "false");
+                }
+            });
+            document.addEventListener("keydown", function(event) {
+                if (event.key === "Escape" && helpPopover.classList.contains("is-open")) {
+                    helpPopover.classList.remove("is-open");
+                    helpBtn.setAttribute("aria-expanded", "false");
+                    helpBtn.focus();
+                }
+            });
+        }
+    }
+});
+</script>

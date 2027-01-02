@@ -1,0 +1,194 @@
+<?php
+$gridAlbums = isset($gridAlbums) ? $gridAlbums : ($view->dbs_tome->a_dataQuery ?? array());
+$gridContext = ($gridContext ?? 'collection') === 'wishlist' ? 'wishlist' : 'collection';
+$gridSize = $gridSize ?? ($view->grid_size ?? 'medium');
+if (!in_array($gridSize, array('small', 'medium', 'large'), true)) {
+    $gridSize = 'medium';
+}
+$gridSort = (string) ($view->grid_sort ?? '');
+$todayIso = date('Y-m-d');
+
+if (!isset($ficheAlbum)) {
+    $ficheAlbum = $view->getHelper('ficheAlbum');
+}
+?>
+<?php if (empty($gridAlbums)): ?>
+<div class="collec-empty">
+    <p><?= $gridContext === 'wishlist' ? 'Aucun album dans votre wishlist pour ces critères.' : 'Aucun album trouvé dans votre collection pour ces critères.' ?></p>
+</div>
+<?php else: ?>
+<div class="collec-album-grid is-grid-<?= echapperSaisie($gridSize) ?>" data-grid-context="<?= echapperSaisie($gridContext) ?>">
+    <?php foreach ($gridAlbums as $album):
+        $idEdition = (int) ($album->ID_EDITION ?? 0);
+        $idTome = (int) ($album->ID_TOME ?? 0);
+        $idSerie = (int) ($album->ID_SERIE ?? 0);
+        $titreTome = (string) ($album->TITRE_TOME ?? '');
+        $nomSerie = (string) ($album->NOM_SERIE ?? '');
+        $numTome = (string) ($album->NUM_TOME ?? '');
+        $imgCouv = !empty($album->IMG_COUV) ? (string) $album->IMG_COUV : 'default.png';
+        $isRead = ($album->FLG_LU ?? 'N') === 'O';
+        $isNum = ($album->FLG_NUM ?? 'N') === 'O';
+
+        $albumUrl = BDO_URL . 'Album?id_tome=' . $idTome . '&id_edition=' . $idEdition;
+        $serieUrl = '';
+        if ($idSerie > 0) {
+            $serieUrl = (function_exists('clean_url') && method_exists($ficheAlbum, 'getURLSerie'))
+                ? $ficheAlbum->getURLSerie((object) array('ID_SERIE' => $idSerie, 'NOM_SERIE' => $nomSerie))
+                : BDO_URL . 'Seriebd?id_serie=' . $idSerie;
+        }
+
+        $titleParts = array();
+        if ($nomSerie !== '' && strtolower($nomSerie) !== strtolower($titreTome)) {
+            $titleParts[] = $nomSerie;
+        }
+        if ($numTome !== '') {
+            $titleParts[] = 'Tome ' . $numTome;
+        }
+        if ($titreTome !== '') {
+            $titleParts[] = $titreTome;
+        }
+        $fullTitle = implode(' - ', $titleParts);
+
+        $parutionRaw = isset($album->DTE_PARUTION) ? substr((string) $album->DTE_PARUTION, 0, 10) : '';
+        $hasValidParution = false;
+        $parutionDisplay = '';
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $parutionRaw, $parutionParts)
+            && checkdate((int) $parutionParts[2], (int) $parutionParts[3], (int) $parutionParts[1])) {
+            $hasValidParution = true;
+            $parutionDisplay = $parutionParts[3] . '/' . $parutionParts[2] . '/' . $parutionParts[1];
+        }
+        $isUpcoming = $gridContext === 'wishlist' && $hasValidParution && $parutionRaw > $todayIso;
+    ?>
+    <article class="collec-album-card"
+             data-id-edition="<?= $idEdition ?>"
+             data-id-tome="<?= $idTome ?>"
+             data-flg-lu="<?= $isRead ? 'O' : 'N' ?>">
+        <div class="collec-album-cover-wrap">
+            <a class="fancybox fancybox.iframe {width:600,height:600} collec-album-cover-link"
+               href="<?= echapperSaisie($albumUrl) ?>"
+               title="<?= echapperSaisie($fullTitle) ?>">
+                <img src="<?= echapperSaisie(BDO_URL_COUV . $imgCouv) ?>"
+                     alt="<?= echapperSaisie($fullTitle !== '' ? $fullTitle : 'Couverture album') ?>"
+                     class="collec-album-cover"
+                     loading="lazy" />
+            </a>
+        </div>
+
+        <div class="collec-album-info">
+            <h2 class="collec-album-title">
+                <a class="fancybox fancybox.iframe {width:600,height:600}"
+                   href="<?= echapperSaisie($albumUrl) ?>"
+                   title="<?= echapperSaisie($titreTome) ?>">
+                    <?= echapper($titreTome) ?>
+                </a>
+            </h2>
+
+            <?php if ($nomSerie !== '' || $numTome !== ''): ?>
+            <div class="collec-album-series">
+                <?php if ($serieUrl !== ''): ?>
+                <a href="<?= echapperSaisie($serieUrl) ?>" title="<?= echapperSaisie($nomSerie) ?>"><?= echapper($nomSerie) ?></a>
+                <?php else: ?>
+                <span><?= echapper($nomSerie) ?></span>
+                <?php endif; ?>
+                <?php if ($numTome !== ''): ?>
+                <span><?= $nomSerie !== '' ? ' · ' : '' ?>Tome <?= echapper($numTome) ?></span>
+                <?php endif; ?>
+            </div>
+            <?php endif; ?>
+
+            <?php if ($gridContext === 'collection' && str_starts_with($gridSort, 'etagere_') && !$isNum):
+                $shelf = trim((string) ($album->ETAGERE ?? ''));
+            ?>
+            <div class="collec-album-shelf">
+                <?= $shelf === '' ? 'Sans étagère' : 'Étagère : ' . echapper($shelf) ?>
+            </div>
+            <?php endif; ?>
+
+            <?php if ($gridContext === 'wishlist' && $hasValidParution): ?>
+            <div class="collec-album-meta">
+                Parution : <?= echapper($parutionDisplay) ?>
+            </div>
+            <?php endif; ?>
+
+            <div class="collec-album-badges">
+                <?php if ($gridContext === 'collection'): ?>
+                    <?php if (($album->FLG_TETE ?? 'N') === 'O'): ?>
+                    <span class="collec-badge collec-badge--eo" title="Édition Originale"><i class="fas fa-book" aria-hidden="true"></i><span class="collec-badge-label">EO</span></span>
+                    <?php endif; ?>
+                    <?php if (($album->FLG_DEDICACE ?? 'N') === 'O'): ?>
+                    <span class="collec-badge collec-badge--dedicace" title="Dédicace"><i class="fas fa-signature" aria-hidden="true"></i><span class="collec-badge-label">Dédicace</span></span>
+                    <?php endif; ?>
+                    <?php if (($album->FLG_PRET ?? 'N') === 'O'): ?>
+                    <span class="collec-badge collec-badge--pret" title="Prêté"><i class="fas fa-handshake" aria-hidden="true"></i><span class="collec-badge-label">Prêt</span></span>
+                    <?php endif; ?>
+                    <?php if (($album->FLG_CADEAU ?? 'N') === 'O'): ?>
+                    <span class="collec-badge collec-badge--cadeau" title="Cadeau"><i class="fas fa-gift" aria-hidden="true"></i><span class="collec-badge-label">Cadeau</span></span>
+                    <?php endif; ?>
+                    <?php if ($isNum): ?>
+                    <span class="collec-badge collec-badge--num" title="Édition numérique"><i class="fas fa-tablet-alt" aria-hidden="true"></i><span class="collec-badge-label">Numérique</span></span>
+                    <?php endif; ?>
+                    <?php if (!$isRead): ?>
+                    <span class="collec-badge collec-badge--unread" title="Non lu"><i class="fas fa-eye-slash" aria-hidden="true"></i><span class="collec-badge-label">Non lu</span></span>
+                    <?php endif; ?>
+                <?php else: ?>
+                    <?php if ($isUpcoming): ?>
+                    <span class="collec-badge collec-badge--upcoming"><i class="far fa-clock" aria-hidden="true"></i><span class="collec-badge-label">À paraître</span></span>
+                    <?php endif; ?>
+                <?php endif; ?>
+            </div>
+        </div>
+
+        <div class="collec-album-actions">
+            <?php if ($gridContext === 'collection'):
+                $nextReadLabel = $isRead ? 'Marquer non lu' : 'Marquer lu';
+                $nextReadIcon = $isRead ? 'fa-eye-slash' : 'fa-check';
+            ?>
+            <button type="button"
+                    class="collec-card-action js-grid-toggle-read"
+                    title="<?= echapperSaisie($nextReadLabel) ?>"
+                    aria-label="<?= echapperSaisie($nextReadLabel . ' : ' . $titreTome) ?>">
+                <i class="fas <?= $nextReadIcon ?>" aria-hidden="true"></i>
+                <span class="collec-action-label"><?= echapper($nextReadLabel) ?></span>
+            </button>
+            <a class="collec-card-action fancybox fancybox.iframe {width:600,height:600}"
+               href="<?= echapperSaisie($albumUrl) ?>"
+               title="Voir la fiche album"
+               aria-label="<?= echapperSaisie('Fiche : ' . $titreTome) ?>">
+                <i class="fas fa-info-circle" aria-hidden="true"></i>
+                <span class="collec-action-label">Fiche</span>
+            </a>
+            <button type="button"
+                    class="collec-card-action collec-card-action--danger js-grid-remove"
+                    title="Retirer de la collection"
+                    aria-label="<?= echapperSaisie('Retirer : ' . $titreTome) ?>">
+                <i class="far fa-trash-alt" aria-hidden="true"></i>
+                <span class="collec-action-label">Retirer</span>
+            </button>
+            <?php else: ?>
+            <button type="button"
+                    class="collec-card-action collec-card-action--primary js-grid-mark-owned"
+                    title="Marquer comme acheté et déplacer dans ma collection"
+                    aria-label="<?= echapperSaisie("J'ai : " . $titreTome) ?>">
+                <i class="fas fa-check" aria-hidden="true"></i>
+                <span class="collec-action-label">J'ai</span>
+            </button>
+            <a class="collec-card-action fancybox fancybox.iframe {width:600,height:600}"
+               href="<?= echapperSaisie($albumUrl) ?>"
+               title="Voir la fiche album"
+               aria-label="<?= echapperSaisie('Fiche : ' . $titreTome) ?>">
+                <i class="fas fa-info-circle" aria-hidden="true"></i>
+                <span class="collec-action-label">Fiche</span>
+            </a>
+            <button type="button"
+                    class="collec-card-action collec-card-action--danger js-grid-remove"
+                    title="Retirer de la wishlist"
+                    aria-label="<?= echapperSaisie('Retirer : ' . $titreTome) ?>">
+                <i class="far fa-trash-alt" aria-hidden="true"></i>
+                <span class="collec-action-label">Retirer</span>
+            </button>
+            <?php endif; ?>
+        </div>
+    </article>
+    <?php endforeach; ?>
+</div>
+<?php endif; ?>

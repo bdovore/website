@@ -826,8 +826,21 @@ private function getDateBeforeValid() {
         $this->Useralbum->load("c", " WHERE ua.user_id = " . $prop_user . " and bd_tome.ID_TOME =" . $idtome);
 
         if ($this->Useralbum->dbSelect->nbLineResult > 0) {
-            // Album deja present dans la collection : on retourne a la proposition sans rien modifier
-            header("Location: " . BDO_URL . "adminproposition/editPropositionAjout?ID=" . $id);
+            // Album déjà présent : message explicite puis retour sur la proposition,
+            // laissée ouverte (l'admin décide de la suite). Pas de redirection
+            // silencieuse : l'admin doit comprendre pourquoi rien n'a changé.
+            $enCollection = false;
+            foreach ($this->Useralbum->dbSelect->a_dataQuery as $ligneCollection) {
+                if (isset($ligneCollection->FLG_ACHAT) && $ligneCollection->FLG_ACHAT === 'N') {
+                    $enCollection = true;
+                    break;
+                }
+            }
+            $messageDejaPresent = ($enCollection
+                ? "Cet album est déjà présent dans la collection de l'utilisateur"
+                : "Cet album est déjà présent dans les futurs achats de l'utilisateur")
+                . " : la proposition n'a pas été modifiée.";
+            echo GetMetaTag(3, $messageDejaPresent, BDO_URL . "adminproposition/editPropositionAjout?ID=" . $id);
             exit();
         } else { // Ajoute l'album
             // on récupère l'id édition par défaut
@@ -849,6 +862,12 @@ private function getDateBeforeValid() {
             if (issetNotEmpty($this->Useralbum->error)) {
                 $this->failAdminMutation('ajout dans la collection de l\'utilisateur', $this->Useralbum->error);
             }
+            if (!isset($this->Useralbum->affected_rows)) {
+                // Db_query retourne false sans remonter d'erreur quand la requête SQL
+                // échoue : sans ce garde-fou, la proposition serait archivée alors que
+                // l'album n'a pas été ajouté.
+                $this->failAdminMutation('ajout dans la collection de l\'utilisateur', 'requête INSERT non exécutée (échec SQL silencieux)');
+            }
 
             // Archive la proposition
             $this->User_album_prop->set_dataPaste(array(
@@ -859,6 +878,10 @@ private function getDateBeforeValid() {
             $this->User_album_prop->update();
             if (issetNotEmpty($this->User_album_prop->error)) {
                 $this->failAdminMutation('archivage de la proposition', $this->User_album_prop->error);
+            }
+            if (!isset($this->User_album_prop->affected_rows)) {
+                // Même garde-fou que pour l'ajout : échec SQL silencieux de l'UPDATE.
+                $this->failAdminMutation('archivage de la proposition', 'requête UPDATE non exécutée (échec SQL silencieux)');
             }
             // Envoie un mail si nécessaire pour prévenir l'utilisateur
             if ($notif_mail == 1) {
