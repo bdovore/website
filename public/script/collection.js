@@ -125,13 +125,56 @@ var bdovoreModal = (function($) {
   };
 })(jQuery);
 
+// Modification de la collection : envoyée en POST, avec le jeton de la page
+function modifierCollection(url, succes, donnees) {
+  return $.post(url, $.extend({ csrf_token: $.bdovore.CSRF }, donnees), succes, "json");
+}
+
+function messageErreurCollection(xhr) {
+  return (xhr.responseJSON && xhr.responseJSON.error) || bdovoreModal.defaultErrorMessage;
+}
+
+function erreurCollection(xhr) {
+  bdovoreModal.alert(messageErreurCollection(xhr));
+}
+
+// Enregistre plusieurs albums. Une fois toutes les réponses reçues, appelle
+// fini(éditions refusées, première erreur). Les erreurs métier arrivent en HTTP 200.
+function modifierAlbums(albums, fini) {
+  var attendues = albums.length, refuses = [], erreur = "";
+  function refuser(album, message) {
+    refuses.push(album.id_edition);
+    erreur = erreur || message;
+  }
+  if (!attendues) {
+    fini(refuses, erreur);
+  }
+  albums.forEach(function(album) {
+    modifierCollection($.bdovore.URL + "macollection/majcollection", null, $.extend({ api_version: 2 }, album))
+      .done(function(data) {
+        if (!data || data.error !== "") {
+          refuser(album, (data && data.error) || bdovoreModal.defaultErrorMessage);
+        }
+      })
+      .fail(function(xhr) {
+        refuser(album, messageErreurCollection(xhr));
+      })
+      .always(function() {
+        attendues--;
+        if (!attendues) {
+          fini(refuses, erreur);
+        }
+      });
+  });
+}
+
 function addSerie(id_serie, flg_achat) {
   bdovoreModal.confirm({
     message: "Toutes les éditions par défaut de la série seront ajoutées à votre collection. Etes vous sûr ?"
   }).done(function() {
       $("#addSerie" + id_serie).html("<img src='" + $.bdovore.URL + "script/ajax-loader.gif'>");
        var url = $.bdovore.URL + "macollection/addserie?api_version=2&id_serie=" + id_serie  + "&flg_achat=" + flg_achat;
-       $.getJSON(url, function(data) {
+       modifierCollection(url, function(data) {
          if (data.error == "") {
              bdovoreModal.alert({
                title: "Collection mise à jour",
@@ -143,7 +186,7 @@ function addSerie(id_serie, flg_achat) {
          else {
              bdovoreModal.alert(bdovoreModal.defaultErrorMessage);
          }
-       });
+       }).fail(erreurCollection);
   });
 }
 
@@ -153,7 +196,7 @@ function excludeSerie(id_serie) {
   }).done(function() {
     $("#inExSerie" + id_serie).html("<img src='" + $.bdovore.URL + "script/ajax-loader.gif'>");
     var url = $.bdovore.URL + "macollection/excludeserie?id_serie=" + id_serie;
-    $.getJSON(url)
+    modifierCollection(url)
       .done(function(data) {
           href   = 'javascript:includeSerie(' + id_serie + ')';
           tittle = 'Annuler l\'exclusion de cette série';
@@ -162,11 +205,7 @@ function excludeSerie(id_serie) {
           $("#inExSerie" + id_serie).attr('tittle',tittle);
           $("#inExSerie" + id_serie).html(html);
       })
-      .fail(function( data, textStatus, error ) {
-        //var err = textStatus + ", " + error;
-        //console.log("excludeSerie : " + err);
-        bdovoreModal.alert(bdovoreModal.defaultErrorMessage);
-      });
+      .fail(erreurCollection);
   });
 }
 
@@ -176,7 +215,7 @@ function includeSerie(id_serie) {
   }).done(function() {
     $("#inExSerie" + id_serie).html("<img src='" + $.bdovore.URL + "script/ajax-loader.gif'>");
     var url = $.bdovore.URL + "macollection/includeserie?id_serie=" + id_serie;
-    $.getJSON(url)
+    modifierCollection(url)
       .done(function(data) {
           href   = 'javascript:excludeSerie(' + id_serie + ')'; 
           tittle = 'Exclure la série des séries à compléter';
@@ -185,11 +224,7 @@ function includeSerie(id_serie) {
           $("#inExSerie" + id_serie).attr('tittle',tittle);
           $("#inExSerie" + id_serie).html(html);
       })
-      .fail(function( data, textStatus, error ) {
-        //var err = textStatus + ", " + error;
-        //console.log("includeSerie : " + err);
-        bdovoreModal.alert(bdovoreModal.defaultErrorMessage);
-      });
+      .fail(erreurCollection);
   });
 }
 
@@ -198,7 +233,7 @@ function addAlbum(id_serie, id_tome, id_edition, exclu, flg_achat) {
   $("#addAlbum" + id_edition).add(collectionNodesForTome(id_tome)).html("<img src='" + $.bdovore.URL + "script/ajax-loader.gif'>");
   var url = $.bdovore.URL + "macollection/majcollection?api_version=2&id_edition=" + id_edition + "&id_tome=" + id_tome + "&flg_achat=" + flg_achat;
 
-  $.getJSON(url, function(data) {
+  modifierCollection(url, function(data) {
 
       if (data.error == "") {
           getInfoCollectionFromTome(id_serie, id_tome, id_edition, exclu, flg_achat === "N");
@@ -209,7 +244,7 @@ function addAlbum(id_serie, id_tome, id_edition, exclu, flg_achat) {
 
   }
 
-  );
+  ).fail(erreurCollection);
 }
 
 // Bouton "Retirer" sur un album
@@ -220,7 +255,7 @@ function deleteEdition(id_serie, id_tome, id_edition, exclu) {
       $("#addAlbum" + id_edition).add(collectionNodesForTome(id_tome)).html("<img src='" + $.bdovore.URL + "script/ajax-loader.gif'>");
       var url = $.bdovore.URL + "macollection/deleteAlbum?api_version=2&id_edition=" + id_edition;
 
-      $.getJSON(url, function(data) {
+      modifierCollection(url, function(data) {
           if (data.error == "") {
               $("#addAlbum" + id_edition).add(collectionNodesForTome(id_tome)).html("Album supprimé de votre collection !");
               $("#info_collection").prop("hidden", true);
@@ -229,7 +264,7 @@ function deleteEdition(id_serie, id_tome, id_edition, exclu) {
           else {
               bdovoreModal.alert(data);
           }
-      });
+      }).fail(erreurCollection);
   });
 }
 
@@ -240,15 +275,11 @@ function excludeAlbum(id_serie, id_tome, id_edition, exclu) {
   }).done(function() {
     $("#inExAlbum" + id_tome).html("<img src='" + $.bdovore.URL + "script/ajax-loader.gif'>");
     var url = $.bdovore.URL + "macollection/excludealbum?id_serie=" + id_serie + "&id_tome=" + id_tome;
-    $.getJSON(url)
+    modifierCollection(url)
       .done(function(data) {
           getInfoCollectionFromTome(id_serie, id_tome, id_edition, !exclu);
       })
-      .fail(function( data, textStatus, error ) {
-        //var err = textStatus + ", " + error;
-        //console.log("excludeSerie : " + err);
-        bdovoreModal.alert(bdovoreModal.defaultErrorMessage);
-      });
+      .fail(erreurCollection);
   });
 }
 
@@ -259,16 +290,11 @@ function includeAlbum(id_serie, id_tome, id_edition, exclu) {
   }).done(function() {
     $("#inExAlbum" + id_tome).html("<img src='" + $.bdovore.URL + "script/ajax-loader.gif'>");
     var url = $.bdovore.URL + "macollection/includealbum?id_serie=" + id_serie + "&id_tome=" + id_tome;
-    $.getJSON(url)
+    modifierCollection(url)
       .done(function(data) {
           getInfoCollectionFromTome(id_serie, id_tome, id_edition, !exclu);
       })
-      .fail(function( data, textStatus, error ) {
-        var err = textStatus + ", " + error;
-        //console.log("excludeSerie : " + err);
-        bdovoreModal.alert("Une erreur est survenue (" + err + "). " +
-              "Veuillez contacter l'administrateur du site.");
-      });
+      .fail(erreurCollection);
   });
 }
 

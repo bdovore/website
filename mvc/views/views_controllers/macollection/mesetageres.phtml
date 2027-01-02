@@ -32,31 +32,34 @@
     }
 
     function saveCollection() {
+         var albums = changeEdition.map(function (id) {
+                function coche(champ) { return $("#cb_" + champ + "_" + id).is(':checked') ? "O" : "N"; }
+                return {
+                    id_edition: id,
+                    flg_achat: coche("achat"),
+                    flg_pret: coche("pret"),
+                    flg_dedicace: coche("dedicace"),
+                    flg_tete: coche("tete"),
+                    flg_cadeau: coche("cadeau"),
+                    flg_lu: coche("lu"),
+                    flg_num: coche("num"),
+                    date_achat: $("#date_achat_" + id).val(),
+                    email_pret: $("#email_pret_" + id).val(),
+                    nom_pret: $("#nom_pret_" + id).val(),
+                    cote: $("#prix_" + id).val(),
+                    comment: $("#remarque_" + id).val()
+                };
+         });
+         // Les changements faits pendant l'envoi, ou refusés, restent à enregistrer.
+         changeEdition = [];
          $("#save_collection").html("<img src='./script/ajax-loader.gif'>");
-
-         for (var i=0;i< changeEdition.length;i++) {
-                var url = $.bdovore.URL + "Macollection/majcollection?id_edition="+changeEdition[i];
-
-                url += "&flg_achat="+ ($("#cb_achat_"+changeEdition[i]).is(':checked') ? "O" : "N");
-                url+= "&flg_pret="+($("#cb_pret_"+changeEdition[i]).is(':checked') ? "O" : "N");
-                url+= "&flg_dedicace="+($("#cb_dedicace_"+changeEdition[i]).is(':checked') ? "O" : "N");
-                url+= "&flg_tete="+($("#cb_tete_"+changeEdition[i]).is(':checked') ? "O" : "N");
-                url+= "&flg_cadeau="+ ($("#cb_cadeau_"+changeEdition[i]).is(':checked') ? "O" : "N");
-                url+= "&flg_lu="+ ($("#cb_lu_"+changeEdition[i]).is(':checked') ? "O" : "N");
-                url+= "&flg_num="+ ($("#cb_num_"+changeEdition[i]).is(':checked') ? "O" : "N");
-                url+= "&date_achat="+$("#date_achat_"+changeEdition[i]).val();
-                url+= "&email_pret="+$("#email_pret_"+changeEdition[i]).val();
-                url+= "&nom_pret="+$("#nom_pret_"+changeEdition[i]).val();
-                url+= "&cote="+$("#prix_"+changeEdition[i]).val();
-                url+= "&comment="+encodeURIComponent($("#remarque_"+changeEdition[i]).val());
-
-
-
-                $.getJSON(url, function (data) {  });
-         }
-         $("#save_collection").html('<input type="button" value="Enregistrer les modifications" onclick="saveCollection();"/> <br>Données mises à jour !');
-
-       }
+         modifierAlbums(albums, function (refuses, erreur) {
+                refuses.forEach(addChange);
+                $("#save_collection").html('<input type="button" value="Enregistrer les modifications" onclick="saveCollection();"/> <br>'
+                    + (refuses.length ? refuses.length + " album(s) non enregistré(s)." : "Données mises à jour !"));
+                if (refuses.length) bdovoreModal.alert(erreur);
+         });
+    }
 
     $(document).ready(function() {
         $("#length").on('change', function (e) {
