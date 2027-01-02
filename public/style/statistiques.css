@@ -1,0 +1,527 @@
+/* ==========================================================================
+   BDovore — Statistiques de la collection (#73)
+   Complète collection-ui.css (socle V2) sans charger addition.css
+   ========================================================================== */
+
+/* --- Tooltip D3 & classes communes bdochart.js --- */
+div.tooltip {
+    position: absolute;
+    text-align: left;
+    min-width: 110px;
+    max-width: 260px;
+    padding: 7px 10px;
+    font: 12px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: #292420;
+    color: #fff;
+    border: 0;
+    border-radius: 6px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+    pointer-events: none;
+    z-index: 1000;
+}
+
+.bdo-chart-svg {
+    display: block;
+    max-width: 100%;
+}
+
+.bdo-chart-title {
+    font-size: 14px;
+    font-weight: 700;
+    fill: #292420;
+}
+
+.bdo-chart-axis text {
+    fill: #5a4f48;
+    font-size: 11px;
+}
+
+.bdo-chart-axis line,
+.bdo-chart-axis path {
+    stroke: #d7cec6;
+}
+
+.bdo-chart-grid line {
+    stroke: #ebe4de;
+    stroke-dasharray: 2, 2;
+}
+
+.bdo-chart-empty {
+    margin: 0;
+    padding: 40px 16px;
+    text-align: center;
+    color: #665a53;
+    font-size: 13px;
+}
+
+.bar-value {
+    pointer-events: none;
+    fill: #4f443d;
+    font-variant-numeric: tabular-nums;
+}
+
+/* --- En-tête & KPIs enrichis --- */
+.stats-page {
+    padding-bottom: 24px;
+}
+
+.stats-kpis {
+    grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+}
+
+.collec-kpi--link {
+    text-decoration: none;
+    color: inherit;
+    position: relative;
+    transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.collec-kpi--link:hover,
+.collec-kpi--link:focus-visible {
+    border-color: var(--bdo-wine);
+    background: var(--bdo-wine-tint);
+    box-shadow: 0 3px 10px rgba(143, 18, 4, 0.08);
+    text-decoration: none;
+}
+
+.collec-kpi--link:focus-visible {
+    outline: 2px solid var(--bdo-wine);
+    outline-offset: 2px;
+}
+
+.collec-kpi--link .collec-kpi-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.collec-kpi--link .collec-kpi-arrow {
+    font-size: 10px;
+    color: var(--bdo-muted);
+    transition: transform 0.15s ease, color 0.15s ease;
+}
+
+.collec-kpi--link:hover .collec-kpi-arrow,
+.collec-kpi--link:focus-visible .collec-kpi-arrow {
+    color: var(--bdo-wine);
+    transform: translateX(2px);
+}
+
+.collec-kpi-meta a {
+    color: var(--bdo-wine);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.collec-kpi-meta a:hover,
+.collec-kpi-meta a:focus-visible {
+    text-decoration: underline;
+}
+
+/* --- Bloc Profil de la collection --- */
+.stats-profile-card {
+    background: #fff;
+    border: 1px solid var(--bdo-border);
+    border-radius: var(--bdo-radius);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.stats-section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+}
+
+.stats-section-head h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--bdo-ink);
+}
+
+.stats-profile-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 16px 20px;
+    align-items: start;
+}
+
+.stats-subblock {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+}
+
+.stats-subblock-title {
+    margin: 0;
+    font-size: 12.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.35px;
+    color: var(--bdo-muted);
+}
+
+/* Barre segmentée par rayon */
+.stats-rayon-bar {
+    display: flex;
+    align-items: stretch;
+    gap: 2px;
+    inline-size: 100%;
+    block-size: 14px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--bdo-sand-2);
+    border: 1px solid var(--bdo-border);
+}
+
+.stats-rayon-seg {
+    display: block;
+    block-size: 100%;
+    min-inline-size: 4px;
+    transition: opacity 0.15s ease;
+}
+
+.stats-rayon-seg--bd {
+    background: #8f1204;
+}
+
+.stats-rayon-seg--mangas {
+    background: #c86428;
+}
+
+.stats-rayon-seg--comics {
+    background: #3b6285;
+}
+
+.stats-rayon-legend {
+    display: flex;
+    flex-wrap: wrap;
+    flex-wrap: balance;
+    gap: 8px 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.stats-rayon-item a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--bdo-ink);
+    text-decoration: none;
+    font-variant-numeric: tabular-nums;
+}
+
+.stats-rayon-item a:hover,
+.stats-rayon-item a:focus-visible {
+    color: var(--bdo-wine);
+    text-decoration: underline;
+}
+
+.stats-swatch {
+    display: inline-block;
+    inline-size: 10px;
+    block-size: 10px;
+    border-radius: 3px;
+    flex-shrink: 0;
+}
+
+.stats-swatch--bd {
+    background: #8f1204;
+}
+
+.stats-swatch--mangas {
+    background: #c86428;
+}
+
+.stats-swatch--comics {
+    background: #3b6285;
+}
+
+.stats-rayon-pct {
+    color: var(--bdo-muted);
+    font-size: 12px;
+}
+
+.stats-empty-note {
+    margin: 0;
+    font-size: 13px;
+    color: var(--bdo-muted);
+}
+
+/* Puces d'attributs d'exemplaires */
+.stats-attr-chips {
+    display: flex;
+    flex-wrap: wrap;
+    flex-wrap: balance;
+    gap: 8px;
+}
+
+.stats-attr-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--bdo-border-strong);
+    background: var(--bdo-sand);
+    color: var(--bdo-ink-2);
+    font-size: 12.5px;
+    font-weight: 600;
+    text-decoration: none;
+    font-variant-numeric: tabular-nums;
+    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.stats-attr-chip:hover,
+.stats-attr-chip:focus-visible {
+    background: var(--bdo-wine-soft);
+    border-color: var(--bdo-wine);
+    color: var(--bdo-wine);
+    text-decoration: none;
+}
+
+.stats-attr-chip:focus-visible {
+    outline: 2px solid var(--bdo-wine);
+    outline-offset: 2px;
+}
+
+.stats-attr-chip .stats-attr-count {
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(41, 36, 32, 0.08);
+    font-size: 11.5px;
+}
+
+.stats-attr-chip--eo i {
+    color: #5a3c24;
+}
+
+.stats-attr-chip--dedicace i {
+    color: #5a2b6e;
+}
+
+.stats-attr-chip--num i {
+    color: #2f4b61;
+}
+
+.stats-attr-chip--pret i {
+    color: #265430;
+}
+
+.stats-attr-chip--cadeau i {
+    color: #8f1204;
+}
+
+/* Bandeau Séries à compléter */
+.stats-complete-cta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 14px;
+    padding: 11px 14px;
+    background: var(--bdo-sand);
+    border: 1px solid var(--bdo-border);
+    border-radius: 8px;
+}
+
+.stats-complete-text {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 13.5px;
+    color: var(--bdo-ink-2);
+    font-variant-numeric: tabular-nums;
+}
+
+.stats-complete-text i {
+    color: var(--bdo-wine);
+}
+
+/* --- Grille 2x2 des graphiques --- */
+.stats-charts-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.stats-chart-card {
+    background: #fff;
+    border: 1px solid var(--bdo-border);
+    border-radius: var(--bdo-radius);
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+}
+
+.stats-chart-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+}
+
+.stats-chart-title-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    position: relative;
+}
+
+.stats-chart-title-wrap h2 {
+    margin: 0;
+    font-size: 15.5px;
+    font-weight: 700;
+    color: var(--bdo-ink);
+}
+
+.stats-chart-body {
+    width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    background: #fcfaf8;
+    border: 1px solid #ece5df;
+    border-radius: 8px;
+    padding: 8px 6px 6px;
+}
+
+/* --- Toggletip / Popover d'aide (?) pour Top Auteurs --- */
+.stats-help-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 22px;
+    block-size: 22px;
+    padding: 0;
+    border-radius: 999px;
+    border: 1px solid var(--bdo-border-strong);
+    background: var(--bdo-sand);
+    color: var(--bdo-muted);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.stats-help-btn:hover,
+.stats-help-btn:focus-visible,
+.stats-help-btn[aria-expanded="true"] {
+    background: var(--bdo-wine-soft);
+    border-color: var(--bdo-wine);
+    color: var(--bdo-wine);
+}
+
+.stats-help-btn:focus-visible {
+    outline: 2px solid var(--bdo-wine);
+    outline-offset: 2px;
+}
+
+[interestfor] {
+    --interest-delay-start: 0.15s;
+    interest-delay-start: var(--interest-delay-start);
+    --interest-delay-end: 0.1s;
+    interest-delay-end: var(--interest-delay-end);
+}
+
+.stats-help-popover {
+    max-inline-size: min(320px, calc(100vw - 24px));
+    padding: 10px 12px;
+    border: 1px solid #453c36;
+    border-radius: 8px;
+    background: #292420;
+    color: #fff;
+    font-size: 12.5px;
+    line-height: 1.45;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.24);
+    text-align: left;
+}
+
+.stats-help-popover p {
+    margin: 0 0 6px;
+}
+
+.stats-help-popover p:last-child {
+    margin-bottom: 0;
+}
+
+.stats-help-popover ul {
+    margin: 4px 0 0;
+    padding-left: 16px;
+}
+
+.stats-help-popover li {
+    margin: 2px 0;
+}
+
+@supports (position-area: block-end) {
+    .stats-help-popover[popover] {
+        inset: auto;
+        margin: 6px 0 0;
+        position-area: block-end span-inline-end;
+        position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+    }
+}
+
+/* Fallback pour navigateurs sans Popover API */
+@supports not selector(:popover-open) {
+    .stats-help-popover:not(.\:popover-open):not(.is-open) {
+        display: none;
+    }
+
+    .stats-help-popover.is-open {
+        display: block;
+        position: absolute;
+        top: calc(100% + 6px);
+        left: 0;
+        z-index: 1050;
+    }
+}
+
+/* --- Responsive container + media queries --- */
+@container collec-page (inline-size < 820px) {
+    .stats-profile-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .stats-charts-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 820px) {
+    .stats-profile-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .stats-charts-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .collec-kpi--link,
+    .collec-kpi--link .collec-kpi-arrow,
+    .stats-rayon-seg,
+    .stats-attr-chip,
+    .stats-help-btn {
+        transition: none;
+    }
+}

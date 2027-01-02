@@ -281,18 +281,30 @@ class Tome extends Bdo_Db_Line
         return $selectTome->dbSelect->a_dataQuery;
     }
 
-    public function getUserActualite($mode=1,$nb_mois=1, $page=1) {
+    public function getUserActualite($mode = 1, $nb_mois = 1, $page = 1, $perPage = null, $extra = 0) {
         /*
-         * Focntion qui renvoie une liste d'album en dehors de la collection
-         * parue depuis nb mois
+         * Fonction qui renvoie une liste d'albums en dehors de la collection
+         * parus depuis nb_mois (ou à paraître)
          *
          * Mode : 1=Serie, 2=Auteur, 3=Intégrales/Coffret
          */
 
-        $user_id = intval($_SESSION["userConnect"]->user_id);
+        $user_id = intval($_SESSION["userConnect"]->user_id ?? 0);
         $mode = intval($mode);
+        if (!in_array($mode, array(1, 2, 3), true)) {
+            $mode = 1;
+        }
         $nb_mois = intval($nb_mois);
-        $page = intval($page);
+        $page = max(1, intval($page));
+
+        if ($perPage === null) {
+            $effectivePerPage = ($nb_mois == 0) ? 100 : 20;
+            $fetchLimit = $effectivePerPage;
+        } else {
+            $effectivePerPage = max(1, (int) $perPage);
+            $fetchLimit = $effectivePerPage + max(0, (int) $extra);
+        }
+        $offset = ($page - 1) * $effectivePerPage;
 
         // Récupère le nombre d'albums
         if ($mode == 1)
@@ -380,27 +392,22 @@ class Tome extends Bdo_Db_Line
         }
 
         if ($nb_mois > 0 ) { // cas des parutions passées
-            $query .= "AND en.dte_parution >= DATE_SUB(NOW(), INTERVAL ". $nb_mois." MONTH) "
-                    . "AND en.dte_parution <= NOW()";
+            $query .= " AND en.dte_parution >= DATE_SUB(NOW(), INTERVAL ". $nb_mois." MONTH) "
+                    . " AND en.dte_parution <= NOW()";
         } else if ($nb_mois == 0) {
-             $query .= "AND en.dte_parution >= DATE_SUB(NOW(), INTERVAL 6 MONTH) ";
-            
+            $query .= " AND en.dte_parution >= DATE_SUB(NOW(), INTERVAL 6 MONTH) ";
         } else {
             // à paraitre
-            $query .= "AND en.dte_parution >= NOW()";
+            $query .= " AND en.dte_parution >= NOW()";
         }
-        
-        if ($nb_mois <> 0) {
-             $query .= " ORDER BY en.dte_parution";
-            $query .= " limit ".(($page-1)*20).", 20";
-            
-        } else {
-             $query .= " ORDER BY en.dte_parution DESC";
-            $query .= " limit ".(($page-1)*100).", 100";
-        }
-       
 
-        //echo $this->select().$query;
+        if ($nb_mois == 0) {
+            $query .= " ORDER BY en.dte_parution DESC, bd_tome.ID_TOME DESC";
+        } else {
+            $query .= " ORDER BY en.dte_parution ASC, bd_tome.ID_TOME ASC";
+        }
+        $query .= " LIMIT " . $offset . ", " . $fetchLimit;
+
         return $this->load("c",$query);
 
     }
@@ -447,7 +454,7 @@ class Tome extends Bdo_Db_Line
          return $nb;
     }
     
-    public function getListAlbumToComplete($user_id, $id_serie=0, $flg_achat= true, $page=1, $length=0, $order= "", $from = 0) {
+    public function getListAlbumToComplete($user_id, $id_serie=0, $flg_achat= true, $page=1, $length=0, $order= "", $from = 0, $rayon = "", $search = "") {
 
         $user_id = intval($user_id);
         $id_serie = intval($id_serie);
@@ -466,6 +473,15 @@ class Tome extends Bdo_Db_Line
         } 
         else {
             $q_achat = "";
+        }
+        $extraFilter = "";
+        if (in_array($rayon, array('BD', 'Mangas', 'Comics'), true)) {
+            $extraFilter .= " AND g.ORIGINE = '" . Db_Escape_String($rayon) . "'";
+        }
+        $search = is_string($search) ? trim($search) : "";
+        if ($search !== "") {
+            $escapedSearch = Db_Escape_String($search);
+            $extraFilter .= " AND (bd_tome.TITRE LIKE '%" . $escapedSearch . "%' OR s.NOM LIKE '%" . $escapedSearch . "%')";
         }
         if ($id_serie == 0) {
             $query = " , (
@@ -502,6 +518,7 @@ class Tome extends Bdo_Db_Line
                     WHERE uet.user_id = ".$user_id."
                     AND bd_tome.id_tome=uet.id_tome
             )
+            $extraFilter
             $order $limit";
         } else {
             $query = " WHERE s.id_serie = '".$id_serie."'
@@ -520,13 +537,14 @@ class Tome extends Bdo_Db_Line
                     WHERE uet.user_id = ".$user_id."
                     AND bd_tome.id_tome=uet.id_tome
             )
+            $extraFilter
              $order $limit";
         }
 
         return $this->load("c",$query);
     }
     
-     public function getNbAlbumToComplete($user_id, $id_serie=0, $flg_achat= true) {
+     public function getNbAlbumToComplete($user_id, $id_serie=0, $flg_achat= true, $rayon = "", $search = "") {
 
         $user_id = intval($user_id);
         $id_serie = intval($id_serie);
@@ -538,6 +556,15 @@ class Tome extends Bdo_Db_Line
         } 
         else {
             $q_achat = "";
+        }
+        $extraFilter = "";
+        if (in_array($rayon, array('BD', 'Mangas', 'Comics'), true)) {
+            $extraFilter .= " AND g.ORIGINE = '" . Db_Escape_String($rayon) . "'";
+        }
+        $search = is_string($search) ? trim($search) : "";
+        if ($search !== "") {
+            $escapedSearch = Db_Escape_String($search);
+            $extraFilter .= " AND (bd_tome.TITRE LIKE '%" . $escapedSearch . "%' OR s.NOM LIKE '%" . $escapedSearch . "%')";
         }
         if ($id_serie == 0) {
             $query = " , (
@@ -574,6 +601,7 @@ class Tome extends Bdo_Db_Line
                         WHERE uet.user_id = ".$user_id."
                         AND bd_tome.id_tome=uet.id_tome
                 )
+                $extraFilter
                 ";
         } else {
             $query = " WHERE s.id_serie = '".$id_serie."'
@@ -592,6 +620,7 @@ class Tome extends Bdo_Db_Line
                     WHERE uet.user_id = ".$user_id."
                     AND bd_tome.id_tome=uet.id_tome
             )
+            $extraFilter
              ";
         }
         

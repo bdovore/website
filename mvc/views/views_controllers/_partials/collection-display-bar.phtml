@@ -1,0 +1,72 @@
+<?php
+$cfg = isset($displayBarConfig) && is_array($displayBarConfig) ? $displayBarConfig : array();
+$barTitle = $cfg['title'] ?? 'Ma Collection';
+$barCount = isset($cfg['count']) ? (int) $cfg['count'] : (int) ($view->nbr ?? 0);
+$barSingular = $cfg['singular'] ?? 'album';
+$barPlural = $cfg['plural'] ?? 'albums';
+$barSubtitleSuffix = trim((string) ($cfg['subtitleSuffix'] ?? ''));
+$barContext = $cfg['context'] ?? 'collection';
+$barViewMode = $cfg['viewMode'] ?? ($view->view_mode ?? 'table');
+$barGridSize = $cfg['gridSize'] ?? ($view->grid_size ?? 'medium');
+if (!in_array($barGridSize, array('small', 'medium', 'large'), true)) {
+    $barGridSize = 'medium';
+}
+
+$tableQuery = array('view' => 'table') + $_GET;
+$gridQuery = array('view' => 'grid') + $_GET;
+
+if ($barContext === 'collection') {
+    $gridSortVal = (string) ($view->grid_sort ?? 'date_desc');
+    $tableSortVal = (int) ($view->sort ?? 9);
+    $tableOrderVal = (string) ($view->order ?? 'DESC');
+    if ($barViewMode === 'grid' && str_starts_with($gridSortVal, 'etagere_')) {
+        $tableQuery['sort'] = 20;
+        $tableQuery['order'] = $gridSortVal === 'etagere_asc' ? 'ASC' : 'DESC';
+    } elseif ($barViewMode === 'table' && $tableSortVal === 20) {
+        $gridQuery['grid_sort'] = 'etagere_' . strtolower($tableOrderVal === 'ASC' ? 'asc' : 'desc');
+    }
+}
+?>
+<header class="collec-header">
+    <div class="collec-header-main">
+        <h1><?= echapper($barTitle) ?></h1>
+        <p class="collec-subtitle">
+            <span data-collection-count="<?= $barCount ?>"><?= number_format($barCount, 0, ',', ' ') ?></span>
+            <span data-collection-count-label data-singular="<?= echapperSaisie($barSingular) ?>" data-plural="<?= echapperSaisie($barPlural) ?>"><?= $barCount > 1 ? echapper($barPlural) : echapper($barSingular) ?></span><?= $barSubtitleSuffix !== '' ? ' · ' . echapper($barSubtitleSuffix) : '' ?>
+        </p>
+    </div>
+    <div class="collec-header-actions">
+        <nav class="collec-segmented" aria-label="Mode d'affichage">
+            <a href="?<?= echapperSaisie(http_build_query($tableQuery)) ?>"
+               class="collec-seg-item <?= $barViewMode !== 'grid' ? 'is-active' : '' ?>"
+               <?= $barViewMode !== 'grid' ? 'aria-current="page"' : '' ?>
+               title="<?= echapperSaisie($barContext === 'collection' ? "Affichage tableau pour l'édition" : 'Affichage tableau') ?>">
+                <i class="fas fa-table" aria-hidden="true"></i>
+                <span>Tableau</span>
+            </a>
+            <a href="?<?= echapperSaisie(http_build_query($gridQuery)) ?>"
+               class="collec-seg-item <?= $barViewMode === 'grid' ? 'is-active' : '' ?>"
+               <?= $barViewMode === 'grid' ? 'aria-current="page"' : '' ?>
+               title="Affichage grille pour la visualisation">
+                <i class="fas fa-th" aria-hidden="true"></i>
+                <span>Grille</span>
+            </a>
+        </nav>
+
+        <?php if ($barViewMode === 'grid'): ?>
+        <div class="collec-segmented collec-density-switcher" role="group" aria-label="Taille de la grille">
+            <?php foreach (array('small' => 'Petite', 'medium' => 'Moyenne', 'large' => 'Grande') as $sizeKey => $sizeLabel):
+                $isActiveSize = ($barGridSize === $sizeKey);
+            ?>
+            <button type="button"
+                    class="collec-seg-item <?= $isActiveSize ? 'is-active' : '' ?>"
+                    data-grid-density="<?= $sizeKey ?>"
+                    aria-pressed="<?= $isActiveSize ? 'true' : 'false' ?>"
+                    title="Taille <?= echapperSaisie(strtolower($sizeLabel)) ?>">
+                <?= echapper($sizeLabel) ?>
+            </button>
+            <?php endforeach; ?>
+        </div>
+        <?php endif; ?>
+    </div>
+</header>

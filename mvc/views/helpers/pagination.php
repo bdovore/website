@@ -160,12 +160,34 @@ class Pagination{
 
 
         // tableaux contenant les liens d'accès et le texte à afficher
-        $tab_menu_lien = array( "macollection", "macollection/mesetageres", "macollection/messeries", "macollection/mesauteurs", "macollection/futursachats", "macollection/monactu", "macollection/seriecomplete", "macollection/addition", "macollection/proposition","macollection/statistiques");
-        $tab_menu_texte = array( "Accueil", "Mes Albums", "Mes Séries", "Mes Auteurs", "Wishlist", "Mon Actu", "A compléter", "L'Addition","Propositions", "Stats" );
+        $tab_menu_lien = array(
+            "macollection",
+            "macollection/mesetageres",
+            "macollection/messeries",
+            "macollection/mesauteurs",
+            "macollection/futursachats",
+            "macollection/seriecomplete",
+            "macollection/monactu",
+        );
+        $tab_menu_texte = array(
+            "Accueil",
+            "Mes Albums",
+            "Mes Séries",
+            "Mes Auteurs",
+            "Wishlist",
+            "A compléter",
+            "Mon Actu",
+        );
         if (parabdMenuVisible()) {
             $tab_menu_lien[] = 'macollection/parabd';
             $tab_menu_texte[] = 'Para-BD';
         }
+        $tab_menu_lien[] = "macollection/statistiques";
+        $tab_menu_texte[] = "Stats";
+        $tab_menu_lien[] = "macollection/addition";
+        $tab_menu_texte[] = "L'Addition";
+        $tab_menu_lien[] = "macollection/proposition";
+        $tab_menu_texte[] = "Propositions";
 
         // informations sur la page
 

@@ -767,30 +767,57 @@ class GetJSON extends Bdo_Controller {
     private function Albummanquant () {
         // liste les albums manquants pour une série si id_serie renseigné, renvoie les séries à compléter sinon
          if (User::minAccesslevel(2)) {
-             $id_serie = Bdo_Input::getInteger("id_serie",0);
+             $rawSerie = Bdo_Input::getInteger("id_serie", 0);
+             $id_serie = max(0, is_scalar($rawSerie) ? (int) $rawSerie : 0);
              $user_id = intval($_SESSION['userConnect']->user_id);
-             $flg_achat = Bdo_Input::getInteger("includeAchat",1);
-             $length = Bdo_Input::getInteger("length",0);
-             $page = Bdo_Input::getInteger("page",1);
-             $from = Bdo_Input::getInteger("from",0);
-             $mode = Bdo_Input::get("mode","");
-             if ($id_serie OR $mode == "all") {
+             $rawIncludeAchat = Bdo_Input::getInteger("includeAchat", 1);
+             $flg_achat = is_scalar($rawIncludeAchat) ? (int) $rawIncludeAchat : 1;
+             $rawLength = Bdo_Input::getInteger("length", 0);
+             $length = max(0, is_scalar($rawLength) ? (int) $rawLength : 0);
+             $rawPage = Bdo_Input::getInteger("page", 1);
+             $page = max(1, is_scalar($rawPage) ? (int) $rawPage : 1);
+             $rawFrom = Bdo_Input::getInteger("from", 0);
+             $from = max(0, is_scalar($rawFrom) ? (int) $rawFrom : 0);
+             $rawMode = Bdo_Input::get("mode", "");
+             $mode = is_string($rawMode) ? $rawMode : "";
+             $rawRayon = Bdo_Input::get("rayon", "");
+             $rayon = (is_string($rawRayon) && in_array($rawRayon, array("BD", "Mangas", "Comics"), true)) ? $rawRayon : "";
+             $rawTerm = Bdo_Input::get("term", "");
+             if (!is_string($rawTerm) || $rawTerm === "") {
+                 $rawTerm = Bdo_Input::get("q", "");
+             }
+             $term = is_string($rawTerm) ? trim($rawTerm) : "";
+             $rawSort = Bdo_Input::get("sort", "");
+             $sort = is_string($rawSort) ? $rawSort : "";
+             if ($id_serie > 0 || $mode === "all") {
                   $this->loadModel("Useralbum");
                   $this->loadModel("Tome");
                   if ($id_serie == 0) {
                       // Ordre total (ID_TOME départage) : les pages (limit) ne
                       // doivent ni répéter ni sauter un album
-                      $order = "ORDER BY en.DTE_PARUTION desc, bd_tome.ID_TOME";
+                      $allOrders = array(
+                          "parution_desc" => "ORDER BY en.DTE_PARUTION DESC, bd_tome.ID_TOME DESC",
+                          "parution_asc" => "ORDER BY en.DTE_PARUTION ASC, bd_tome.ID_TOME ASC",
+                          "serie_asc" => "ORDER BY NOM_SERIE ASC, bd_tome.NUM_TOME ASC, bd_tome.ID_TOME ASC",
+                      );
+                      $order = (is_string($sort) && isset($allOrders[$sort]))
+                          ? $allOrders[$sort]
+                          : $allOrders["parution_desc"];
                   } else {
-                      $order = "";
+                      $serieOrders = array(
+                          "tome_desc" => "ORDER BY bd_tome.NUM_TOME DESC, en.DTE_PARUTION DESC, bd_tome.ID_TOME DESC",
+                          "tome_asc" => "ORDER BY bd_tome.NUM_TOME ASC, en.DTE_PARUTION ASC, bd_tome.ID_TOME ASC",
+                      );
+                      $order = (is_string($sort) && isset($serieOrders[$sort]))
+                          ? $serieOrders[$sort]
+                          : "";
                   }
-                  $nbalbum = $this->Useralbum->isSerieInCollection($id_serie,$_SESSION['userConnect']->user_id);
-                  $dbs_tomeComplete  = $this->Tome->getListAlbumToComplete($_SESSION['userConnect']->user_id,$id_serie , !$flg_achat, $page, $length , $order);
+                  $nbalbum = $this->Useralbum->isSerieInCollection($id_serie, $user_id);
+                  $dbs_tomeComplete  = $this->Tome->getListAlbumToComplete($user_id, $id_serie, !$flg_achat, $page, $length, $order, $from, $rayon, $term);
                   if ($id_serie) {
-                      $nbmanquant =  count($dbs_tomeComplete->a_dataQuery); 
-                    
+                      $nbmanquant = count($dbs_tomeComplete->a_dataQuery);
                   } else {
-                      $nbmanquant = $this->Tome->getCountAlbumToComplete($user_id);
+                      $nbmanquant = $this->Tome->getNbAlbumToComplete($user_id, 0, !$flg_achat, $rayon, $term);
                   }
                   
                   $this->view->set_var('json', json_encode(array(
@@ -914,7 +941,11 @@ class GetJSON extends Bdo_Controller {
         
             $this->loadModel("Users_exclusions");
         
-            $stat = $this->Users_exclusions->getListTomesExclus($user_id, $id_serie);
+            if (Bdo_Input::getInteger("with_details", 0) === 1) {
+                $stat = $this->Users_exclusions->getListTomesExclusDetails($user_id, $id_serie);
+            } else {
+                $stat = $this->Users_exclusions->getListTomesExclus($user_id, $id_serie);
+            }
             $this->view->set_var('json',json_encode($stat));
         }
         $this->view->layout = "ajax";

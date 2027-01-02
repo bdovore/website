@@ -1,95 +1,442 @@
+<link href="<?php echo BDO_URL; ?>style/collection-ui.css?v=20270102b" rel="stylesheet" type="text/css" />
+<link href="<?php echo BDO_URL; ?>style/monactu.css?v=20270102a" rel="stylesheet" type="text/css" />
+<script src="<?php echo BDO_URL; ?>script/monactu.js?v=20270102a" type="text/javascript" defer></script>
 <?php
-
 $ficheAlbum = $view->getHelper('ficheAlbum');
- $page = $view->getHelper('pagination');
+$pageHelper = $view->getHelper('pagination');
 
+$mode = (int) ($view->mode ?? 1);
+if (!in_array($mode, array(1, 2, 3), true)) {
+    $mode = 1;
+}
 
+$nbMois = (int) ($view->nb_mois ?? 0);
+if (!in_array($nbMois, array(-1, 0, 1, 3, 6, 12), true)) {
+    $nbMois = 0;
+}
+
+$currentPage = max(1, (int) ($view->page ?? 1));
+$perPage = max(1, (int) ($view->per_page ?? 24));
+$hasNext = (bool) ($view->has_next ?? false);
+$nbAuteursFavoris = max(0, (int) ($view->nb_auteurs_favoris ?? 0));
+$tomes = $view->dbs_tome->a_dataQuery ?? array();
+
+$windowOptions = array(
+    0 => 'Flux unifié (6 mois + à paraître)',
+    -1 => 'À paraître uniquement',
+    1 => '1 mois',
+    3 => '3 mois',
+    6 => '6 mois',
+    12 => '1 an',
+);
+
+$windowSubtitleLabels = array(
+    -1 => 'À paraître uniquement',
+    1 => 'Parues depuis 1 mois',
+    3 => 'Parues depuis 3 mois',
+    6 => 'Parues depuis 6 mois',
+    12 => 'Parues depuis 1 an',
+);
+
+$tabs = array(
+    1 => array('label' => 'Mes séries', 'icon' => 'fa-layer-group'),
+    2 => array('label' => 'Mes auteurs favoris', 'icon' => 'fa-star'),
+    3 => array('label' => 'Intégrales & Coffrets', 'icon' => 'fa-box-open'),
+);
+
+$buildUrl = static function (array $overrides) use ($mode, $nbMois) {
+    $params = array(
+        'mode' => $mode,
+        'nb_mois' => $nbMois,
+    );
+    foreach ($overrides as $key => $val) {
+        if ($val === null) {
+            unset($params[$key]);
+        } else {
+            $params[$key] = $val;
+        }
+    }
+    return BDO_URL . 'macollection/monactu?' . http_build_query($params);
+};
+
+$today = date('Y-m-d');
+$groups = array();
+foreach ($tomes as $tome) {
+    $dateStr = substr((string) ($tome->DTE_PARUTION ?? ''), 0, 10);
+    $isValidDate = false;
+    $year = 0;
+    $month = 0;
+    if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $dateStr, $matches) && $dateStr !== '0000-00-00') {
+        $year = (int) $matches[1];
+        $month = (int) $matches[2];
+        $day = (int) $matches[3];
+        if (checkdate($month, $day, $year)) {
+            $isValidDate = true;
+        }
+    }
+
+    if ($isValidDate) {
+        $bucket = ($dateStr > $today) ? 'upcoming' : 'recent';
+        $groupKey = $bucket . '|' . $year . '-' . str_pad((string) $month, 2, '0', STR_PAD_LEFT);
+        $groupLabel = Bdo_Date::monthToText($month) . ' ' . $year;
+        $badgeLabel = ($bucket === 'upcoming') ? 'À paraître' : 'Parus récemment';
+    } else {
+        $bucket = 'unknown';
+        $groupKey = 'unknown';
+        $groupLabel = 'Date à confirmer';
+        $badgeLabel = '';
+    }
+
+    if (!isset($groups[$groupKey])) {
+        $groups[$groupKey] = array(
+            'bucket' => $bucket,
+            'label' => $groupLabel,
+            'badge' => $badgeLabel,
+            'items' => array(),
+        );
+    }
+
+    $groups[$groupKey]['items'][] = array(
+        'tome' => $tome,
+        'dateStr' => $isValidDate ? $dateStr : '',
+        'isValidDate' => $isValidDate,
+    );
+}
 ?>
-<div align="center" class="cadre1">
- <?php echo $page->menuCollection(); ?>
-                        <!-- Column 1 start -->
 
-                                                <div class="middle_title">
-                                                <h3>Actualités BD liées à vos séries et auteurs favoris </h3>
-                                                </div>
+<div class="cadre1">
+    <?php echo $pageHelper->menuCollection(); ?>
 
-<form name="selType" id="selType" action="" method="get">
-            <div class="genBlock">
-                <table border="0">
-                    <tbody><tr>
-                        <td>
-                            <span class="texte">
-                                les nouveautés concernant
-                            </span>
-                        </td>
-                        <td>&nbsp;</td>
-                        <td>
-                            <span class="texte">
-                                Parues depuis
-                            </span>
-                        </td>
-                        <td>&nbsp;</td>
-                        <td>&nbsp;</td>
-                        <td>&nbsp;</td>
-                    </tr>
-                    <tr>
-                        <td>
-                            <select name="mode" size="1" onchange="$('#selType').submit();">
-                                <option value="1" <?php if ($view->mode == 1) echo "selected"; ?>>Mes Séries</option><option value="2" <?php if ($view->mode == 2) echo "selected"; ?>>Mes Auteurs Favoris</option><option value="3" <?php if ($view->mode == 3) echo "selected"; ?>>Intégrales/Coffrets</option>
-                            </select>
-                        </td>
-                        <td>&nbsp;</td>
-                        <td>
-                            <select name="nb_mois" onchange="$('#selType').submit();">
-                              <option value="-1" <?php if ($view->nb_mois == -1) echo "selected"; ?>>à paraitre</option>
-                                                    <option value="1" <?php if ($view->nb_mois == 1) echo "selected"; ?>>1 mois</option>
-                                                        <option value="3" <?php if ($view->nb_mois == 3) echo "selected"; ?>>3 mois</option>
-                                                        <option value="6" <?php if ($view->nb_mois == 6) echo "selected"; ?>>6 mois</option>
-                                                        <option value="12" <?php if ($view->nb_mois == 12) echo "selected"; ?>>1 an</option>
+    <div class="collec-page actu-page"
+         data-actu-page
+         data-mode="<?php echo $mode; ?>"
+         data-nb-mois="<?php echo $nbMois; ?>"
+         data-nb-auteurs-favoris="<?php echo $nbAuteursFavoris; ?>">
 
-                            </select>
-                        </td>
-                        <td>&nbsp;</td>
-                        <td>
-                            <!-- <input name="Submit" value="Rafraîchir" type="submit"> -->
-                        </td>
+        <header class="collec-header">
+            <div class="collec-header-main">
+                <h1>Mon actualité</h1>
+                <?php if ($nbMois !== 0 && isset($windowSubtitleLabels[$nbMois])): ?>
+                <p class="collec-subtitle">
+                    Fenêtre active : <?php echo echapper($windowSubtitleLabels[$nbMois]); ?>
+                </p>
+                <?php endif; ?>
+            </div>
 
-                    </tr>
-                </tbody></table>
-                            <a class="fancybox fancybox.iframe {width:500,height:600}" href="<?php echo BDO_URL; ?>Auteurfavoris">
-                                Gérer mes auteurs favoris
-                            </a>
+            <div class="collec-header-actions">
+                <button type="button"
+                        class="collec-btn collec-btn--secondary"
+                        id="actuAuthorsBtn"
+                        data-open-authors-modal>
+                    <i class="fas fa-star" aria-hidden="true"></i>
+                    <span>Auteurs favoris</span>
+                    <span class="actu-fav-count" data-authors-count>(<?php echo $nbAuteursFavoris; ?>)</span>
+                </button>
+
+                <div class="actu-settings-wrap">
+                    <button type="button"
+                            class="collec-btn"
+                            id="actuSettingsBtn"
+                            aria-haspopup="true"
+                            aria-expanded="false"
+                            aria-controls="actuSettingsPanel">
+                        <i class="fas fa-cog" aria-hidden="true"></i>
+                        <span>Réglages</span>
+                    </button>
+
+                    <div id="actuSettingsPanel"
+                         class="actu-settings-popover"
+                         role="region"
+                         aria-label="Réglages de la fenêtre temporelle"
+                         hidden>
+                        <p class="actu-settings-title">Fenêtre d'actualité</p>
+                        <div class="actu-settings-options" role="radiogroup" aria-label="Période affichée">
+                            <?php foreach ($windowOptions as $optVal => $optLabel):
+                                $isSelected = ($nbMois === $optVal);
+                            ?>
+                            <button type="button"
+                                    class="actu-settings-option <?php echo $isSelected ? 'is-active' : ''; ?>"
+                                    role="radio"
+                                    aria-checked="<?php echo $isSelected ? 'true' : 'false'; ?>"
+                                    data-nb-mois="<?php echo $optVal; ?>">
+                                <span class="actu-settings-check" aria-hidden="true">
+                                    <?php if ($isSelected): ?><i class="fas fa-check"></i><?php endif; ?>
+                                </span>
+                                <span><?php echo echapper($optLabel); ?></span>
+                            </button>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
                 </div>
-                <hr class="genSep">
-            </form>
-                                                <br>
+            </div>
+        </header>
 
-<?php
+        <nav class="collec-tabs" aria-label="Sources d'actualité">
+            <?php foreach ($tabs as $tabMode => $tabInfo):
+                $isActiveTab = ($mode === $tabMode);
+            ?>
+            <a href="<?php echo echapperSaisie($buildUrl(array('mode' => $tabMode, 'page' => null))); ?>"
+               class="<?php echo $isActiveTab ? 'is-active' : ''; ?>"
+               <?php echo $isActiveTab ? 'aria-current="page"' : ''; ?>>
+                <i class="fas <?php echo echapperSaisie($tabInfo['icon']); ?>" aria-hidden="true"></i>
+                <span><?php echo echapper($tabInfo['label']); ?></span>
+            </a>
+            <?php endforeach; ?>
+        </nav>
 
-if (isset($view->dbs_tome)){
-        $mois = "";
-        foreach ($view->dbs_tome->a_dataQuery as $tome) {
-            $dateparution = new DateTime($tome->DTE_PARUTION);
-            $mois_current = strftime("%b %Y", $dateparution->getTimestamp());
-            if ($mois <> $mois_current) echo "<h3>$mois_current</h3><br>";
-            echo $ficheAlbum->big($tome);
-            $mois = $mois_current;
-        }
-
-        }
-
-
-
-        ?><div align="center">
-<?php // pagination
-
-    $a_qstring = $_GET;
-    unset($a_qstring["page"]);
-    $qstring = http_build_query($a_qstring);
-    if ($view->page > 1  ) echo "<a href='?".$qstring."&page=".($view->page-1)."'>Précédent &nbsp;</a>";
-    if ($view->page < 20 and count($view->dbs_tome->a_dataQuery) == 20) echo "<a href='?".$qstring."&page=".($view->page+1)."'>&nbsp;Suivant</a>";
-?>
+        <?php if ($mode === 2 && $nbAuteursFavoris === 0): ?>
+        <div class="collec-empty actu-empty-guided">
+            <p class="actu-empty-title">
+                <i class="fas fa-star" aria-hidden="true"></i>
+                Aucun auteur favori suivi pour le moment
+            </p>
+            <p class="actu-empty-desc">
+                Sélectionnez jusqu'à 20 auteurs (scénaristes ou dessinateurs) pour être informé de leurs dernières sorties et prochaines parutions.
+            </p>
+            <p>
+                <button type="button" class="collec-btn collec-btn--primary" data-open-authors-modal>
+                    <i class="fas fa-star" aria-hidden="true"></i>
+                    <span>Choisir mes auteurs favoris</span>
+                </button>
+            </p>
         </div>
+        <?php elseif (empty($groups)): ?>
+        <div class="collec-empty">
+            <p>
+                <?php if ($mode === 1): ?>
+                    Aucune nouvelle parution trouvée pour vos séries sur cette période.
+                <?php elseif ($mode === 2): ?>
+                    Aucune nouvelle parution trouvée pour vos auteurs favoris sur cette période.
+                <?php else: ?>
+                    Aucune intégrale ni coffret trouvé sur cette période.
+                <?php endif; ?>
+            </p>
+            <?php if ($nbMois !== 0): ?>
+            <p>
+                <a class="collec-btn collec-btn--secondary collec-btn--sm"
+                   href="<?php echo echapperSaisie($buildUrl(array('nb_mois' => 0, 'page' => null))); ?>">
+                    Afficher le flux unifié (6 mois + à paraître)
+                </a>
+            </p>
+            <?php endif; ?>
+        </div>
+        <?php else: ?>
+            <?php foreach ($groups as $group): ?>
+            <section class="actu-group">
+                <header class="actu-group-header">
+                    <div class="actu-group-title-wrap">
+                        <h2><?php echo echapper($group['label']); ?></h2>
+                        <?php if ($group['badge'] !== ''): ?>
+                        <span class="collec-badge <?php echo $group['bucket'] === 'upcoming' ? 'collec-badge--upcoming' : 'collec-badge--muted'; ?>">
+                            <?php if ($group['bucket'] === 'upcoming'): ?>
+                            <i class="far fa-clock" aria-hidden="true"></i>
+                            <?php endif; ?>
+                            <?php echo echapper($group['badge']); ?>
+                        </span>
+                        <?php endif; ?>
+                    </div>
+                    <span class="actu-group-count">
+                        <?php
+                        $groupCount = count($group['items']);
+                        echo $groupCount . ($groupCount > 1 ? ' albums' : ' album');
+                        ?>
+                    </span>
+                </header>
 
+                <div class="collec-album-grid is-grid-medium actu-grid">
+                    <?php foreach ($group['items'] as $entry):
+                        $tome = $entry['tome'];
+                        $idTome = (int) ($tome->ID_TOME ?? 0);
+                        $idEdition = (int) ($tome->ID_EDITION ?? 0);
+                        $idSerie = (int) ($tome->ID_SERIE ?? 0);
+                        $titreTome = (string) ($tome->TITRE_TOME ?? '');
+                        $nomSerie = (string) ($tome->NOM_SERIE ?? '');
+                        $numTome = (string) ($tome->NUM_TOME ?? '');
+                        $imgCouv = !empty($tome->IMG_COUV) ? (string) $tome->IMG_COUV : 'default.png';
+                        $isIntegrale = (($tome->FLG_INT_TOME ?? '') === 'O');
+                        $isCoffret = ((int) ($tome->FLG_TYPE_TOME ?? 0) === 1);
+
+                        $albumUrl = BDO_URL . 'Album?id_tome=' . $idTome;
+                        if ($idEdition > 0) {
+                            $albumUrl .= '&id_edition=' . $idEdition;
+                        }
+
+                        $serieUrl = '';
+                        if ($idSerie > 0 && method_exists($ficheAlbum, 'getURLSerie')) {
+                            $serieUrl = $ficheAlbum->getURLSerie((object) array('ID_SERIE' => $idSerie, 'NOM_SERIE' => $nomSerie));
+                        }
+
+                        $titleParts = array();
+                        if ($nomSerie !== '' && strcasecmp($nomSerie, $titreTome) !== 0) {
+                            $titleParts[] = $nomSerie;
+                        }
+                        if ($numTome !== '') {
+                            $titleParts[] = 'Tome ' . $numTome;
+                        }
+                        if ($titreTome !== '') {
+                            $titleParts[] = $titreTome;
+                        }
+                        $fullTitle = implode(' - ', $titleParts);
+
+                        $authorsList = array();
+                        if (!empty($tome->scpseudo)) {
+                            $authorsList[(int) ($tome->ID_SCENAR ?? 0)] = (string) $tome->scpseudo;
+                        }
+                        if (!empty($tome->depseudo)) {
+                            $idDessin = (int) ($tome->ID_DESSIN ?? 0);
+                            if (!isset($authorsList[$idDessin])) {
+                                $authorsList[$idDessin] = (string) $tome->depseudo;
+                            }
+                        }
+                        $authorsText = implode(' / ', $authorsList);
+
+                        $formattedDate = $entry['isValidDate'] ? Bdo_Date::frDate($entry['dateStr']) : 'Date à confirmer';
+                    ?>
+                    <article class="collec-album-card actu-card">
+                        <div class="collec-album-cover-wrap">
+                            <a class="fancybox fancybox.iframe {width:600,height:600} collec-album-cover-link"
+                               href="<?php echo echapperSaisie($albumUrl); ?>"
+                               title="<?php echo echapperSaisie($fullTitle); ?>">
+                                <img src="<?php echo echapperSaisie(BDO_URL_COUV . $imgCouv); ?>"
+                                     alt="<?php echo echapperSaisie($fullTitle !== '' ? $fullTitle : 'Couverture album'); ?>"
+                                     class="collec-album-cover"
+                                     loading="lazy" />
+                            </a>
+                        </div>
+
+                        <div class="collec-album-info">
+                            <h3 class="collec-album-title">
+                                <a class="fancybox fancybox.iframe {width:600,height:600}"
+                                   href="<?php echo echapperSaisie($albumUrl); ?>"
+                                   title="<?php echo echapperSaisie($titreTome); ?>">
+                                    <?php echo echapper($titreTome); ?>
+                                </a>
+                            </h3>
+
+                            <?php if ($nomSerie !== '' || $numTome !== ''): ?>
+                            <div class="collec-album-series">
+                                <?php if ($serieUrl !== ''): ?>
+                                <a href="<?php echo echapperSaisie($serieUrl); ?>" title="<?php echo echapperSaisie($nomSerie); ?>"><?php echo echapper($nomSerie); ?></a>
+                                <?php elseif ($nomSerie !== ''): ?>
+                                <span><?php echo echapper($nomSerie); ?></span>
+                                <?php endif; ?>
+                                <?php if ($numTome !== ''): ?>
+                                <span><?php echo $nomSerie !== '' ? ' · ' : ''; ?>Tome <?php echo echapper($numTome); ?></span>
+                                <?php endif; ?>
+                            </div>
+                            <?php endif; ?>
+
+                            <?php if ($authorsText !== ''): ?>
+                            <div class="collec-album-meta actu-card-authors" title="<?php echo echapperSaisie($authorsText); ?>">
+                                <?php echo echapper($authorsText); ?>
+                            </div>
+                            <?php endif; ?>
+
+                            <div class="collec-album-badges actu-card-badges">
+                                <span class="collec-badge <?php echo $group['bucket'] === 'upcoming' ? 'collec-badge--upcoming' : 'collec-badge--muted'; ?>">
+                                    <i class="far <?php echo $group['bucket'] === 'upcoming' ? 'fa-clock' : 'fa-calendar-alt'; ?>" aria-hidden="true"></i>
+                                    <span><?php echo echapper($formattedDate); ?></span>
+                                </span>
+                                <?php if ($isCoffret): ?>
+                                <span class="collec-badge collec-badge--wine">Coffret</span>
+                                <?php elseif ($isIntegrale): ?>
+                                <span class="collec-badge collec-badge--wine">Intégrale</span>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+
+                        <div class="collec-album-actions actu-card-actions">
+                            <?php echo $ficheAlbum->linkCollection($tome); ?>
+                        </div>
+                    </article>
+                    <?php endforeach; ?>
+                </div>
+            </section>
+            <?php endforeach; ?>
+
+            <?php if ($currentPage > 1 || $hasNext): ?>
+            <nav class="actu-pagination" aria-label="Pagination de mon actualité">
+                <?php if ($currentPage > 1): ?>
+                <a class="collec-btn collec-btn--sm"
+                   href="<?php echo echapperSaisie($buildUrl(array('page' => $currentPage - 1))); ?>">
+                    ← Précédent
+                </a>
+                <?php else: ?>
+                <span class="collec-btn collec-btn--sm is-disabled" aria-disabled="true">← Précédent</span>
+                <?php endif; ?>
+
+                <span class="actu-page-indicator" aria-current="page">Page <?php echo $currentPage; ?></span>
+
+                <?php if ($hasNext): ?>
+                <a class="collec-btn collec-btn--sm"
+                   href="<?php echo echapperSaisie($buildUrl(array('page' => $currentPage + 1))); ?>">
+                    Suivant →
+                </a>
+                <?php else: ?>
+                <span class="collec-btn collec-btn--sm is-disabled" aria-disabled="true">Suivant →</span>
+                <?php endif; ?>
+            </nav>
+            <?php endif; ?>
+        <?php endif; ?>
+
+        <dialog id="actuAuthorsDialog" class="collec-modal actu-authors-modal" aria-labelledby="actuAuthorsTitle">
+            <header class="collec-modal-header">
+                <h2 id="actuAuthorsTitle">
+                    <i class="fas fa-star" aria-hidden="true"></i>
+                    Mes auteurs favoris
+                </h2>
+                <button type="button"
+                        class="collec-btn collec-btn--ghost collec-btn--sm"
+                        data-close-authors-modal
+                        aria-label="Fermer la fenêtre">
+                    <i class="fas fa-times" aria-hidden="true"></i>
+                </button>
+            </header>
+
+            <div class="collec-modal-body">
+                <div class="actu-modal-meta-row">
+                    <p class="actu-modal-hint">Suivez jusqu'à 20 scénaristes ou dessinateurs.</p>
+                    <span class="collec-badge collec-badge--wine" data-authors-modal-count>0 / 20</span>
+                </div>
+
+                <div id="actuAuthorsStatus" class="actu-alert" role="status" aria-live="polite" hidden></div>
+
+                <div class="actu-author-search-box">
+                    <label for="actuAuthorSearch" class="actu-field-label">Rechercher un auteur à ajouter</label>
+                    <div class="actu-autocomplete-wrap">
+                        <input type="search"
+                               id="actuAuthorSearch"
+                               class="actu-text-input"
+                               placeholder="Tapez au moins 2 lettres…"
+                               autocomplete="off"
+                               aria-autocomplete="list"
+                               aria-controls="actuAuthorResults"
+                               aria-expanded="false" />
+                        <ul id="actuAuthorResults" class="actu-autocomplete-list" role="listbox" hidden></ul>
+                    </div>
+                </div>
+
+                <div class="actu-modal-section">
+                    <h3 class="actu-modal-section-title">Auteurs suivis</h3>
+                    <ul id="actuAuthorsSelected" class="actu-author-chips" aria-label="Auteurs suivis"></ul>
+                    <p id="actuAuthorsSelectedEmpty" class="actu-empty-inline" hidden>
+                        Aucun auteur sélectionné pour le moment.
+                    </p>
+                </div>
+
+                <div class="actu-modal-section" id="actuSuggestionsWrap" hidden>
+                    <h3 class="actu-modal-section-title">Suggestions d'après votre collection</h3>
+                    <div id="actuAuthorsSuggestions" class="actu-suggestion-chips"></div>
+                </div>
+            </div>
+
+            <footer class="collec-modal-footer">
+                <button type="button" class="collec-btn" data-close-authors-modal>Annuler</button>
+                <button type="button" class="collec-btn collec-btn--primary" id="actuAuthorsSaveBtn">
+                    <i class="fas fa-check" aria-hidden="true"></i>
+                    <span>Enregistrer</span>
+                </button>
+            </footer>
+        </dialog>
+    </div>
 </div>
-

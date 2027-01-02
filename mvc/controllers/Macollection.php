@@ -318,39 +318,55 @@ class Macollection extends Bdo_Controller {
 
           $this->Useralbum->setWithCopyDetails();
 
-          $page = Bdo_Input::getInteger("page",1);
-          $length = Bdo_Input::getInteger("length",0);
-          $sel_type = Bdo_Input::get("sel_type","Tous");
-          $view_mode = Bdo_Input::get("view","table"); // tableau par défaut, ou "grid" pour la grille
-          
-          // Gestion du mode de vue dans les cookies
-          if ($_COOKIE["view_mode"] && !isset($_GET['view'])) {
+          $rawPage = Bdo_Input::getInteger("page", 1);
+          $page = max(1, is_scalar($rawPage) ? (int) $rawPage : 1);
+          $rawLength = Bdo_Input::getInteger("length", 0);
+          $length = is_scalar($rawLength) ? (int) $rawLength : 0;
+          $rawSelType = Bdo_Input::get("sel_type", "Tous");
+          $sel_type = is_string($rawSelType) ? $rawSelType : "Tous";
+          if (!in_array($sel_type, array("Tous", "BD", "Mangas", "Comics"), true)) {
+              $sel_type = "Tous";
+          }
+
+          $rawViewMode = Bdo_Input::get("view", "");
+          $view_mode = is_string($rawViewMode) ? $rawViewMode : "";
+          if ($view_mode === "" && isset($_COOKIE["view_mode"]) && is_string($_COOKIE["view_mode"])) {
               $view_mode = $_COOKIE["view_mode"];
           }
-          setcookie("view_mode", $view_mode, time()+2592000);
-          
+          if (!in_array($view_mode, array("table", "grid"), true)) {
+              $view_mode = "table";
+          }
+          setcookie("view_mode", $view_mode, time() + 2592000, "/");
+
+          $rawGridSize = Bdo_Input::get("grid_size", "");
+          $grid_size = is_string($rawGridSize) ? $rawGridSize : "";
+          if ($grid_size === "" && isset($_COOKIE["grid_size"]) && is_string($_COOKIE["grid_size"])) {
+              $grid_size = $_COOKIE["grid_size"];
+          }
+          if (!in_array($grid_size, array("small", "medium", "large"), true)) {
+              $grid_size = "medium";
+          }
+
           // Options de pagination uniformisées : 12, 24, 48, 96
-          //TODO mettre une longueur max. pour la recherche ?
-          if (!$length) {
-              if ($_COOKIE["l_etageres"] ) {
-                  // récupére la valeur dans un cookie
-                  $length = $_COOKIE["l_etageres"];
+          if ($length <= 0) {
+              if (isset($_COOKIE["l_etageres"])) {
+                  $length = intval($_COOKIE["l_etageres"]);
               } else {
-                  // 24 par défaut pour les deux modes (compromis raisonnable)
                   $length = 24;
               }
           }
-          // S'assurer que la longueur est dans les options autorisées
           $valid_lengths = array(12, 24, 48, 96);
-          if (!in_array($length, $valid_lengths)) {
-              $length = 24; // valeur par défaut si invalide
+          if (!in_array($length, $valid_lengths, true)) {
+              $length = 24;
           }
-          setcookie("l_etageres",$length,time()+2592000);
+          setcookie("l_etageres", $length, time() + 2592000);
 
-          $l_search = Bdo_Input::get("l_search","" );
+          $rawSearch = Bdo_Input::get("l_search", "");
+          $l_search = is_string($rawSearch) ? $rawSearch : "";
 
 
-          $sort = Bdo_Input::getInteger("sort", 9);
+          $rawSort = Bdo_Input::getInteger("sort", 9);
+          $sort = is_scalar($rawSort) ? (int) $rawSort : 9;
           $order = Bdo_Input::get("order") === "ASC" ? "ASC" : "DESC";
 
           // tableau pour gérer les order by
@@ -396,21 +412,21 @@ class Macollection extends Bdo_Controller {
           $num = Bdo_Input::get("cb_num","N");
           $coffret = Bdo_Input::get("cb_coffret","N");
 
+          $grid_sort = Bdo_Input::get("grid_sort", "date_desc");
+          $gridOrders = [
+              'date_desc' => 'DATE_ACHAT DESC', 'date_asc' => 'DATE_ACHAT ASC',
+              'serie_asc' => 'NOM_SERIE ASC, NUM_TOME ASC', 'serie_desc' => 'NOM_SERIE DESC, NUM_TOME ASC',
+              'titre_asc' => 'TITRE_TOME ASC', 'titre_desc' => 'TITRE_TOME DESC',
+              'etagere_asc' => $a_order[19] . ' ASC', 'etagere_desc' => $a_order[19] . ' DESC',
+          ];
+          if (!is_string($grid_sort) || !isset($gridOrders[$grid_sort])) {
+              $grid_sort = 'date_desc';
+          }
+
           // Pour la vue grille, on utilise des options de tri simplifiées
           if ($view_mode == "grid") {
-              $grid_sort = Bdo_Input::get("grid_sort", "date_desc");
-              $gridOrders = [
-                  'date_desc' => 'DATE_ACHAT DESC', 'date_asc' => 'DATE_ACHAT ASC',
-                  'serie_asc' => 'NOM_SERIE ASC, NUM_TOME ASC', 'serie_desc' => 'NOM_SERIE DESC, NUM_TOME ASC',
-                  'titre_asc' => 'TITRE_TOME ASC', 'titre_desc' => 'TITRE_TOME DESC',
-                  'etagere_asc' => $a_order[19] . ' ASC', 'etagere_desc' => $a_order[19] . ' DESC',
-              ];
-              if (!is_string($grid_sort) || !isset($gridOrders[$grid_sort])) {
-                  $grid_sort = 'date_desc';
-              }
               $orderby = " ORDER BY " . $gridOrders[$grid_sort];
               $byShelf = str_starts_with($grid_sort, 'etagere_');
-              $this->view->set_var("grid_sort", $grid_sort);
           } else {
               $orderby = " ORDER BY " . $a_order[$sort-1] . " " . $order;
               $byShelf = $sort === 20;
@@ -484,7 +500,9 @@ class Macollection extends Bdo_Controller {
                "sel_type" => $sel_type,
               "num" => $num,
               "coffret" => $coffret,
-              "view_mode" => $view_mode
+              "view_mode" => $view_mode,
+              "grid_size" => $grid_size,
+              "grid_sort" => $grid_sort
               ));
       }
       else {
@@ -502,52 +520,80 @@ class Macollection extends Bdo_Controller {
           $user_id = intval($_SESSION["userConnect"]->user_id);
           $this->loadModel('Useralbum');
 
-          $page = Bdo_Input::getInteger("page",1);
+          $rawPage = Bdo_Input::getInteger("page", 1);
+          $page = max(1, is_scalar($rawPage) ? (int) $rawPage : 1);
 
-          $length = Bdo_Input::getInteger("length",0);
-          if (!$length) {
-              if ($_COOKIE["l_etageres_auteur"] ) {
-                  // récupére la valeur dans un coockie
-                  $length = $_COOKIE["l_etageres_auteur"];
+          $rawLength = Bdo_Input::getInteger("length", 0);
+          $length = is_scalar($rawLength) ? (int) $rawLength : 0;
+          if ($length <= 0) {
+              if (isset($_COOKIE["l_etageres_auteur"])) {
+                  $length = intval($_COOKIE["l_etageres_auteur"]);
               } else {
-                  $length = 12;
+                  $length = 24;
               }
           }
-          setcookie("l_etageres_auteur",$length,time()+2592000);
+          $valid_lengths = array(12, 24, 48, 96);
+          if (!in_array($length, $valid_lengths, true)) {
+              $length = 24;
+          }
+          setcookie("l_etageres_auteur", $length, time() + 2592000);
 
-          // Filtres
-          // origin contient le type de livres voulu : BD, Comics et/ou Mangas
-          $origin = Bdo_Input::get("origin","");
-          if (!$origin)
-            if ($_COOKIE["o_etageres_auteur"])
-              $origin = explode(',',$_COOKIE["o_etageres_auteur"]);
-            else
-              $origin  = array("BD","Comics","Mangas");
-          setcookie("o_etageres_auteur",implode(',',$origin),time()+2592000);
-                  
-          // travail contient le type d'auteur voulu : Scénariste, Dessinateurs et/ou Coloristes
-          $travail = Bdo_Input::get("travail","");
-          if (!$travail)
-            if ($_COOKIE["t_etageres_auteur"])
-              $travail = explode(',',$_COOKIE["t_etageres_auteur"]);
-            else
-              $travail  = array("Scénariste","Dessinateur","Coloriste");
-          setcookie("t_etageres_auteur",implode(',',$travail),time()+2592000);
-
-          //TODO mettre une longueur max. pour la recherche ?
-
-          $l_search = Bdo_Input::get("l_search","" );
-          if($l_search <> "") {
-            $searchvalue = Db_Escape_String($l_search);
-          } else {
-            $searchvalue = "";
+          $parabdEnabled = function_exists('parabdMenuVisible') && parabdMenuVisible();
+          $validRayons = array("Tous", "BD", "Mangas", "Comics");
+          if ($parabdEnabled) {
+              $validRayons[] = "Para-BD";
           }
 
-          // Récupération des auteurs
-          $dbs_auteur = $this->Useralbum->getUserAuteur($user_id, $page, $length, $searchvalue, $origin, $travail);
-          $stat = $this->Useralbum->getStatistiques($user_id,"auteur","",$origin,$travail,$searchvalue);
-          $nbr = $stat["nbauteurs"];
+          $rayon = Bdo_Input::get("rayon", "");
+          if (!is_string($rayon) || $rayon === "") {
+              $legacyOrigin = Bdo_Input::get("origin", "");
+              if (is_array($legacyOrigin)) {
+                  $filteredOrigin = array_values(array_intersect($validRayons, $legacyOrigin));
+                  $rayon = count($filteredOrigin) === 1 ? $filteredOrigin[0] : "Tous";
+              } elseif (is_string($legacyOrigin) && $legacyOrigin !== "") {
+                  $rayon = $legacyOrigin;
+              } else {
+                  $rayon = "Tous";
+              }
+          }
+          if (!in_array($rayon, $validRayons, true)) {
+              $rayon = "Tous";
+          }
 
+          $activeRoles = array("Scénariste", "Dessinateur", "Coloriste");
+          if ($parabdEnabled) {
+              $activeRoles = array_merge($activeRoles, array("Sculpteur", "Designer", "Peintre", "Artiste"));
+          }
+
+          if (Bdo_Input::get("travail_submitted", "") === "1") {
+              $rawTravail = array_filter((array) Bdo_Input::get("travail", array()), 'is_string');
+              $travail = array_values(array_intersect($activeRoles, $rawTravail));
+          } elseif (isset($_GET["travail"])) {
+              $rawTravail = Bdo_Input::get("travail", array());
+              if (is_array($rawTravail)) {
+                  $travail = array_values(array_intersect($activeRoles, array_filter($rawTravail, 'is_string')));
+              } elseif (is_string($rawTravail) && in_array($rawTravail, $activeRoles, true)) {
+                  $travail = array($rawTravail);
+              } else {
+                  $travail = array();
+              }
+          } else {
+              $travail = $activeRoles;
+          }
+
+          $tri = Bdo_Input::get("tri", "alpha");
+          if (!is_string($tri) || !in_array($tri, array("alpha", "works_desc"), true)) {
+              $tri = "alpha";
+          }
+
+          $rawSearch = Bdo_Input::get("l_search", "");
+          $l_search = is_string($rawSearch) ? trim($rawSearch) : "";
+          $searchvalue = ($l_search !== "") ? Db_Escape_String($l_search) : "";
+
+          // Récupération des auteurs
+          $dbs_auteur = $this->Useralbum->getUserAuteur($user_id, $page, $length, $searchvalue, $rayon, $travail, $tri);
+          $stat = $this->Useralbum->getStatistiques($user_id, "auteur", "", $rayon, $travail, $searchvalue);
+          $nbr = intval($stat["nbauteurs"] ?? 0);
 
           $this->view->set_var( array (
               "dbs_auteur" => $dbs_auteur,
@@ -555,8 +601,12 @@ class Macollection extends Bdo_Controller {
               "length" => $length,
               "nbr" => $nbr,
               "searchvalue" => $l_search,
-              "origin" => $origin,
-              "travail" => $travail
+              "rayon" => $rayon,
+              "origin" => $rayon,
+              "travail" => $travail,
+              "activeRoles" => $activeRoles,
+              "tri" => $tri,
+              "parabdEnabled" => $parabdEnabled
               ));
       }
       else {
@@ -726,26 +776,53 @@ class Macollection extends Bdo_Controller {
           $user_id = intval($_SESSION["userConnect"]->user_id);
           $this->loadModel('Useralbum');
 
-          $page = Bdo_Input::getInteger("page",1);
-          $length = Bdo_Input::getInteger("length",0);
-          $l_search = Bdo_Input::get("l_search","" );
-          
-           //TODO mettre une longueur max. pour la recherche ?
-          if (!$length) {
-              if (isset($_COOKIE["l_etageres_achat"]) ) {
-                  // récupére la valeur dans un coockie
-                  $length = $_COOKIE["l_etageres_achat"];
+          $rawPage = Bdo_Input::getInteger("page", 1);
+          $page = max(1, is_scalar($rawPage) ? (int) $rawPage : 1);
+          $rawLength = Bdo_Input::getInteger("length", 0);
+          $length = is_scalar($rawLength) ? (int) $rawLength : 0;
+          $rawSearch = Bdo_Input::get("l_search", "");
+          $l_search = is_string($rawSearch) ? $rawSearch : "";
+
+          $rawSelType = Bdo_Input::get("sel_type", "Tous");
+          $sel_type = is_string($rawSelType) ? $rawSelType : "Tous";
+          if (!in_array($sel_type, array("Tous", "BD", "Mangas", "Comics"), true)) {
+              $sel_type = "Tous";
+          }
+
+          $rawViewMode = Bdo_Input::get("view", "");
+          $view_mode = is_string($rawViewMode) ? $rawViewMode : "";
+          if ($view_mode === "" && isset($_COOKIE["view_mode"]) && is_string($_COOKIE["view_mode"])) {
+              $view_mode = $_COOKIE["view_mode"];
+          }
+          if (!in_array($view_mode, array("table", "grid"), true)) {
+              $view_mode = "table";
+          }
+          setcookie("view_mode", $view_mode, time() + 2592000, "/");
+
+          $rawGridSize = Bdo_Input::get("grid_size", "");
+          $grid_size = is_string($rawGridSize) ? $rawGridSize : "";
+          if ($grid_size === "" && isset($_COOKIE["grid_size"]) && is_string($_COOKIE["grid_size"])) {
+              $grid_size = $_COOKIE["grid_size"];
+          }
+          if (!in_array($grid_size, array("small", "medium", "large"), true)) {
+              $grid_size = "medium";
+          }
+
+          if ($length <= 0) {
+              if (isset($_COOKIE["l_etageres_achat"])) {
+                  $length = intval($_COOKIE["l_etageres_achat"]);
               } else {
-                  $length = 10;
+                  $length = 24;
               }
           }
-          setcookie("l_etageres_achat",$length,time()+2592000);
+          $valid_lengths = array(12, 24, 48, 96);
+          if (!in_array($length, $valid_lengths, true)) {
+              $length = 24;
+          }
+          setcookie("l_etageres_achat", $length, time() + 2592000);
 
-          //TODO remplacer les 3 lignes suivantes par getValInArray
-          $order = Bdo_Input::get("order","DESC");
-
-          if ( strcmp($order,"ASC") !== 0 )
-              $order = "DESC";
+          $rawOrder = Bdo_Input::get("order", "DESC");
+          $order = (is_string($rawOrder) && strcmp($rawOrder, "ASC") === 0) ? "ASC" : "DESC";
 
           // tableau pour gérer les order by
           $a_order[0]= "IMG_COUV";
@@ -760,21 +837,40 @@ class Macollection extends Bdo_Controller {
 
           // variable $sort donne la colonne pour le tri
           // on s'assure que la variable est dans le bon intervale de valeur
-          $sort = Bdo_Input::getInteger("sort",9);
-          $sort = max(min($sort,9),1);
-          //if ($sort <= 0) $sort = 1;//inutile grace a max(min()) juste au-dessus
+          $rawSort = Bdo_Input::getInteger("sort", 9);
+          $sort = is_scalar($rawSort) ? (int) $rawSort : 9;
+          $sort = max(min($sort, 9), 1);
+
+          $grid_sort = Bdo_Input::get("grid_sort", "parution_desc");
+          $gridOrders = array(
+              'parution_desc' => 'DTE_PARUTION DESC, NOM_SERIE ASC, NUM_TOME ASC',
+              'parution_asc' => 'DTE_PARUTION ASC, NOM_SERIE ASC, NUM_TOME ASC',
+              'date_desc' => 'DATE_AJOUT DESC',
+              'date_asc' => 'DATE_AJOUT ASC',
+              'serie_asc' => 'NOM_SERIE ASC, NUM_TOME ASC',
+              'serie_desc' => 'NOM_SERIE DESC, NUM_TOME ASC',
+              'titre_asc' => 'TITRE_TOME ASC',
+              'titre_desc' => 'TITRE_TOME DESC',
+          );
+          if (!is_string($grid_sort) || !isset($gridOrders[$grid_sort])) {
+              $grid_sort = 'parution_desc';
+          }
 
           $limit = " limit ".(($page - 1)*$length).", ".$length;
-          $orderby = " order by ".$a_order[$sort-1]." ".$order;
+          $orderby = $view_mode === "grid"
+              ? " order by " . $gridOrders[$grid_sort]
+              : " order by ".$a_order[$sort-1]." ".$order;
 
           $where = " where ua.user_id = ".$user_id ." and flg_achat = 'O' ";
 
+          if ($sel_type !== "Tous") {
+              $where .= " AND g.ORIGINE = '" . Db_Escape_String($sel_type) . "'";
+          }
 
           if($l_search <> "") {
               $searchvalue = Db_Escape_String($l_search);
               $where .= " and ( bd_tome.titre like '%". $searchvalue ."%' OR s.nom like '%". $searchvalue ."%' OR er.nom like  '%". $searchvalue ."%' OR sc.pseudo like  '%". $searchvalue ."%' OR de.pseudo like  '%". $searchvalue ."%'  ) ";
           }
-          // echo  $this->Useralbum->select()." where ua.user_id = ".$user_id ." and flg_achat = 'N' ".$orderby. $limit;
           $dbs_tome = $this->Useralbum->load("c",$where.$orderby. $limit);
 
           $nbr = Db_CountRow($this->Useralbum->select().$where);
@@ -786,7 +882,11 @@ class Macollection extends Bdo_Controller {
               "nbr" => $nbr,
               "sort" => $sort,
               "order" => $order,
-              "searchvalue" => $l_search
+              "searchvalue" => $l_search,
+              "view_mode" => $view_mode,
+              "grid_size" => $grid_size,
+              "grid_sort" => $grid_sort,
+              "sel_type" => $sel_type
               ));
       }
       else {
@@ -804,27 +904,63 @@ class Macollection extends Bdo_Controller {
          * s'execute en mode ajax
          *
          */
-        $user_id = intval($_SESSION["userConnect"]->user_id);
-         $apiversion = Bdo_Input::get("api_version",1);
-        if (User::minAccesslevel(2)) {
-            $id_edition = Bdo_Input::getInteger("id_edition",0);
-            $this->loadModel("Useralbum");
+        $this->view->layout = "ajax";
+        $rawApiVersion = Bdo_Input::requestInteger("api_version", 1);
+        $apiversion = is_scalar($rawApiVersion) ? (int) $rawApiVersion : 1;
 
-            $this->Useralbum->set_dataPaste(array(
-                "id_edition" => $id_edition,
-                "user_id" => intval($_SESSION["userConnect"]->user_id)
-            ));
-            //$this->Useralbum->load();
-            $this->Useralbum->delete();
-            $last = $this->majLastUpdate($user_id);
-             if ($apiversion == 2 ) {
-                    $this->view->set_var('json', json_encode(array("error" => $this->Useralbum->error, "timestamp" => $last, "previous_timestamp" => $this->previousLastUpdate) ));
-                } else {
-                    $this->view->set_var('json', json_encode( $this->Useralbum->error));
-                }
-            $this->view->layout = "ajax";
+        if (!User::minAccesslevel(2) || empty($_SESSION["userConnect"]->user_id)) {
+            http_response_code(401);
+            $errorMsg = "Authentification requise.";
+            $this->view->set_var('json', json_encode($apiversion >= 2
+                ? array("error" => $errorMsg, "timestamp" => null, "previous_timestamp" => null)
+                : array("error" => $errorMsg)));
             $this->view->render();
+            return;
         }
+
+        $user_id = intval($_SESSION["userConnect"]->user_id);
+        $rawEdition = Bdo_Input::requestInteger("id_edition", 0);
+        $id_edition = is_scalar($rawEdition) ? (int) $rawEdition : 0;
+
+        if ($id_edition <= 0) {
+            $errorMsg = "Édition invalide.";
+            $this->view->set_var('json', json_encode($apiversion >= 2
+                ? array("error" => $errorMsg, "timestamp" => null, "previous_timestamp" => null)
+                : array("error" => $errorMsg)));
+            $this->view->render();
+            return;
+        }
+
+        $this->loadModel("Useralbum");
+        $this->Useralbum->error = '';
+        $this->Useralbum->set_dataPaste(array(
+            "id_edition" => $id_edition,
+            "user_id" => $user_id
+        ));
+        $deleted = $this->Useralbum->delete();
+
+        $rawError = $this->Useralbum->error ?? '';
+        if (is_array($rawError)) {
+            $errorMsg = $rawError['MSG'] ?? implode(' ', array_filter(array_map('strval', $rawError)));
+        } else {
+            $errorMsg = (string) $rawError;
+        }
+
+        $last = null;
+        if ($deleted !== false && $errorMsg === '') {
+            $last = $this->majLastUpdate($user_id);
+        }
+
+        if ($apiversion >= 2) {
+            $this->view->set_var('json', json_encode(array(
+                "error" => $errorMsg,
+                "timestamp" => $last,
+                "previous_timestamp" => $this->previousLastUpdate
+            )));
+        } else {
+            $this->view->set_var('json', json_encode($rawError));
+        }
+        $this->view->render();
     }
 
     public function monActu() {
@@ -832,19 +968,54 @@ class Macollection extends Bdo_Controller {
          * Onglet mon actualité
          */
         if (User::minAccesslevel(2)) {
+            $user_id = intval($_SESSION["userConnect"]->user_id);
             $this->loadModel("Tome");
-            $nb_mois = Bdo_Input::getInteger("nb_mois",1);
-            $page = Bdo_Input::getInteger("page",1);
-            $mode = Bdo_Input::getInteger("mode",1);
-            // creation du filtre par défaut sur les série
-            $dbs_tome = $this->Tome->getUserActualite($mode, $nb_mois,$page);
+            $this->loadModel("Users_list_aut");
+
+            $rawMode = Bdo_Input::getInteger("mode", 1);
+            $mode = is_scalar($rawMode) ? (int) $rawMode : 1;
+            if (!in_array($mode, array(1, 2, 3), true)) {
+                $mode = 1;
+            }
+
+            $validNbMois = array(-1, 0, 1, 3, 6, 12);
+            if (isset($_GET["nb_mois"])) {
+                $rawNbMois = Bdo_Input::getInteger("nb_mois", 0);
+                $nb_moisVal = is_scalar($rawNbMois) ? (int) $rawNbMois : 0;
+                $nb_mois = in_array($nb_moisVal, $validNbMois, true) ? $nb_moisVal : 0;
+                if (!headers_sent()) {
+                    setcookie("monactu_nb_mois", (string) $nb_mois, time() + 2592000, "/");
+                }
+            } elseif (isset($_COOKIE["monactu_nb_mois"]) && is_scalar($_COOKIE["monactu_nb_mois"])) {
+                $rawNbMois = intval($_COOKIE["monactu_nb_mois"]);
+                $nb_mois = in_array($rawNbMois, $validNbMois, true) ? $rawNbMois : 0;
+            } elseif (isset($_COOKIE["actu_nb_mois"]) && is_scalar($_COOKIE["actu_nb_mois"])) {
+                $rawNbMois = intval($_COOKIE["actu_nb_mois"]);
+                $nb_mois = in_array($rawNbMois, $validNbMois, true) ? $rawNbMois : 0;
+            } else {
+                $nb_mois = 0;
+            }
+
+            $rawPage = Bdo_Input::getInteger("page", 1);
+            $page = max(1, is_scalar($rawPage) ? (int) $rawPage : 1);
+            $perPage = 24;
+
+            $dbs_tome = $this->Tome->getUserActualite($mode, $nb_mois, $page, $perPage, 1);
+            $rows = is_array($dbs_tome->a_dataQuery ?? null) ? $dbs_tome->a_dataQuery : array();
+            $has_next = count($rows) > $perPage;
+            $dbs_tome->a_dataQuery = array_slice($rows, 0, $perPage);
+
+            $nb_auteurs_favoris = $this->Users_list_aut->countForUser($user_id);
 
             $this->view->set_var(array(
                 "dbs_tome" => $dbs_tome,
                 "page" => $page,
+                "per_page" => $perPage,
+                "has_next" => $has_next,
                 "nb_mois" => $nb_mois,
-                "mode" => $mode
-                ));
+                "mode" => $mode,
+                "nb_auteurs_favoris" => $nb_auteurs_favoris,
+            ));
             $this->view->set_var("PAGETITLE","Mon actualité BD");
             $this->view->render();
         }
@@ -934,14 +1105,19 @@ class Macollection extends Bdo_Controller {
 
     /** Actions de la page "Séries à compléter", envoyées en POST. */
     private function modifierExclusions ($user_id, $action) {
-        $id_serie = intval(Bdo_Input::postInteger("lstSerie",0));
+        $rawPostSerie = Bdo_Input::postInteger("lstSerie", 0);
+        $id_serie = is_scalar($rawPostSerie) ? (int) $rawPostSerie : 0;
         if ($action === "exclude") {
-            $this->Users_exclusions->addSerieExclude($user_id,$id_serie);
+            $this->Users_exclusions->addSerieExclude($user_id, $id_serie);
         } elseif ($action === "raz") {
-            $this->Users_exclusions->delSerieExclude($user_id,intval(Bdo_Input::postInteger("idSerieExclu",0)));
+            $rawPostExclu = Bdo_Input::postInteger("idSerieExclu", 0);
+            $idExclu = is_scalar($rawPostExclu) ? (int) $rawPostExclu : 0;
+            $this->Users_exclusions->delSerieExclude($user_id, $idExclu);
         } elseif ($action === "exclude_tome") {
-            foreach ((array)Bdo_Input::post("sel_tome",array()) as $id_tome) {
-                $this->Users_exclusions->addAlbumExclude($user_id,$id_serie,intval($id_tome));
+            foreach ((array) Bdo_Input::post("sel_tome", array()) as $id_tome) {
+                if (is_scalar($id_tome)) {
+                    $this->Users_exclusions->addAlbumExclude($user_id, $id_serie, intval($id_tome));
+                }
             }
         }
     }
@@ -953,10 +1129,25 @@ class Macollection extends Bdo_Controller {
          */
         if (User::minAccesslevel(2)) {
              $user_id = intval($_SESSION["userConnect"]->user_id);
-             $id_serie = Bdo_Input::getInteger("lstSerie",0);
-             $action = Bdo_Input::post("action","none"); // variable d'action pour l'ajout ou suppression de série à compléter
-             $flg_achat = Bdo_Input::getInteger("flg_achat",0); // filtre ou non sur les futurs achats
-             
+             $rawSerie = Bdo_Input::getInteger("lstSerie", 0);
+             $id_serie = is_scalar($rawSerie) ? (int) $rawSerie : 0;
+             if ($id_serie <= 0) {
+                 $rawAltSerie = Bdo_Input::getInteger("id_serie", 0);
+                 $id_serie = is_scalar($rawAltSerie) ? (int) $rawAltSerie : 0;
+             }
+             $rawAction = Bdo_Input::post("action", "none");
+             $action = is_string($rawAction) ? $rawAction : "none";
+
+             if (isset($_GET["hide_wishlist"])) {
+                 $rawHideWishlist = Bdo_Input::getInteger("hide_wishlist", 0);
+                 $hideWishlist = is_scalar($rawHideWishlist) && (int) $rawHideWishlist === 1;
+             } elseif (isset($_GET["flg_achat"])) {
+                 $rawFlgAchat = Bdo_Input::getInteger("flg_achat", 0);
+                 $hideWishlist = !is_scalar($rawFlgAchat) || (int) $rawFlgAchat !== 1;
+             } else {
+                 $hideWishlist = false;
+             }
+
              $this->loadModel("Tome");
              $this->loadModel("Users_exclusions");
 
@@ -964,7 +1155,9 @@ class Macollection extends Bdo_Controller {
                  if ($this->formulaireValide()) {
                      $this->modifierExclusions($user_id, $action);
                      // Recharger la page ne doit pas renvoyer le formulaire.
-                     $retour = $action === "exclude_tome" ? "?lstSerie=" . intval(Bdo_Input::postInteger("lstSerie",0)) : "";
+                     $rawPostSerie = Bdo_Input::postInteger("lstSerie", 0);
+                     $postSerieId = is_scalar($rawPostSerie) ? (int) $rawPostSerie : 0;
+                     $retour = $action === "exclude_tome" ? "?lstSerie=" . $postSerieId : "";
                      header('Location: ' . BDO_URL . 'macollection/seriecomplete' . $retour, true, 303);
                      return;
                  }
@@ -972,30 +1165,60 @@ class Macollection extends Bdo_Controller {
                  $this->view->set_var("erreur", "Session expirée. Aucune modification n'a été enregistrée : recommencez.");
              }
 
-             $listSerie = $this->Users_exclusions->getListSerieToComplete($user_id, $flg_achat);
+             $listSerie = $this->Users_exclusions->getListSerieToComplete($user_id, !$hideWishlist);
+             if (!is_array($listSerie)) {
+                 $listSerie = array();
+             }
 
              $listExclu = $this->Users_exclusions->getListSerieExclu($user_id);
+             if (!is_array($listExclu)) {
+                 $listExclu = array();
+             }
 
              $checkserie = false;
-             if ($id_serie == 0 and count($listSerie) > 0) {
-                 // selection de la première série de la liste
-                 $id_serie = $listSerie[0]->ID_SERIE;
-                 $checkserie = true;
-             } else if ($id_serie > 0 and count($listSerie) > 0) {
-                 foreach ($listSerie as $serie) {
-                     if ($id_serie == $serie->ID_SERIE) {$checkserie = true;} // vérification que la série demandé est bien récupérée
+             if (count($listSerie) > 0) {
+                 if ($id_serie === 0) {
+                     $id_serie = intval($listSerie[0]->ID_SERIE);
+                     $checkserie = true;
+                 } else {
+                     foreach ($listSerie as $serie) {
+                         if ($id_serie == $serie->ID_SERIE) {
+                             $checkserie = true;
+                             break;
+                         }
+                     }
                  }
+                 if (!$checkserie) {
+                     $id_serie = intval($listSerie[0]->ID_SERIE);
+                 }
+                 $dbs_tome = $this->Tome->getListAlbumToComplete($user_id, $id_serie, $hideWishlist);
+             } else {
+                 $id_serie = 0;
+                 $dbs_tome = (object) array("a_dataQuery" => array());
              }
-             if (!$checkserie) { $id_serie = $listSerie[0]->ID_SERIE;}
-             
-             $dbs_tome  = $this->Tome->getListAlbumToComplete($user_id,$id_serie, !$flg_achat);
-             // si la liste est vide, il faut re
+
+             $rawTab = Bdo_Input::get("tab", "series");
+             $activeTab = ($rawTab === "all") ? "all" : "series";
+
+             $rawRayon = Bdo_Input::get("rayon", "Tous");
+             $initialRayon = in_array($rawRayon, array("Tous", "BD", "Mangas", "Comics"), true) ? $rawRayon : "Tous";
+
+             $rawSearch = Bdo_Input::get("q", "");
+             if (!is_string($rawSearch) || $rawSearch === "") {
+                 $rawSearch = Bdo_Input::get("term", "");
+             }
+             $initialSearch = is_string($rawSearch) ? trim($rawSearch) : "";
+
              $this->view->set_var(array(
-                 "listSerie" =>  $listSerie,
+                 "listSerie" => $listSerie,
                  "id_serie" => $id_serie,
                  "dbs_tome" => $dbs_tome,
                  "listExclu" => $listExclu,
-                  "flg_achat" => $flg_achat
+                 "flg_achat" => $hideWishlist ? 1 : 0,
+                 "hide_wishlist" => $hideWishlist ? 1 : 0,
+                 "active_tab" => $activeTab,
+                 "initial_rayon" => $initialRayon,
+                 "initial_search" => $initialSearch,
              ));
 
              $this->view->set_var("PAGETITLE","Séries à compléter");
@@ -1414,16 +1637,26 @@ class Macollection extends Bdo_Controller {
     }
 
     public function statistiques () {
-        // statistiques sur la collection : on appelle les graphes jpgrap
-         if (User::minAccesslevel(2)) {
+        if (User::minAccesslevel(2)) {
             $user_id = intval($_SESSION["userConnect"]->user_id);
             $this->loadModel('Useralbum');
+            $this->loadModel('CollectionStats');
 
-            $this->view->set_var("stat",$this->Useralbum->getStatistiques($user_id));
+            $parabdEnabled = function_exists('parabdMenuVisible') && parabdMenuVisible();
 
-             $this->view->set_var("PAGETITLE","Statistiques de ma collection");
+            $this->view->set_var(array(
+                "stat" => $this->Useralbum->getStatistiques($user_id),
+                "statsDetaillees" => $this->CollectionStats->getDetaillees($user_id, $parabdEnabled),
+                "parabdEnabled" => $parabdEnabled,
+                "nb_series_a_completer" => null,
+            ));
+
+            $this->view->set_var("PAGETITLE","Statistiques de ma collection");
             $this->view->render();
-         }
+        }
+        else {
+            die("Vous devez vous authentifier pour accéder à cette page.");
+        }
     }
 
     public function Parabd () {

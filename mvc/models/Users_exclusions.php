@@ -53,13 +53,22 @@ class Users_exclusions extends Bdo_Db_Line {
        * Si une série est passée en paramètre, la fonction rend true si 
        * toute la série est exclue, false sinon
        */
-      $query  = "select   users_exclusions.id_serie as ID_SERIE
-                        , case max(id_tome) when 0 then 'serie' else 'album' end as SOURCE
-                 from users_exclusions 
-                 where user_id = ".intval($user_id);
-
-      // Si on ne demande qu'une série, pas de group by.
-      $query .= ($id_serie) ? "  and id_serie = ".intval($id_serie) : " group by id_serie";
+      if (!$id_serie) {
+        $query = "select users_exclusions.id_serie as ID_SERIE
+                       , bd_serie.NOM as NOM_SERIE
+                       , case max(users_exclusions.id_tome) when 0 then 'serie' else 'album' end as SOURCE
+                  from users_exclusions
+                  inner join bd_serie on bd_serie.ID_SERIE = users_exclusions.id_serie
+                  where users_exclusions.user_id = " . intval($user_id) . "
+                  group by users_exclusions.id_serie, bd_serie.NOM
+                  order by bd_serie.NOM ASC";
+      } else {
+        $query = "select users_exclusions.id_serie as ID_SERIE
+                       , case max(id_tome) when 0 then 'serie' else 'album' end as SOURCE
+                  from users_exclusions
+                  where user_id = " . intval($user_id) . "
+                    and id_serie = " . intval($id_serie);
+      }
 
       $resultat = Db_query($query);
 
@@ -70,7 +79,7 @@ class Users_exclusions extends Bdo_Db_Line {
         }
       } else {
         $obj = Db_fetch_object($resultat);
-        $a_obj = ($obj->SOURCE == 'serie');
+        $a_obj = ($obj && $obj->SOURCE == 'serie');
       }
       Db_free_result($resultat);
       return $a_obj;
@@ -85,12 +94,15 @@ class Users_exclusions extends Bdo_Db_Line {
         } else {
             $q_achat = "";
         }
+        $imgCouvSelect = Bdo_Cfg::getVar("explicit")
+            ? "max(en.IMG_COUV) as IMG_COUV_SERIE,"
+            : "max(IF(en.FLG_EXPLICIT, CONCAT('?source=', en.IMG_COUV), en.IMG_COUV)) as IMG_COUV_SERIE,";
         $query = "
             SELECT 
                     user_serie.id_serie as ID_SERIE,
                     user_serie.nom as NOM_SERIE, 
                     count(*) nb_album,
-                  max(img_couv) as IMG_COUV_SERIE,
+                  " . $imgCouvSelect . "
                   user_serie.ID_GENRE,
                   user_serie.NOM_GENRE,
                   user_serie.ORIGINE
@@ -139,7 +151,7 @@ class Users_exclusions extends Bdo_Db_Line {
                                     WHERE uet.user_id = ".intval($user_id)."
                                     AND t.id_tome=uet.id_tome
                             )
-            GROUP BY user_serie.id_serie, user_serie.nom
+            GROUP BY user_serie.id_serie, user_serie.nom, user_serie.ID_GENRE, user_serie.NOM_GENRE, user_serie.ORIGINE
             ORDER BY user_serie.nom
             ";
         $resultat = Db_query($query);
@@ -194,6 +206,40 @@ class Users_exclusions extends Bdo_Db_Line {
           $a_obj[] = $obj->id_tome;
       }
       Db_free_result($resultat);
+      return $a_obj;
+    }
+
+    public function getListTomesExclusDetails (int $user_id, int $id_serie): array {
+      $user_id = intval($user_id);
+      $id_serie = intval($id_serie);
+      if ($user_id <= 0 || $id_serie <= 0) {
+          return array();
+      }
+
+      $imgCouvExpr = Bdo_Cfg::getVar("explicit")
+          ? "en.IMG_COUV"
+          : "IF(en.FLG_EXPLICIT, CONCAT('?source=', en.IMG_COUV), en.IMG_COUV)";
+
+      $query = "SELECT t.ID_TOME,
+                       t.TITRE,
+                       t.NUM_TOME,
+                       " . $imgCouvExpr . " AS IMG_COUV
+                FROM users_exclusions ue
+                INNER JOIN bd_tome t ON t.ID_TOME = ue.id_tome
+                LEFT JOIN bd_edition en ON en.ID_EDITION = t.ID_EDITION
+                WHERE ue.user_id = " . $user_id . "
+                  AND ue.id_serie = " . $id_serie . "
+                  AND ue.id_tome > 0
+                ORDER BY t.NUM_TOME ASC, t.ID_TOME ASC";
+
+      $resultat = Db_query($query);
+      $a_obj = array();
+      if ($resultat) {
+          while ($obj = Db_fetch_object($resultat)) {
+              $a_obj[] = $obj;
+          }
+          Db_free_result($resultat);
+      }
       return $a_obj;
     }
 
