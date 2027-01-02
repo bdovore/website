@@ -120,19 +120,24 @@ class Macollection extends Bdo_Controller {
      * User::autoLogin()) et garde ses appels actuels, GET compris.
      */
     private function modificationAutorisee() {
-        if (empty($_SESSION['userConnect']->user_id)
-            || is_string(AccountSecurity::bearer($_SERVER)) || isset($_GET['API_TOKEN'])) {
+        $connecte = !empty($_SESSION['userConnect']->user_id);
+        if ($connecte && (is_string(AccountSecurity::bearer($_SERVER)) || isset($_GET['API_TOKEN'])
+            || $this->formulaireValide())) {
             return true;
         }
-        if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
-            && adminValidateCsrf('collection', Bdo_Input::post('csrf_token'))) {
-            return true;
-        }
-        http_response_code(403);
+        // Visiteur ou session expirée : 401, comme pour un jeton d'API refusé.
+        http_response_code($connecte ? 403 : 401);
         $this->view->layout = 'ajax';
+        // Vue commune : celles des exclusions répondent toujours "ok", ce que l'app attend.
+        $this->view->addPhtmlFile('macollection/refus', 'BODY');
         $this->view->set_var('json', json_encode(['error' => 'Session expirée. Rechargez la page.']));
         $this->view->render();
         return false;
+    }
+
+    private function formulaireValide() {
+        return ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
+            && adminValidateCsrf('collection', Bdo_Input::post('csrf_token'));
     }
 
     public function majCollection () {
@@ -913,6 +918,20 @@ class Macollection extends Bdo_Controller {
      $this->view->render();
     }
 
+    /** Actions de la page "Séries à compléter", envoyées en POST. */
+    private function modifierExclusions ($user_id, $action) {
+        $id_serie = intval(Bdo_Input::postInteger("lstSerie",0));
+        if ($action === "exclude") {
+            $this->Users_exclusions->addSerieExclude($user_id,$id_serie);
+        } elseif ($action === "raz") {
+            $this->Users_exclusions->delSerieExclude($user_id,intval(Bdo_Input::postInteger("idSerieExclu",0)));
+        } elseif ($action === "exclude_tome") {
+            foreach ((array)Bdo_Input::post("sel_tome",array()) as $id_tome) {
+                $this->Users_exclusions->addAlbumExclude($user_id,$id_serie,intval($id_tome));
+            }
+        }
+    }
+
     public function serieComplete () {
         /*
          * Séries à compléter !
@@ -921,30 +940,23 @@ class Macollection extends Bdo_Controller {
         if (User::minAccesslevel(2)) {
              $user_id = intval($_SESSION["userConnect"]->user_id);
              $id_serie = Bdo_Input::getInteger("lstSerie",0);
-             $action = Bdo_Input::get("action","none"); // variable d'action pour l'ajout ou suppression de série à compléter
+             $action = Bdo_Input::post("action","none"); // variable d'action pour l'ajout ou suppression de série à compléter
              $flg_achat = Bdo_Input::getInteger("flg_achat",0); // filtre ou non sur les futurs achats
              
              $this->loadModel("Tome");
              $this->loadModel("Users_exclusions");
 
-             if ($action == "exclude") {
-                 $this->Users_exclusions->addSerieExclude($user_id,$id_serie);
-                 $id_serie = 0;
-             }
-             if ($action == "raz") {
-                 $idSerieExclu = Bdo_Input::getInteger("idSerieExclu",0);
-                 $this->Users_exclusions->delSerieExclude($user_id,$idSerieExclu);
-             }
-
-             if($action== "exclude_tome") {
-                 $listAlbum = Bdo_Input::get("sel_tome",array());
-
-                 foreach ($listAlbum as $id_tome) {
-                      $this->Users_exclusions->addAlbumExclude($user_id,$id_serie,intval($id_tome));
+             if ($action !== "none") {
+                 if ($this->formulaireValide()) {
+                     $this->modifierExclusions($user_id, $action);
+                     // Recharger la page ne doit pas renvoyer le formulaire.
+                     $retour = $action === "exclude_tome" ? "?lstSerie=" . intval(Bdo_Input::postInteger("lstSerie",0)) : "";
+                     header('Location: ' . BDO_URL . 'macollection/seriecomplete' . $retour, true, 303);
+                     return;
                  }
-
+                 http_response_code(403);
+                 $this->view->set_var("erreur", "Session expirée. Aucune modification n'a été enregistrée : recommencez.");
              }
-
 
              $listSerie = $this->Users_exclusions->getListSerieToComplete($user_id, $flg_achat);
 

@@ -126,12 +126,46 @@ var bdovoreModal = (function($) {
 })(jQuery);
 
 // Modification de la collection : envoyée en POST, avec le jeton de la page
-function modifierCollection(url, succes) {
-  return $.post(url, { csrf_token: $.bdovore.CSRF }, succes, "json");
+function modifierCollection(url, succes, donnees) {
+  return $.post(url, $.extend({ csrf_token: $.bdovore.CSRF }, donnees), succes, "json");
+}
+
+function messageErreurCollection(xhr) {
+  return (xhr.responseJSON && xhr.responseJSON.error) || bdovoreModal.defaultErrorMessage;
 }
 
 function erreurCollection(xhr) {
-  bdovoreModal.alert((xhr.responseJSON && xhr.responseJSON.error) || bdovoreModal.defaultErrorMessage);
+  bdovoreModal.alert(messageErreurCollection(xhr));
+}
+
+// Enregistre plusieurs albums. Une fois toutes les réponses reçues, appelle
+// fini(éditions refusées, première erreur). Les erreurs métier arrivent en HTTP 200.
+function modifierAlbums(albums, fini) {
+  var attendues = albums.length, refuses = [], erreur = "";
+  function refuser(album, message) {
+    refuses.push(album.id_edition);
+    erreur = erreur || message;
+  }
+  if (!attendues) {
+    fini(refuses, erreur);
+  }
+  albums.forEach(function(album) {
+    modifierCollection($.bdovore.URL + "macollection/majcollection", null, $.extend({ api_version: 2 }, album))
+      .done(function(data) {
+        if (!data || data.error !== "") {
+          refuser(album, (data && data.error) || bdovoreModal.defaultErrorMessage);
+        }
+      })
+      .fail(function(xhr) {
+        refuser(album, messageErreurCollection(xhr));
+      })
+      .always(function() {
+        attendues--;
+        if (!attendues) {
+          fini(refuses, erreur);
+        }
+      });
+  });
 }
 
 function addSerie(id_serie, flg_achat) {
@@ -171,11 +205,7 @@ function excludeSerie(id_serie) {
           $("#inExSerie" + id_serie).attr('tittle',tittle);
           $("#inExSerie" + id_serie).html(html);
       })
-      .fail(function( data, textStatus, error ) {
-        //var err = textStatus + ", " + error;
-        //console.log("excludeSerie : " + err);
-        bdovoreModal.alert(bdovoreModal.defaultErrorMessage);
-      });
+      .fail(erreurCollection);
   });
 }
 
@@ -194,11 +224,7 @@ function includeSerie(id_serie) {
           $("#inExSerie" + id_serie).attr('tittle',tittle);
           $("#inExSerie" + id_serie).html(html);
       })
-      .fail(function( data, textStatus, error ) {
-        //var err = textStatus + ", " + error;
-        //console.log("includeSerie : " + err);
-        bdovoreModal.alert(bdovoreModal.defaultErrorMessage);
-      });
+      .fail(erreurCollection);
   });
 }
 
@@ -253,11 +279,7 @@ function excludeAlbum(id_serie, id_tome, id_edition, exclu) {
       .done(function(data) {
           getInfoCollectionFromTome(id_serie, id_tome, id_edition, !exclu);
       })
-      .fail(function( data, textStatus, error ) {
-        //var err = textStatus + ", " + error;
-        //console.log("excludeSerie : " + err);
-        bdovoreModal.alert(bdovoreModal.defaultErrorMessage);
-      });
+      .fail(erreurCollection);
   });
 }
 
@@ -272,12 +294,7 @@ function includeAlbum(id_serie, id_tome, id_edition, exclu) {
       .done(function(data) {
           getInfoCollectionFromTome(id_serie, id_tome, id_edition, !exclu);
       })
-      .fail(function( data, textStatus, error ) {
-        var err = textStatus + ", " + error;
-        //console.log("excludeSerie : " + err);
-        bdovoreModal.alert("Une erreur est survenue (" + err + "). " +
-              "Veuillez contacter l'administrateur du site.");
-      });
+      .fail(erreurCollection);
   });
 }
 

@@ -12,7 +12,10 @@ $ficheAlbum = $view->getHelper('ficheAlbum');
                                                 <div class="middle_title">
                                                 <h3>Séries à compléter </h3>
                                                 </div>
-<form name ="selSerie" action="" method="get">
+<?php if (!empty($view->erreur)): ?>
+<p role="alert"><strong><?php echo echapperSaisie($view->erreur); ?></strong></p>
+<?php endif; ?>
+<form name ="selSerie" action="<?php echo BDO_URL; ?>macollection/seriecomplete" method="get">
 
 <div class="genBlock">
     <table width="100%">
@@ -30,8 +33,8 @@ $ficheAlbum = $view->getHelper('ficheAlbum');
     </td>
     <td class="mw50">   
                         <h3>Action</h3>
-                        <p><a href="<?php echo BDO_URL."macollection/seriecomplete?lstSerie=$view->id_serie&action=exclude" ?>">Exclure cette série de mes albums à compléter</a></p>
-<p><a href="<?php echo BDO_URL."macollection/seriecomplete?idSerieExclu=$view->id_serie&action=raz" ?>">Annuler les exclusions pour cette série</a></p>
+                        <p><button type="submit" form="exclusionSerie" name="action" value="exclude">Exclure cette série de mes albums à compléter</button></p>
+<p><button type="submit" form="exclusionSerie" name="action" value="raz">Annuler les exclusions pour cette série</button></p>
     </td>
         </tr>
         
@@ -41,7 +44,14 @@ $ficheAlbum = $view->getHelper('ficheAlbum');
 <hr class="genSep"/>
 </form>
 
- <form name="selAlbum" action="" method="get">
+<form id="exclusionSerie" action="<?php echo BDO_URL; ?>macollection/seriecomplete" method="post">
+    <?php echo adminCsrfField('collection'); ?>
+    <input type="hidden" name="lstSerie" value="<?php echo $view->id_serie; ?>">
+    <input type="hidden" name="idSerieExclu" value="<?php echo $view->id_serie; ?>">
+</form>
+
+ <form name="selAlbum" action="<?php echo BDO_URL; ?>macollection/seriecomplete" method="post">
+    <?php echo adminCsrfField('collection'); ?>
     <div class="cadre1">
         <table>
            <?php
@@ -65,7 +75,8 @@ $ficheAlbum = $view->getHelper('ficheAlbum');
                        
 <hr class="genSep"/>
 
-<form action="" method="get">
+<form action="<?php echo BDO_URL; ?>macollection/seriecomplete" method="post">
+    <?php echo adminCsrfField('collection'); ?>
     <input type="hidden" name="action" value="raz">
 <div class="genBlock">
 <p>Liste des séries avec au moins un album exclu :</p>
